@@ -1,52 +1,207 @@
+from __future__ import annotations
+
 import json
+from collections.abc import AsyncIterator, Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
+from aiogram.types import Chat, ForumTopicCreated, Message, MessageEntity, User
 
-from marktplaats_monitor.models import Listing
-from marktplaats_monitor.parsing import PriceParts, PriceType
+from marktplaats_monitor.config import Settings
+from marktplaats_monitor.db import Database, apply_pending
+from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.telemetry import recorder
+from marktplaats_monitor.vinted.transport import Response
 
-FIXTURES = Path(__file__).parent / "fixtures"
+# What uvicorn reports for a browser on this computer. Starlette's test client says
+# "testclient", which is no address at all, and a dashboard listening beyond loopback
+# refuses any visitor it cannot place on a private network.
+LOCAL_CLIENT = ("127.0.0.1", 50000)
+
+
+class ScriptedTransport:
+    """A transport that answers with whatever the test lined up.
+
+    Records the requests it received so tests can assert on headers, cookies and paging
+    rather than on mocks calling each other.
+    """
+
+    def __init__(self) -> None:
+        # Homepage and catalog requests are queued separately: a test that lines up a
+        # catalog response should not have it swallowed by the session bootstrap.
+        self.responses: list[Response] = []
+        self.root_responses: list[Response] = []
+        self.requests: list[dict[str, Any]] = []
+        self.closed = False
+        self._default_cookies = {"access_token_web": "test-token"}
+
+    def queue(self, response: Response) -> None:
+        self.responses.append(response)
+
+    def queue_root(self, response: Response) -> None:
+        self.root_responses.append(response)
+
+    def queue_catalog(self, items: list[dict[str, Any]], **kwargs: Any) -> None:
+        self.queue(
+            Response(
+                status_code=200,
+                text=json.dumps({"items": items, **kwargs}),
+                headers={"content-type": "application/json"},
+                cookies={},
+            )
+        )
+
+    def queue_status(self, status_code: int, body: str = "", **headers: str) -> None:
+        self.queue(Response(status_code=status_code, text=body, headers=headers, cookies={}))
+
+    async def get(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        cookies: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        follow_redirects: bool = True,
+    ) -> Response:
+        self.requests.append({"url": url, "headers": headers, "cookies": cookies, "params": params})
+
+        # Homepage requests succeed with a session cookie unless a test says otherwise, so
+        # that tests about the catalog do not have to set one up. API calls are the
+        # site's own /api/v2 and the svc-* services on the api. host.
+        if "/api/v2/" not in url and "/svc-" not in url:
+            if self.root_responses:
+                return self.root_responses.pop(0)
+            return Response(
+                status_code=200, text="<html></html>", headers={}, cookies=self._default_cookies
+            )
+
+        if not self.responses:
+            return Response(
+                status_code=200,
+                text=json.dumps({"items": []}),
+                headers={},
+                cookies={},
+            )
+        return self.responses.pop(0)
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+@pytest.fixture(autouse=True)
+def _no_usage_statistics_left_over() -> Iterator[None]:
+    """A test that switches recording on must not leave it on for the next one."""
+    yield
+    recorder.deactivate()
 
 
 @pytest.fixture
-def search_response() -> dict:
-    """The captured (trimmed, anonymised) /lrp/api/search payload."""
-    return json.loads((FIXTURES / "search_response.json").read_text(encoding="utf-8"))
+def transport() -> ScriptedTransport:
+    return ScriptedTransport()
 
 
-def make_listing(
-    item_id: str = "m1",
-    *,
-    cents: int | None = 10000,
-    title: str = "Test listing",
-    description: str = "desc",
-    price_type: PriceType = PriceType.FIXED,
-) -> Listing:
-    """Build a minimal :class:`Listing` for state/filter tests."""
-    if cents is None:
-        price = PriceParts("Bieden", 0.0, None, PriceType.BID)
-    else:
-        price = PriceParts(f"€ {cents / 100:.2f}", cents / 100, cents, price_type)
-    return Listing(
-        item_id=item_id,
-        title=title,
-        description=description,
-        url=f"https://link.marktplaats.nl/{item_id}",
-        price=price,
-        location="Amsterdam",
-        country="Nederland",
-        distance_meters=1000,
-        seller_name="Seller",
-        seller_verified=False,
-        posted_raw="Vandaag",
-        posted_at=None,
-        image_url="https://images.marktplaats.com/x.jpg",
-        condition="Gebruikt",
-        category_id=322,
+@pytest.fixture
+async def db(tmp_path: Path) -> AsyncIterator[Database]:
+    database = Database(tmp_path / "test.db")
+    await database.connect()
+    await apply_pending(database)
+    yield database
+    await database.close()
+
+
+@pytest.fixture
+def repo(db: Database) -> Repo:
+    return Repo(db)
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    return Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        db_path=tmp_path / "test.db",
+        poll_default_interval_s=60,
+        freshness_window_min=20,
+        first_run_mode="silent",
+        # Pinned: the default is now this computer's own zone, and quiet-hours tests
+        # build their windows in UTC.
+        timezone="UTC",
     )
 
 
 @pytest.fixture
-def listing_factory():
-    return make_listing
+def make_item() -> Callable[..., dict[str, Any]]:
+    """Builds catalog entries shaped like the real thing."""
+
+    def _build(item_id: int, *, photo_ts: int, price: str = "10.0", **overrides: Any) -> Any:
+        entry: dict[str, Any] = {
+            "id": item_id,
+            "title": f"Item {item_id}",
+            "url": f"https://www.vinted.fr/items/{item_id}",
+            "brand_title": "Nike",
+            "size_title": "M",
+            "status": "Very good",
+            "price": {"amount": price, "currency_code": "EUR"},
+            "total_item_price": {
+                "amount": str(round(float(price) * 1.1 + 0.7, 2)),
+                "currency_code": "EUR",
+            },
+            "photo": {
+                "full_size_url": f"https://images.vinted.net/{item_id}.jpeg",
+                "high_resolution": {"id": str(item_id), "timestamp": photo_ts},
+            },
+            "photos": [
+                {"full_size_url": f"https://images.vinted.net/{item_id}.jpeg"},
+                {"full_size_url": f"https://images.vinted.net/{item_id}-back.jpeg"},
+            ],
+            "user": {"id": 1, "login": "seller", "feedback_reputation": 0.9},
+            "promoted": False,
+        }
+        entry.update(overrides)
+        return entry
+
+    return _build
+
+
+def telegram_message(
+    chat_id: int,
+    text: str,
+    *,
+    chat_type: str = "private",
+    title: str | None = None,
+    first_name: str | None = "me",
+    thread_id: int | None = None,
+    topic: str | None = None,
+) -> Message:
+    """A message as Telegram delivers it to the bot, command entity included.
+
+    `topic` makes it a message in a forum topic of that name, which Telegram sends as a
+    reply to the topic's opening service message.
+    """
+    command_length = len(text.split(maxsplit=1)[0]) if text.startswith("/") else 0
+    private = chat_type == "private"
+    chat = Chat(id=chat_id, type=chat_type, title=None if private else title, first_name=first_name)
+    opening = None
+    if topic is not None:
+        opening = Message(
+            message_id=thread_id or 1,
+            date=datetime.now(tz=UTC),
+            chat=chat,
+            forum_topic_created=ForumTopicCreated(name=topic, icon_color=0x6FB9F0),
+        )
+    return Message(
+        message_id=100,
+        date=datetime.now(tz=UTC),
+        chat=chat,
+        from_user=User(id=abs(chat_id), is_bot=False, first_name=first_name or "someone"),
+        text=text,
+        message_thread_id=thread_id,
+        is_topic_message=True if thread_id is not None else None,
+        reply_to_message=opening,
+        entities=(
+            [MessageEntity(type="bot_command", offset=0, length=command_length)]
+            if command_length
+            else None
+        ),
+    )

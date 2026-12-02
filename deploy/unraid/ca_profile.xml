@@ -1,0 +1,7 @@
+<CommunityApplications>
+  <Profile>
+    marktplaats-monitor: alerts on Discord, Telegram and more when a new Vinted listing matches your search. Support and bug reports go to the GitHub issues of the project.
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/icon.png</Icon>
+  <WebPage>https://github.com/jasp-nerd/marktplaats-monitor</WebPage>
+</CommunityApplications>

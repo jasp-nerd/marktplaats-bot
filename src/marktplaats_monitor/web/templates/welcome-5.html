@@ -1,0 +1,48 @@
+{% extends "ob_base.html" %}
+{% block title %}{% if failed %}Test failed{% else %}Test sent{% endif %}{% endblock %}
+{% block action %}/welcome/test{% endblock %}
+{% block question %}
+{% if not failed %}
+<h1 class="t-display" tabindex="-1" data-autofocus>Did it arrive?</h1>
+{% set where = {"ntfy": "your phone", "telegram": "your Telegram chat", "discord": "your Discord channel", "apprise": "your inbox", "webhook": "your app"}.get(kind, dest_name) %}
+<p class="t-lead">We sent a test to {{ where }}. {% if kind == "ntfy" %}It should buzz within a few seconds.{% else %}It should be there within a few seconds.{% endif %}</p>
+<div class="card summary-card">
+  <div class="summary-row"><span class="choice__icon" style="background:var(--c-success-tint);color:var(--c-success-ink)">{{ ui.icon("check") }}</span><span><b>{{ "ntfy" if kind == "ntfy" else kind_name }} accepted it</b><small>{{ "This place is saved" if search_skipped else "Your search and this place are saved" }}, so nothing is lost if you stop here</small></span><span></span></div>
+  <div class="summary-row"><span class="choice__icon" style="background:var(--c-success-tint);color:var(--c-success-ink)">{{ ui.icon("check") }}</span><span><b>A sample pair of jeans, with photo and price</b><small>Real alerts look like this, with your own finds</small></span><span></span></div>
+</div>
+<details class="faq">
+  <summary>{{ ui.icon("circle-help", "i-sm") }}I don't see it</summary>
+  <div class="prose">
+    {% if kind == "ntfy" %}<p>Check that ntfy on your phone has exactly the name from the last step, and that your phone's settings allow notifications for ntfy.</p>
+    {% elif kind == "discord" %}<p>Look in the channel the webhook belongs to, not in your messages. A muted server doesn't buzz, but the message is still there.</p>
+    {% elif kind == "telegram" %}<p>Look in the chat where you sent the code to your bot.</p>
+    {% else %}<p>Check your spam folder, and that the address is right.</p>{% endif %}
+    <p>Still nothing? Go back and check the details, then send another test.</p>
+  </div>
+</details>
+{% else %}
+<h1 class="t-display" tabindex="-1" data-autofocus>That didn't arrive</h1>
+<p class="t-lead">{{ result.message }}</p>
+<div class="notice notice--danger">{{ ui.icon("circle-alert") }}<div><p><strong>How to fix it</strong></p><p>{% if kind == "discord" %}In Discord: Edit Channel, Integrations, Webhooks. Click your webhook and use Copy Webhook URL, then go back and paste the whole thing.{% elif kind == "apprise" %}Check the address and the app password. Most providers need an app password, not your normal one.{% else %}Go back and check the details, then try again.{% endif %}</p>{% if result.detail %}<details><summary class="t-sm">Details</summary><p class="t-sm">{{ result.detail }}</p></details>{% endif %}</div></div>
+<p class="t-sm">Or skip this and only show finds in this browser for now. You can add a place on the Alerts page any time.</p>
+{% endif %}
+{% endblock %}
+{% block nav %}
+{% if not failed %}
+<button class="btn btn--primary btn--lg" type="submit" form="ob-form" name="next" value="ready">Yes, it's there{{ ui.icon("arrow-right") }}</button>
+<button class="btn btn--secondary btn--lg" type="submit" form="ob-form" name="next" value="again">{{ ui.icon("refresh-cw") }}Send again</button>
+{% else %}
+<button class="btn btn--primary btn--lg" type="submit" form="ob-form" name="next" value="again">{{ ui.icon("send") }}Try again</button>
+<button class="btn btn--ghost btn--lg" type="submit" form="ob-form" name="next" value="ready">Skip, show finds only here</button>
+{% endif %}
+{% with back_to="/welcome/alerts" %}{% include "partials/ob_back.html" %}{% endwith %}
+{% endblock %}
+{% block field_class %}{% if failed %}field-panel--rose{% else %}field-panel--mint{% endif %}{% endblock %}
+{% block field %}
+<div class="ob__field-say">
+  {% if failed %}<b>Hmm, nothing came through.</b><span>Links break easily when copied. One more try usually fixes it.</span>
+  {% else %}<b>There it goes!</b><span>From now on, new listings that match arrive the same way.</span>{% endif %}
+</div>
+<div class="ob__field-stage"></div>
+{{ ui.mags("worried" if failed else "cheer", "ob__mags") }}
+{% endblock %}

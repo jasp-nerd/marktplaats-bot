@@ -1,0 +1,28 @@
+# documentation: https://github.com/jasp-nerd/marktplaats-monitor
+# slogan: Alerts on Discord, Telegram and more when a new Vinted listing matches your search.
+# category: monitoring
+# tags: vinted, alerts, notifications, discord, telegram, secondhand
+# logo: svgs/marktplaats-monitor.png
+# port: 8090
+
+# Coolify one-click template. Paste it as a Docker Compose resource in Coolify, or submit it
+# to coollabsio/coolify under templates/compose/ (with the icon in svgs/).
+
+services:
+  marktplaats-monitor:
+    image: ghcr.io/jasp-nerd/marktplaats-monitor:latest
+    volumes:
+      - marktplaats-monitor-data:/data
+    environment:
+      - SERVICE_URL_MARKTPLAATSMONITOR_8000
+      - MARKTPLAATS_MONITOR_WEB_PUBLIC_URL=${SERVICE_URL_MARKTPLAATSMONITOR}
+      # The dashboard gets a public address here, so it gets a password. Coolify generates
+      # one and shows it under Environment Variables.
+      - MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN=${SERVICE_PASSWORD_64_DASHBOARD}
+      - TZ=${TZ:-Europe/Paris}
+    healthcheck:
+      test: ["CMD", "marktplaats-monitor", "heartbeat"]
+      interval: 60s
+      timeout: 10s
+      start_period: 45s
+      retries: 3

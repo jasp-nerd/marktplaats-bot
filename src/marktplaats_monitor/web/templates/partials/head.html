@@ -1,0 +1,16 @@
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171d1e" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="same-origin">
+<link rel="icon" href="{{ static('img/icons/favicon.svg') }}" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="{{ static('img/icons/apple-touch-icon.png') }}">
+<meta name="apple-mobile-web-app-title" content="marktplaats-monitor">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="{{ static('fonts/Figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ static('fonts/Gabarito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ static('css/tokens.css') }}">
+<link rel="stylesheet" href="{{ static('css/app.css') }}">
+{# A theme chosen on this device wins over the saved one, applied before first paint. #}
+<script>try{var t=localStorage.getItem("vs-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="system")delete document.documentElement.dataset.theme}catch(e){}</script>

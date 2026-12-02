@@ -1,38 +1,67 @@
-name: Bug report
-description: Something behaves differently than you expected.
+name: Something isn't working
+description: Alerts not arriving, an error, the installer failing, anything broken.
 labels: ["bug"]
 body:
-  - type: textarea
-    id: what-happened
+  - type: markdown
     attributes:
-      label: What happened
-      description: What did you run, what did you expect, and what did you get instead?
-      placeholder: |
-        I ran `python -m marktplaats_monitor run` with two searches.
-        I expected an alert for the new HomePod listing.
-        No notification fired.
+      value: |
+        Thanks for taking the time. Two things first, because they solve most reports:
+
+        1. **Are you on the newest version?** Vinted moved its search in September 2026 and versions before 2.0.0 find nothing. Updating: [self-hosting guide](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md#updating).
+        2. **Does Vinted answer your machine?** The [reachability check](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#vinted-reachable-from-this-machine) takes one command.
+
+        Please don't paste webhook links, bot tokens or passwords below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
     validations:
       required: true
-  - type: textarea
-    id: config
+  - type: dropdown
+    id: install
     attributes:
-      label: Config (redacted)
-      description: The relevant part of your config.yaml. Strip every secret first.
-      render: yaml
+      label: How is it installed?
+      options:
+        - Installer on Windows
+        - Installer on macOS
+        - Installer on Linux or Raspberry Pi
+        - Docker / Docker Compose
+        - Unraid, Umbrel, CasaOS, Synology or another NAS
+        - A cloud host (Render, Railway, a VPS...)
+        - From source (git clone)
     validations:
-      required: false
-  - type: textarea
-    id: logs
-    attributes:
-      label: Logs
-      description: Run with `--log-level DEBUG` and paste the lines around the problem.
-      render: shell
-    validations:
-      required: false
+      required: true
   - type: input
     id: version
     attributes:
-      label: How you run it
-      placeholder: Docker compose / bare Python 3.11 on a VPS / cron
+      label: Version
+      description: "`marktplaats-monitor --version`, or the image tag you run."
+      placeholder: marktplaats-monitor 2.2.0
     validations:
-      required: false
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Which Vinted site?
+      placeholder: vinted.fr
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `marktplaats-monitor status`
+      description: "With Docker: `docker compose exec marktplaats-monitor marktplaats-monitor status`."
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: The last part of the log
+      description: Where to find it is in [troubleshooting](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#where-the-logs-are). A couple of hundred lines is plenty. Check it for tokens or webhook links before posting.
+      render: text
+  - type: dropdown
+    id: reachable
+    attributes:
+      label: Does the reachability check pass?
+      options:
+        - "Yes, it prints access_token_web"
+        - "No, it prints nothing"
+        - "I haven't tried it"
