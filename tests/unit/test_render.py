@@ -23,7 +23,7 @@ from marktplaats_monitor.deliver.render import (
     reachable_dashboard,
     view,
 )
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 
 def pending(**overrides: Any) -> PendingNotification:

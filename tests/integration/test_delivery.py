@@ -20,8 +20,8 @@ from marktplaats_monitor.db import Database
 from marktplaats_monitor.db.repo import STATUS_NOTICES_KEEP, Query, Repo
 from marktplaats_monitor.deliver.dispatcher import MAX_ATTEMPTS, Dispatcher, Routing
 from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.vinted.errors import BlockedError
-from marktplaats_monitor.vinted.models import Item, ItemSnapshot
+from marktplaats_monitor.marktplaats.errors import BlockedError
+from marktplaats_monitor.marktplaats.models import Item, ItemSnapshot
 
 
 def listing(item_id: int) -> Item:

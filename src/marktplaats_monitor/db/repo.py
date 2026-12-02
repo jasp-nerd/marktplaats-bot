@@ -23,8 +23,8 @@ import aiosqlite
 from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.deals import deal_percent, margin
 from marktplaats_monitor.engine import validation
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.models import Item, SellerProfile
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.models import Item, SellerProfile
 
 # New searches take the next colour from this, so a dashboard with several searches can
 # tell them apart at a glance without anyone choosing.

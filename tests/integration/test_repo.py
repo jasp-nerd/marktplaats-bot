@@ -16,7 +16,7 @@ from marktplaats_monitor.db import export
 from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.db.repo import PALETTE, DuplicateSearchError, Query, RejectedListing, Repo
 from marktplaats_monitor.engine.validation import InvalidInputError
-from marktplaats_monitor.vinted.models import Item, SellerProfile
+from marktplaats_monitor.marktplaats.models import Item, SellerProfile
 
 UTC = ZoneInfo("UTC")
 

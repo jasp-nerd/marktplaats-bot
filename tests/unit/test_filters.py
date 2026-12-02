@@ -8,7 +8,7 @@ import pytest
 
 from marktplaats_monitor.db.repo import Query
 from marktplaats_monitor.engine import filters
-from marktplaats_monitor.vinted.models import Item, SellerProfile
+from marktplaats_monitor.marktplaats.models import Item, SellerProfile
 
 
 def item(**kwargs: object) -> Item:

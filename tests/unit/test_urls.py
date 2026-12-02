@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 
 
 @pytest.mark.parametrize(

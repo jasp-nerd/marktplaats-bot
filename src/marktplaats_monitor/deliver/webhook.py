@@ -32,7 +32,7 @@ from marktplaats_monitor.deliver.base import SendResult, require
 from marktplaats_monitor.deliver.labels import money_text
 from marktplaats_monitor.deliver.ratelimit import TokenBucket
 from marktplaats_monitor.deliver.render import absolute
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 PAYLOAD_VERSION = 2
 

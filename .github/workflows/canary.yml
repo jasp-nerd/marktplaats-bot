@@ -53,7 +53,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             if uv run marktplaats-monitor check --url "https://www.vinted.com/catalog?search_text=nike" \
-              && uv run python -m marktplaats_monitor.vinted.canary com; then
+              && uv run python -m marktplaats_monitor.marktplaats.canary com; then
               exit 0
             fi
             echo "::warning::attempt $attempt failed, retrying"

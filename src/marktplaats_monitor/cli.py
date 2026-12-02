@@ -27,12 +27,12 @@ from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.db import export as exporter
 from marktplaats_monitor.db.repo import DuplicateSearchError, Repo
 from marktplaats_monitor.engine import health, self_update, validation
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.errors import BlockedError, VintedError
-from marktplaats_monitor.vinted.proxies import ProxyRotation
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import TransportSession
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.errors import BlockedError, VintedError
+from marktplaats_monitor.marktplaats.proxies import ProxyRotation
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import TransportSession
 from marktplaats_monitor.web import destinations as web_destinations
 
 _log = log.get_logger(__name__)

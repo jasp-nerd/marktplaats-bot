@@ -20,10 +20,10 @@ from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.db.repo import Query, Repo
 from marktplaats_monitor.engine import poller as poller_module
 from marktplaats_monitor.engine.poller import Poller, SellerLookup
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.errors import BlockedError, NetworkError, RateLimitedError
-from marktplaats_monitor.vinted.models import SellerProfile
-from marktplaats_monitor.vinted.session import SessionManager
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.errors import BlockedError, NetworkError, RateLimitedError
+from marktplaats_monitor.marktplaats.models import SellerProfile
+from marktplaats_monitor.marktplaats.session import SessionManager
 
 MakeItem = Callable[..., dict[str, Any]]
 

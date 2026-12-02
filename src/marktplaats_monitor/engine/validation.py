@@ -17,7 +17,7 @@ import unicodedata
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 
 # Matching is case-insensitive everywhere a person types a pattern, because nobody
 # expects "Nike" and "nike" to be different listings.

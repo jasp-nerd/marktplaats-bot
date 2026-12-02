@@ -27,7 +27,7 @@ from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine import self_update
 from marktplaats_monitor.engine.self_update import Install, InstallKind, Phase, Updater
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 NEWER = "99.0.0"
 QUIET = self_update.QUIET_HOUR

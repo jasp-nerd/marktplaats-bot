@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 from marktplaats_monitor.db.repo import Query
 from marktplaats_monitor.engine import validation
 from marktplaats_monitor.engine.validation import InvalidInputError
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 
 # The filters the editor shows as their own controls. Anything else a pasted link carries
 # (materials, patterns, price_to...) is kept as it was, so editing never broadens a search.

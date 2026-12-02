@@ -35,8 +35,8 @@ from marktplaats_monitor.deliver.ratelimit import Gate, TokenBucket
 from marktplaats_monitor.deliver.telegram import AllPhotos, ChatMoved, TelegramSender
 from marktplaats_monitor.deliver.webhook import WebhookSender
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted.errors import VintedError
-from marktplaats_monitor.vinted.models import ItemSnapshot
+from marktplaats_monitor.marktplaats.errors import VintedError
+from marktplaats_monitor.marktplaats.models import ItemSnapshot
 
 log = get_logger(__name__)
 

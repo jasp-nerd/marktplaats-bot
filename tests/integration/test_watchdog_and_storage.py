@@ -14,9 +14,9 @@ from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine import health
 from marktplaats_monitor.engine.watchdog import Watchdog
-from marktplaats_monitor.vinted.models import Item
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response
 
 
 async def add_search(repo: Repo, name: str, tld: str = "fr") -> int:

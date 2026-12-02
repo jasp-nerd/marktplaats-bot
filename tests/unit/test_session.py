@@ -9,9 +9,9 @@ import structlog
 
 from tests.conftest import ScriptedTransport
 from marktplaats_monitor.db import Database
-from marktplaats_monitor.vinted.errors import BlockedError
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.errors import BlockedError
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response
 
 
 def homepage_loads(transport: ScriptedTransport) -> int:

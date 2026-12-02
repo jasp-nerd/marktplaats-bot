@@ -35,8 +35,8 @@ from marktplaats_monitor import telemetry
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db.repo import Query, QueryState, Repo
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted.errors import VintedError
-from marktplaats_monitor.vinted.session import SessionManager
+from marktplaats_monitor.marktplaats.errors import VintedError
+from marktplaats_monitor.marktplaats.session import SessionManager
 
 log = get_logger(__name__)
 

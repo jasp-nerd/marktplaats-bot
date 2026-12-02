@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor.vinted.errors import MalformedResponseError
-from marktplaats_monitor.vinted.item_page import parse_item_page
+from marktplaats_monitor.marktplaats.errors import MalformedResponseError
+from marktplaats_monitor.marktplaats.item_page import parse_item_page
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "vinted"
 AVAILABLE_ID = 10590400585

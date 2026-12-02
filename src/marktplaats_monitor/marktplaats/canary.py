@@ -6,7 +6,7 @@ ignored, and brand, size and seller rating quietly vanished from every listing. 
 checks the things that broke then: that a filter narrows the results, that the fields the
 app shows are there, and that the member and item page lookups still parse.
 
-Run with `python -m marktplaats_monitor.vinted.canary [tld]`. Exits non-zero, listing each
+Run with `python -m marktplaats_monitor.marktplaats.canary [tld]`. Exits non-zero, listing each
 problem, when anything drifted.
 """
 
@@ -19,11 +19,11 @@ from pathlib import Path
 from typing import Final
 
 from marktplaats_monitor.db import Database, apply_pending
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.errors import VintedError
-from marktplaats_monitor.vinted.models import Item
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import HttpxTransport
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.errors import VintedError
+from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import HttpxTransport
 
 # Nike: the biggest brand on every site, so a filtered search is never empty.
 _BRAND_ID: Final = "53"

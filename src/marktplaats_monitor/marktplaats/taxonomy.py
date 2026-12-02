@@ -22,12 +22,12 @@ from typing import Any, Final
 
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted import headers as hdr
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.client import raise_for_status
-from marktplaats_monitor.vinted.errors import MalformedResponseError, NetworkError
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import TransportError
+from marktplaats_monitor.marktplaats import headers as hdr
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.client import raise_for_status
+from marktplaats_monitor.marktplaats.errors import MalformedResponseError, NetworkError
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import TransportError
 
 log = get_logger(__name__)
 

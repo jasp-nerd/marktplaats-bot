@@ -24,8 +24,8 @@ import json
 import re
 from typing import Any, Final
 
-from marktplaats_monitor.vinted.errors import MalformedResponseError
-from marktplaats_monitor.vinted.models import (
+from marktplaats_monitor.marktplaats.errors import MalformedResponseError
+from marktplaats_monitor.marktplaats.models import (
     ItemSnapshot,
     ItemStatus,
     clean_text,

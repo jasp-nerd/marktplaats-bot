@@ -19,8 +19,8 @@ from marktplaats_monitor import cli
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.db.repo import Query, Repo
-from marktplaats_monitor.vinted.models import Item
-from marktplaats_monitor.vinted.transport import TransportSession
+from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.marktplaats.transport import TransportSession
 
 URL = "https://www.vinted.fr/catalog?search_text=barbour"
 

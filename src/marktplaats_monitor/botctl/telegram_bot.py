@@ -54,7 +54,7 @@ from marktplaats_monitor.engine import health
 from marktplaats_monitor.engine.validation import InvalidInputError
 from marktplaats_monitor.log import get_logger
 from marktplaats_monitor.network import is_local_address
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 
 log = get_logger(__name__)
 

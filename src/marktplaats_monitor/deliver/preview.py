@@ -27,7 +27,7 @@ from marktplaats_monitor.deliver.base import SenderConfigError
 from marktplaats_monitor.deliver.dispatcher import awaiting_pairing, build_sender
 from marktplaats_monitor.deliver.labels import labels_for
 from marktplaats_monitor.deliver.render import KINDS, view
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 SAMPLE_PHOTO = "https://marktplaats-monitor.jaspnerd.dev/assets/demo/straight-leg-jeans.jpg"
 # Front, back and detail, like a real listing: with one photo the "All photos" look and

@@ -12,8 +12,8 @@ import pytest
 from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine.watcher import Watcher
-from marktplaats_monitor.vinted.errors import BlockedError
-from marktplaats_monitor.vinted.models import Item, ItemSnapshot
+from marktplaats_monitor.marktplaats.errors import BlockedError
+from marktplaats_monitor.marktplaats.models import Item, ItemSnapshot
 
 SnapshotStatus = Literal["available", "reserved", "sold", "gone"]
 

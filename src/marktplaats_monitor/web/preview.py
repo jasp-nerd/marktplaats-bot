@@ -17,8 +17,8 @@ from decimal import Decimal
 
 from marktplaats_monitor.db.repo import Query
 from marktplaats_monitor.engine import filters
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.models import Item
 
 CACHE_TTL_S = 60.0
 CACHE_SIZE = 32

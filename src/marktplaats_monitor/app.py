@@ -37,11 +37,11 @@ from marktplaats_monitor.engine.watchdog import Watchdog
 from marktplaats_monitor.engine.watcher import Watcher
 from marktplaats_monitor.log import get_logger
 from marktplaats_monitor.telemetry.service import Telemetry, asyncio_errors
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.proxies import ProxyRotation
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.taxonomy import Taxonomy
-from marktplaats_monitor.vinted.transport import Transport, TransportPool, build_transport
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.proxies import ProxyRotation
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
+from marktplaats_monitor.marktplaats.transport import Transport, TransportPool, build_transport
 
 log = get_logger(__name__)
 

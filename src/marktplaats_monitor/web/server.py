@@ -46,8 +46,8 @@ from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine.self_update import Updater
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.taxonomy import Taxonomy
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
 from marktplaats_monitor.web import core, security, usage
 from marktplaats_monitor.web.preview import PreviewService
 from marktplaats_monitor.web.routes import (

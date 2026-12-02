@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from marktplaats_monitor.vinted.transport import HttpxTransport, MockTransport, TransportError
+from marktplaats_monitor.marktplaats.transport import HttpxTransport, MockTransport, TransportError
 
 Handler = Callable[[httpx.Request], httpx.Response]
 

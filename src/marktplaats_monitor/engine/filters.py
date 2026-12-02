@@ -27,7 +27,7 @@ from marktplaats_monitor.db.repo import Query
 from marktplaats_monitor.deals import deal_percent, site_currency
 from marktplaats_monitor.engine.rates import convert
 from marktplaats_monitor.engine.validation import TITLE_REGEX_FLAGS, fold
-from marktplaats_monitor.vinted.models import Item, SellerProfile
+from marktplaats_monitor.marktplaats.models import Item, SellerProfile
 
 # Vinted's own rating is a fraction; people think in stars.
 _STARS = 5

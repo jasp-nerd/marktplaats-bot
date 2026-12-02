@@ -13,7 +13,7 @@ from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.transport import Response
 
 # What uvicorn reports for a browser on this computer. Starlette's test client says
 # "testclient", which is no address at all, and a dashboard listening beyond loopback

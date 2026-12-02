@@ -28,8 +28,8 @@ from marktplaats_monitor.config import MAX_BACKOFF_S, Settings
 from marktplaats_monitor.db.repo import Query, QueryState, RejectedListing, Repo
 from marktplaats_monitor.engine import dedup, filters, quiet, rates, wakeups
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted.client import PER_PAGE, VintedClient
-from marktplaats_monitor.vinted.errors import (
+from marktplaats_monitor.marktplaats.client import PER_PAGE, VintedClient
+from marktplaats_monitor.marktplaats.errors import (
     AuthExpiredError,
     BlockedError,
     MalformedResponseError,
@@ -37,8 +37,8 @@ from marktplaats_monitor.vinted.errors import (
     RateLimitedError,
     VintedError,
 )
-from marktplaats_monitor.vinted.models import Item, SellerProfile
-from marktplaats_monitor.vinted.session import SessionManager
+from marktplaats_monitor.marktplaats.models import Item, SellerProfile
+from marktplaats_monitor.marktplaats.session import SessionManager
 
 log = get_logger(__name__)
 

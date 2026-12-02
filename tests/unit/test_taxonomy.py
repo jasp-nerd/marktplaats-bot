@@ -10,15 +10,15 @@ import pytest
 from tests.conftest import ScriptedTransport
 from marktplaats_monitor.db import Database
 from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.vinted.errors import MalformedResponseError
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.taxonomy import (
+from marktplaats_monitor.marktplaats.errors import MalformedResponseError
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.taxonomy import (
     Taxonomy,
     compact_tree,
     extract_catalog_tree,
     flatten_options,
 )
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.transport import Response
 
 TREE = [
     {

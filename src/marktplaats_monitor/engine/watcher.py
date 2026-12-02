@@ -24,9 +24,9 @@ from decimal import Decimal
 
 from marktplaats_monitor.db.repo import NotificationKind, Repo, Watch
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.errors import VintedError
-from marktplaats_monitor.vinted.models import Item, ItemSnapshot
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.errors import VintedError
+from marktplaats_monitor.marktplaats.models import Item, ItemSnapshot
 
 log = get_logger(__name__)
 

@@ -18,7 +18,7 @@ import httpx
 
 from marktplaats_monitor.db.repo import PendingNotification
 from marktplaats_monitor.deliver.ratelimit import TokenBucket
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 
 def notification(item_id: int, **kwargs: Any) -> PendingNotification:

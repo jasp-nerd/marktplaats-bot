@@ -1,7 +1,7 @@
 """Everything that touches Vinted: URLs, sessions, the requests, and the shapes they return."""
 
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.errors import (
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.errors import (
     ApiChangedError,
     AuthExpiredError,
     BlockedError,
@@ -11,8 +11,8 @@ from marktplaats_monitor.vinted.errors import (
     RateLimitedError,
     VintedError,
 )
-from marktplaats_monitor.vinted.models import Diagnosis, Item, ItemSnapshot, SellerProfile, parse_item
-from marktplaats_monitor.vinted.session import Session, SessionManager
+from marktplaats_monitor.marktplaats.models import Diagnosis, Item, ItemSnapshot, SellerProfile, parse_item
+from marktplaats_monitor.marktplaats.session import Session, SessionManager
 
 __all__ = [
     "ApiChangedError",

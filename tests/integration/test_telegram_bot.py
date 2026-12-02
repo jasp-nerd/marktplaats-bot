@@ -52,7 +52,7 @@ from marktplaats_monitor.botctl.telegram_bot import (
 )
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db.repo import Destination, Repo
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 SEARCH_URL = "https://www.vinted.fr/catalog?search_text=nike%20air&price_to=40"
 PAIRED_CHAT = 4242

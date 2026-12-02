@@ -22,11 +22,11 @@ from typing import Final
 from marktplaats_monitor import telemetry
 from marktplaats_monitor.db import Database
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted import headers as hdr
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.errors import BlockedError, NetworkError
-from marktplaats_monitor.vinted.proxies import QUARANTINE_BLOCKED_S, QUARANTINE_NETWORK_S, ProxyRotation
-from marktplaats_monitor.vinted.transport import Transport, TransportError, TransportPool
+from marktplaats_monitor.marktplaats import headers as hdr
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.errors import BlockedError, NetworkError
+from marktplaats_monitor.marktplaats.proxies import QUARANTINE_BLOCKED_S, QUARANTINE_NETWORK_S, ProxyRotation
+from marktplaats_monitor.marktplaats.transport import Transport, TransportError, TransportPool
 
 log = get_logger(__name__)
 

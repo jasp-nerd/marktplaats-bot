@@ -26,11 +26,11 @@ from marktplaats_monitor.botctl.telegram_bot import claim_pairing
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database
 from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.models import Item
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.taxonomy import Taxonomy
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
+from marktplaats_monitor.marktplaats.transport import Response
 from marktplaats_monitor.web import core, preview, security
 from marktplaats_monitor.web.routes import finds
 from marktplaats_monitor.web.server import SESSION_COOKIE, create_app

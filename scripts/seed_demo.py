@@ -33,8 +33,8 @@ from typing import Any
 
 from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.models import Item
 from marktplaats_monitor.web.views import SLOT_COLORS
 
 HERE = Path(__file__).parent

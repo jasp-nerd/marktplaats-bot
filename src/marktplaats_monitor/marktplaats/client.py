@@ -17,9 +17,9 @@ from typing import Any, Final, Literal, TypeVar
 
 from marktplaats_monitor import telemetry
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.vinted import headers as hdr
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.errors import (
+from marktplaats_monitor.marktplaats import headers as hdr
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.errors import (
     ApiChangedError,
     AuthExpiredError,
     BlockedError,
@@ -29,8 +29,8 @@ from marktplaats_monitor.vinted.errors import (
     RateLimitedError,
     VintedError,
 )
-from marktplaats_monitor.vinted.item_page import parse_item_page
-from marktplaats_monitor.vinted.models import (
+from marktplaats_monitor.marktplaats.item_page import parse_item_page
+from marktplaats_monitor.marktplaats.models import (
     Diagnosis,
     Item,
     ItemSnapshot,
@@ -39,8 +39,8 @@ from marktplaats_monitor.vinted.models import (
     parse_item,
     parse_seller,
 )
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response, Transport, TransportError
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response, Transport, TransportError
 
 log = get_logger(__name__)
 

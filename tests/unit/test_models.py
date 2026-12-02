@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.vinted.models import ParseError, parse_item, parse_seller
+from marktplaats_monitor.marktplaats.models import ParseError, parse_item, parse_seller
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "vinted"
 

@@ -29,8 +29,8 @@ from marktplaats_monitor.config import Settings, in_container
 from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine import awake, health, updates
 from marktplaats_monitor.engine.self_update import InstallKind, Phase, Updater
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.taxonomy import Taxonomy
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
 from marktplaats_monitor.web import security, support, views
 from marktplaats_monitor.web.preview import PreviewService
 from marktplaats_monitor.web.security import LoginThrottle

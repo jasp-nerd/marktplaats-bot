@@ -7,7 +7,7 @@ import pytest
 
 from marktplaats_monitor.db.repo import Query
 from marktplaats_monitor.engine import dedup, filters
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 NOW = 1_760_000_000
 

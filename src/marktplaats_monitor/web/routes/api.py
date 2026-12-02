@@ -22,11 +22,11 @@ from marktplaats_monitor import __version__, control
 from marktplaats_monitor.db import export as exporter
 from marktplaats_monitor.db.repo import FeedItem, Query
 from marktplaats_monitor.engine import health, self_update
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.client import PER_PAGE
-from marktplaats_monitor.vinted.errors import VintedError
-from marktplaats_monitor.vinted.models import Item
-from marktplaats_monitor.vinted.taxonomy import FACET_CODES, Taxonomy
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.client import PER_PAGE
+from marktplaats_monitor.marktplaats.errors import VintedError
+from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.marktplaats.taxonomy import FACET_CODES, Taxonomy
 from marktplaats_monitor.web import core, forms, security, usage, views
 from marktplaats_monitor.web.preview import TooSoonError, judge
 

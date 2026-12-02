@@ -16,7 +16,7 @@ from marktplaats_monitor.db.repo import Destination, Repo
 from marktplaats_monitor.deliver import preview_payload, send_test
 from marktplaats_monitor.deliver.base import SenderConfigError
 from marktplaats_monitor.deliver.dispatcher import Dispatcher, Routing, deliver_silently, skip_reason
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats.models import Item
 
 
 class Endpoint:

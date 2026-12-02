@@ -11,16 +11,16 @@ import pytest
 
 from tests.conftest import ScriptedTransport
 from marktplaats_monitor.db import Database
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.errors import (
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.errors import (
     ApiChangedError,
     AuthExpiredError,
     BlockedError,
     InvalidSearchError,
     RateLimitedError,
 )
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response, TransportError
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response, TransportError
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "vinted"
 HOMEPAGE_COOKIES = {
@@ -75,7 +75,7 @@ async def test_each_check_of_a_search_misses_vinteds_two_minute_cache(
     cache's key, so a search checked every few seconds sees listings as they arrive."""
     sent: list[str] = []
     for second in range(1_800_000_000, 1_800_000_180):
-        monkeypatch.setattr("marktplaats_monitor.vinted.client.time.time", lambda second=second: second)
+        monkeypatch.setattr("marktplaats_monitor.marktplaats.client.time.time", lambda second=second: second)
         transport.queue(ok(recorded("catalogue_fr.json")))
         await client.search("fr", {"search_text": "nike air", "brand_ids": "53"})
         sent.append(transport.requests[-1]["params"]["search_text"])

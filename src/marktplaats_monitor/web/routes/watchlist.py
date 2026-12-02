@@ -11,8 +11,8 @@ from fastapi.responses import Response
 
 from marktplaats_monitor.db.repo import Destination, Watch
 from marktplaats_monitor.engine.validation import InvalidInputError
-from marktplaats_monitor.vinted import urls
-from marktplaats_monitor.vinted.models import Item
+from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor.marktplaats.models import Item
 from marktplaats_monitor.web import core, data, views
 
 router = APIRouter()

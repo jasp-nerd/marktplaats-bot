@@ -27,7 +27,7 @@ from fastapi.responses import RedirectResponse, Response
 from marktplaats_monitor import control, telemetry
 from marktplaats_monitor.db.repo import DuplicateSearchError, Query, Repo
 from marktplaats_monitor.engine.validation import InvalidInputError
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 from marktplaats_monitor.web import core, data, destinations, forms, security, support, views
 from marktplaats_monitor.web.routes import alerts
 

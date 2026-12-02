@@ -4,8 +4,8 @@ import time
 from pathlib import Path
 
 from tests.conftest import ScriptedTransport
-from marktplaats_monitor.vinted.proxies import QUARANTINE_BLOCKED_S, ProxyRotation
-from marktplaats_monitor.vinted.transport import TransportPool
+from marktplaats_monitor.marktplaats.proxies import QUARANTINE_BLOCKED_S, ProxyRotation
+from marktplaats_monitor.marktplaats.transport import TransportPool
 
 
 def write_proxies(tmp_path: Path, *lines: str) -> Path:

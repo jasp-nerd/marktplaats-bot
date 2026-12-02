@@ -27,7 +27,7 @@ from marktplaats_monitor.deliver.labels import (
     format_rough_money,
     labels_for,
 )
-from marktplaats_monitor.vinted import urls
+from marktplaats_monitor.marktplaats import urls
 
 BOT_NAME = "marktplaats-monitor"
 ICON_URL = "https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/icon-256.png"

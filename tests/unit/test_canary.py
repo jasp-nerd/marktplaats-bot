@@ -8,11 +8,11 @@ from typing import Any
 
 from tests.conftest import ScriptedTransport
 from marktplaats_monitor.db import Database
-from marktplaats_monitor.vinted.canary import check_site, listing_problems
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.models import parse_item
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response
+from marktplaats_monitor.marktplaats.canary import check_site, listing_problems
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.models import parse_item
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "vinted"
 

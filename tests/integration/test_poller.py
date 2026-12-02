@@ -21,10 +21,10 @@ from marktplaats_monitor.db.repo import Repo
 from marktplaats_monitor.engine import poller as poller_module
 from marktplaats_monitor.engine.poller import Poller
 from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.vinted.client import VintedClient
-from marktplaats_monitor.vinted.proxies import ProxyRotation
-from marktplaats_monitor.vinted.session import SessionManager
-from marktplaats_monitor.vinted.transport import Response, TransportPool
+from marktplaats_monitor.marktplaats.client import VintedClient
+from marktplaats_monitor.marktplaats.proxies import ProxyRotation
+from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.transport import Response, TransportPool
 
 
 async def make_poller(
