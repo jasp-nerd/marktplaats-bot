@@ -27,7 +27,7 @@ FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d981
 
 # Static so a local build carries them too; the publish workflow adds version and revision.
 LABEL org.opencontainers.image.title="marktplaats-monitor" \
-      org.opencontainers.image.description="Watch Vinted searches and get a message when a new listing matches." \
+      org.opencontainers.image.description="Watch Marktplaats, 2dehands and 2ememain searches and get a message within seconds of a new listing." \
       org.opencontainers.image.source="https://github.com/jasp-nerd/marktplaats-monitor" \
       org.opencontainers.image.url="https://github.com/jasp-nerd/marktplaats-monitor" \
       org.opencontainers.image.documentation="https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md" \
@@ -38,12 +38,12 @@ LABEL org.opencontainers.image.title="marktplaats-monitor" \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system --gid 10001 vinted \
-    && useradd --system --create-home --uid 10001 --gid 10001 vinted
+    && groupadd --system --gid 10001 app \
+    && useradd --system --create-home --uid 10001 --gid 10001 app
 
 WORKDIR /app
-COPY --from=build --chown=vinted:vinted /app/.venv /app/.venv
-COPY --from=build --chown=vinted:vinted /app/src /app/src
+COPY --from=build --chown=app:app /app/.venv /app/.venv
+COPY --from=build --chown=app:app /app/src /app/src
 
 # The privilege-dropping wrapper from docker/entrypoint.sh. It sits ahead of the real
 # command on PATH, so the health check and `docker compose exec ... marktplaats-monitor status`
@@ -60,11 +60,11 @@ ENV PATH="/app/bin:/app/.venv/bin:$PATH" \
 
 # Starting the app once fails the build if the virtualenv no longer fits this image, as when
 # the two stages end up on different Python versions.
-RUN /app/.venv/bin/marktplaats-monitor --version && mkdir -p /data && chown vinted:vinted /data
+RUN /app/.venv/bin/marktplaats-monitor --version && mkdir -p /data && chown app:app /data
 VOLUME ["/data"]
 
 # No USER line on purpose: the container starts as root only long enough for the wrapper
-# to hand /data to PUID:PGID (default 10001, the `vinted` user), then the app runs as that
+# to hand /data to PUID:PGID (default 10001, the `app` user), then the app runs as that
 # user. Anyone who wants no root at all can set `user: "10001:10001"` instead.
 
 EXPOSE 8090

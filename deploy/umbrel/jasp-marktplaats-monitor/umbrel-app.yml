@@ -2,30 +2,30 @@ manifestVersion: 1
 id: jasp-marktplaats-monitor
 category: utilities
 name: marktplaats-monitor
-version: "2.4.0"
-tagline: Get a message the moment a new Vinted listing matches
+version: "2.0.0"
+tagline: Alerts within seconds of a new Marktplaats listing
 icon: https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/icon.png
 description: >-
-  Watch your Vinted searches and get a message on Discord, Telegram, ntfy or another
-  app as soon as a new listing matches.
+  Watch your Marktplaats, 2dehands and 2ememain searches and get a message on Telegram,
+  Discord, ntfy or another app within seconds of a new listing.
 
 
-  Paste a Vinted search into the dashboard, or build one there. Filters on the price
-  you actually pay, buyer protection included, and notices when a search goes quiet.
+  Paste a search link into the dashboard or send it to your Telegram bot, or build the
+  search in the dashboard. Filters on price type, sellers and words, hides old paid
+  placements, and tells you when a search stops working. An AI verdict per listing is
+  optional. No Marktplaats account needed.
 
 
-  Not affiliated with Vinted.
+  Not affiliated with Marktplaats or Adevinta.
 developer: jasp-nerd
 website: https://github.com/jasp-nerd/marktplaats-monitor
 submitter: jasp-nerd
 submission: https://github.com/jasp-nerd/marktplaats-monitor
 repo: https://github.com/jasp-nerd/marktplaats-monitor
 support: https://github.com/jasp-nerd/marktplaats-monitor/issues
-port: 8765
+port: 8766
 gallery:
-  - https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/builder.png
-  - https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/alert-discord.png
-  - https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/alert-telegram.png
+  - https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/banner.png
 releaseNotes: >-
   See https://github.com/jasp-nerd/marktplaats-monitor/blob/main/CHANGELOG.md
 dependencies: []

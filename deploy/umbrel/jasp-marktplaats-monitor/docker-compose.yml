@@ -8,8 +8,8 @@ services:
   web:
     # Pin the release tag and its digest here when publishing to the store, so every
     # Umbrel runs the version that was tested:
-    #   docker buildx imagetools inspect ghcr.io/jasp-nerd/marktplaats-monitor:2.4.0
-    image: ghcr.io/jasp-nerd/marktplaats-monitor:2.4.0
+    #   docker buildx imagetools inspect ghcr.io/jasp-nerd/marktplaats-monitor:2.0.0
+    image: ghcr.io/jasp-nerd/marktplaats-monitor:2.0.0
     restart: on-failure
     stop_grace_period: 30s
     environment:
@@ -17,7 +17,7 @@ services:
       # runs as it.
       PUID: "1000"
       PGID: "1000"
-      TZ: Europe/Paris
+      TZ: Europe/Amsterdam
       # Umbrel passes the name the browser used through to the app, and the dashboard only
       # answers to names it knows (that is what stops DNS rebinding). Umbrel provides both
       # of the device's names; the public URL also becomes the Dashboard link in alerts.

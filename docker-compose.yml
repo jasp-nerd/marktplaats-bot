@@ -10,7 +10,7 @@ services:
     environment:
       # Times in the dashboard, quiet hours and the log use this. Pick yours from
       # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-      TZ: Europe/Paris
+      TZ: Europe/Amsterdam
       # Everything else runs on defaults. To change a setting, uncomment its line, then
       # run `docker compose up -d` (a plain restart does not pick up changes). Every
       # setting is listed in docs/configuration.md. A few you may want:
@@ -65,7 +65,7 @@ services:
     profiles: ["autoupdate"]
     restart: unless-stopped
     environment:
-      TZ: Europe/Paris
+      TZ: Europe/Amsterdam
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     command: --label-enable --cleanup --schedule "0 0 4 * * *"

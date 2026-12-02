@@ -117,6 +117,6 @@ Railway templates are made in its web interface rather than from a file:
 
 ## Before paying for any cloud host
 
-Vinted refuses some datacenter addresses. Run the check in
-[troubleshooting](../docs/troubleshooting.md#vinted-reachable-from-this-machine) from the
+Marktplaats refuses some datacenter addresses more readily than home connections. Run the
+check in [troubleshooting](../docs/troubleshooting.md#marktplaats-reachable-from-this-machine) from the
 host, or look at the dashboard after the first start, before you commit to a plan.
