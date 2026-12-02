@@ -46,7 +46,7 @@ def normalise(value: str | None) -> Language:
     for part in value.split(","):
         code = part.split(";")[0].strip().lower().replace("_", "-").split("-")[0]
         if code in LANGUAGES:
-            return code  # type: ignore[return-value]
+            return code
     return DEFAULT_LANGUAGE
 
 
