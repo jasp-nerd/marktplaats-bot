@@ -7,10 +7,10 @@ body:
       value: |
         Thanks for taking the time. Two things first, because they solve most reports:
 
-        1. **Are you on the newest version?** Vinted moved its search in September 2026 and versions before 2.0.0 find nothing. Updating: [self-hosting guide](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md#updating).
-        2. **Does Vinted answer your machine?** The [reachability check](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#vinted-reachable-from-this-machine) takes one command.
+        1. **Are you on the newest version?** Marktplaats changes its site now and then, and only the newest release gets fixes. Updating: [self-hosting guide](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md#updating).
+        2. **Does Marktplaats answer your machine?** The [reachability check](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#marktplaats-reachable-from-this-machine) takes one command.
 
-        Please don't paste webhook links, bot tokens or passwords below.
+        Please don't paste webhook links, bot tokens, AI keys or passwords below. Problems with the AI verdict: say which provider and model you use, never the key.
   - type: textarea
     id: what
     attributes:
@@ -37,14 +37,14 @@ body:
     attributes:
       label: Version
       description: "`marktplaats-monitor --version`, or the image tag you run."
-      placeholder: marktplaats-monitor 2.2.0
+      placeholder: marktplaats-monitor 2.0.0
     validations:
       required: true
   - type: input
     id: site
     attributes:
-      label: Which Vinted site?
-      placeholder: vinted.fr
+      label: Which site?
+      placeholder: marktplaats.nl, 2dehands.be or 2ememain.be
   - type: textarea
     id: status
     attributes:
@@ -62,6 +62,6 @@ body:
     attributes:
       label: Does the reachability check pass?
       options:
-        - "Yes, it prints access_token_web"
-        - "No, it prints nothing"
+        - "Yes, it prints 200"
+        - "No, it prints 403 or something else"
         - "I haven't tried it"

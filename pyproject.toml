@@ -1,15 +1,16 @@
 [project]
 name = "marktplaats-monitor"
-version = "2.4.0"
-description = "Free, self-hosted Vinted bot and monitor: alerts for new Vinted listings on Discord, Telegram, ntfy or email, with a web dashboard. Free, no subscription."
+version = "2.0.0"
+description = "Free, self-hosted Marktplaats monitor: alerts within seconds of new Marktplaats, 2dehands and 2ememain listings on Telegram, Discord, ntfy or email, with a web dashboard, a Telegram bot and an optional AI verdict."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
 authors = [{ name = "marktplaats-monitor contributors" }]
 keywords = [
-    "vinted", "marktplaats-monitor", "vinted-monitor", "vinted-alerts", "vinted-notifications",
-    "vinted-scraper", "vinted-api", "second-hand", "monitor", "notifier", "discord", "telegram",
-    "ntfy", "self-hosted",
+    "marktplaats", "marktplaats-monitor", "marktplaats-alert", "marktplaats-melding",
+    "marktplaats-bot", "marktplaats-telegram-bot", "marktplaats-scraper", "2dehands", "2ememain",
+    "second-hand", "tweedehands", "monitor", "notifier", "telegram", "discord", "ntfy",
+    "self-hosted", "openrouter", "ollama",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -19,6 +20,7 @@ classifiers = [
     "Framework :: FastAPI",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
+    "Natural Language :: Dutch",
     "Natural Language :: English",
     "Natural Language :: French",
     "Operating System :: OS Independent",
@@ -26,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Communications :: Chat",
+    "Topic :: Home Automation",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Office/Business",
 ]
@@ -63,7 +66,7 @@ impersonate = ["curl_cffi>=0.7"]
 marktplaats-monitor = "marktplaats_monitor.cli:main"
 
 [project.urls]
-Homepage = "https://marktplaats-monitor.jaspnerd.dev"
+Homepage = "https://github.com/jasp-nerd/marktplaats-monitor"
 Source = "https://github.com/jasp-nerd/marktplaats-monitor"
 Documentation = "https://github.com/jasp-nerd/marktplaats-monitor/tree/main/docs"
 Changelog = "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/CHANGELOG.md"
