@@ -62,7 +62,7 @@ in CI and in its own tests.
 
 ## Turning it off
 
-In the dashboard: **Settings**, **Advanced**, **Share usage statistics**. Anything not sent
+In the dashboard: **Settings**, **Your data**, **Share anonymous counts**. Anything not sent
 yet is dropped at once.
 
 Or set `MARKTPLAATS_MONITOR_TELEMETRY=false` in the environment or the `.env` file (see

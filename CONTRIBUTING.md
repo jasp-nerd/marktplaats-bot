@@ -40,8 +40,8 @@ folder without your own `.env`, or it picks up your real bot token and settings.
 The dashboard's templates live in `src/marktplaats_monitor/web/templates` and its CSS and
 script in `web/static`; they need no build step. Static files are served with a content
 hash in the URL, so a reload always picks up a change. Every string a person reads goes
-through `t()` and lives in `src/marktplaats_monitor/i18n/{nl,en,fr}.json`: add a new key to
-all three. Dutch comes first; write it as Dutch, not as a translation.
+through `t()` and lives in `src/marktplaats_monitor/i18n/{nl,en,fr}/`, one file per area
+(alerts, bot, dashboard, wizard, engine): add a new key to all three languages. Dutch comes first; write it as Dutch, not as a translation.
 
 ## Before you push
 

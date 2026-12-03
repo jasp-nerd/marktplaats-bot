@@ -111,8 +111,8 @@ has.
 
 ## Words, languages and AI
 
-47. **Every string a person reads goes through `t()`** and exists in `nl.json`, `en.json`
-    and `fr.json`. Dutch is the first language, not a translation of the English.
+47. **Every string a person reads goes through `t()`** and exists in the `nl/`, `en/`
+    and `fr/` catalogs. Dutch is the first language, not a translation of the English.
 48. No emoji in the interface, in alerts or in code. Icons are inline SVG. Avoid em dashes
     in user-facing text.
 49. **The AI never holds up an alert** unless the search asked for it, and then for a

@@ -62,21 +62,22 @@ keeps running in the background. To open the dashboard again, click the
 marktplaats-monitor icon, or type `marktplaats-monitor` in a terminal. Either opens it in
 your browser, and starts marktplaats-monitor first if it isn't running. Over SSH, or on a
 machine without a screen, `marktplaats-monitor` prints the address instead. You can also
-give the dashboard its own window: Settings, General, "Use it like an app". If you set up
+give the dashboard its own window: in Chrome or Edge, install the page as an app from the
+browser's menu. If you set up
 the Telegram bot, most day-to-day things (adding a search, pausing one, muting) can be done
 from the chat instead.
 
 **Keep it awake.** Alerts stop while the computer sleeps. On a Mac, marktplaats-monitor
 keeps it awake while it's plugged in, for as long as marktplaats-monitor runs (Settings,
-General, "Keep this Mac awake while it's plugged in"); a closed MacBook lid still sends it
+General, "Stay awake on power"); a closed MacBook lid still sends it
 to sleep. On Windows, set Windows Settings, System, Power, "Make my device sleep" to Never
 while plugged in.
 
 **Starting at login** is on after installing, so alerts keep coming after a restart.
-Switch it off in Settings, General, "Start by itself when you log in"; marktplaats-monitor
+Switch it off in Settings, General, "Start when you log in"; marktplaats-monitor
 then runs until you stop it or restart, and the icon starts it again.
 
-**Stop it** (on holiday, say): Settings, General, **Stop marktplaats-monitor**, or type
+**Stop it** (on holiday, say): Settings, About, **Stop marktplaats-monitor**, or type
 `marktplaats-monitor stop`. It stays stopped, even after a restart, until you open it again
 with the icon or `marktplaats-monitor`.
 
@@ -265,8 +266,8 @@ a private network between your own devices.
    ```
 
    It prints an address like `https://raspberrypi.your-tailnet.ts.net`.
-3. Tell marktplaats-monitor that address, so the Dashboard button in your alerts and the
-   Telegram `/dashboard` command use it: set `MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to it (in
+3. Tell marktplaats-monitor that address, so the Telegram bot hands it out and the
+   dashboard answers to that name: set `MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to it (in
    the `.env` file or the container's environment) and restart
    (`marktplaats-monitor restart`).
 
@@ -341,7 +342,7 @@ Running the install command again always works too: it stops marktplaats-monitor
 it and starts it again.
 
 **Updating by itself.** Where the button restarts the app, Settings, Updates also offers
-"Install updates by itself". It starts out on for a new install from the installers. When it
+"Update by itself". It starts out on for a new install from the installers. When it
 is on, a new release is installed between 4 and 5 at night (by the time zone in Settings),
 never while an alert is on its way out, and destinations that get status alerts are told
 afterwards. If an update fails, it tries again the next night. With Docker, the optional

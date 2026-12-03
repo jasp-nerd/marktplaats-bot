@@ -8,13 +8,14 @@ place.
 
 | What | Where | Environment variable that overrides it |
 |---|---|---|
-| Searches, places for alerts, routing, watches, blocked sellers | Searches, Alerts, Watchlist | none |
-| Language of the dashboard and the alerts (Nederlands, English, Francais) | Settings. Until you pick one, it follows your browser's language | none |
-| The optional AI verdict: provider, key, model, daily limit | Settings, AI. See [ai.md](ai.md) | see [AI](#ai) |
-| Telegram bot token | Alerts: paste it when adding Telegram, or on the Telegram bot card | `TELEGRAM_BOT_TOKEN` |
-| Dashboard password | Settings, Password | `WEB_AUTH_TOKEN` |
-| Who can open the dashboard | Settings, "Allow my phone and other devices" | `WEB_HOST` |
-| Time zone, theme, update checks, health check link | Settings | `TIMEZONE` (the dashboard's choice wins over it) |
+| Searches, places for alerts, routing, watches, blocked sellers | Searches, Alerts, Watchlist, Settings (Your data) | none |
+| Language of the dashboard and the alerts (Nederlands, English, Français) | Settings, General. Until you pick one, the dashboard follows your browser's language and alerts are in Dutch | none |
+| The optional AI verdict: provider, key, model, daily maximum | Settings, AI verdict. See [ai.md](ai.md) | none |
+| Telegram bot token | Alerts: paste it when adding Telegram | `TELEGRAM_BOT_TOKEN` |
+| Dashboard password | Settings, Phone and password | `WEB_AUTH_TOKEN` |
+| Who can open the dashboard | Settings, Phone and password, "Open on your phone" | `WEB_HOST` |
+| Usage statistics | Settings, Your data, "Share anonymous counts" | `TELEMETRY` |
+| Time zone, theme, deal labels, update checks, health check address | Settings | `TIMEZONE` (the dashboard's choice wins over it) |
 
 **The environment wins when it says something.** If one of the overridable variables is
 set, in the environment or in the `.env` file, the app uses it and the dashboard shows it
@@ -22,9 +23,8 @@ as set by the environment, with no control to change it. A dashboard switch that
 overrode a compose file or a service unit would come back wrong at the next deploy.
 
 **Everything else is environment only**: where the database is, how often to check, how to
-log, ports. Read once at startup and listed below. The dashboard lists every one of them,
-read-only, under Settings, Advanced, with its value and whether it came from the
-environment, the `.env` file or the default.
+log, ports. Read once at startup and listed below. Settings, Marktplaats shows the request
+budget in use, read-only.
 
 **Coming from 1.x?** Version 2.0 is a complete rebuild. It does not read 1.x's
 `config.yaml`, its unprefixed `DB_PATH` or `APPRISE_URLS` lines, or `data/monitor.sqlite3`.
@@ -118,16 +118,19 @@ second for a minute and 40 a second for half a minute without a single refusal. 
 second covers twenty searches checked every 5 seconds with room to spare.
 
 When Marktplaats refuses (403) or says "too many requests" (429), the app pauses **every**
-request to that site, not just the search that hit it, and tries again after 15 seconds,
-then 30, then 60, doubling up to 10 minutes. Carrying on with the other searches is how a
-15-second refusal becomes an hour-long one. There is no session, cookie or login to renew:
+request to all three sites, not just the search that hit it: Marktplaats counts per
+address, not per site. After 10 seconds (or the wait Marktplaats asked for, if longer) one
+request goes out to see whether the refusal has lifted, then one every 10 seconds until
+one gets through. From there it carries on at half speed and builds back up to full speed
+over two minutes. Carrying on with the other searches is how a 15-second refusal becomes an
+hour-long one. There is no session, cookie or login to renew:
 the app reads the same public JSON the website does, as a logged-out visitor.
 
 ### Noticing problems
 
 | Variable | Default | What it does |
 |---|---|---|
-| `WATCHDOG_STALE_CYCLES` | `10` | Checks with no new listing before a search is treated as stuck, but only if other searches on the same site are still finding things. |
+| `WATCHDOG_STALE_CYCLES` | `10` | Checks with no new listing before a search is treated as stuck, and never less than an hour: only if other searches on the same site found something in the last 15 minutes. Destinations with status notices on get one message about it. |
 | `OUTBOX_EXPIRY_MINUTES` | `60` | Discard notifications that could not be delivered within this window. |
 
 The watchdog also watches whole sites. When every search on marktplaats.nl (or on
@@ -148,22 +151,20 @@ AI). The key or the OpenRouter connection is stored in the database on your own 
 How to connect each provider, what it costs and what leaves your computer is in
 [ai.md](ai.md).
 
-> TODO(lead): verify whether `config.py` has environment overrides for these, and under
-> which names. Candidates: `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`. Until
-> verified they are deliberately not in `.env.example`, which a test checks against
-> `config.py`.
+There are no environment variables for it: the provider, the key, the model and the daily
+maximum (`$0.50` until you change it) are all set in the dashboard.
 
 ### Dashboard
 
 | Variable | Default | What it does |
 |---|---|---|
 | `WEB_ENABLED` | `true` | The dashboard. Turn it off if you only use the CLI and the Telegram bot. |
-| `WEB_AUTH_TOKEN` | unset | A dashboard password fixed by the environment. Normally the password is set in Settings, Password (stored as a salted scrypt fingerprint, never the password itself), and turning on phone access asks for one. Set here, it wins over that one and Settings cannot change it. Generate with `openssl rand -hex 32`. Either way: signing in gives that browser a random session (30 days) that signing out revokes; changing the password signs every browser out; after five wrong passwords from one address, sign-in waits 15 minutes. Forgot the dashboard's own password? `marktplaats-monitor reset-password` prints a new one. |
-| `WEB_HOST` | `127.0.0.1` | Unset, the Settings switch "Allow my phone and other devices" decides: `127.0.0.1` (this computer only) or `0.0.0.0` (every device on your network; visitors from the internet are refused, see `WEB_ALLOW_PUBLIC`, and the switch refuses to turn on where the network hands out only public addresses). The switch takes effect at once: the web server listens again on the new address inside the running app, no restart. It needs a password, and the password cannot be removed while it is on. Set here, it wins over the switch; widen it only behind a reverse proxy you trust. |
+| `WEB_AUTH_TOKEN` | unset | A dashboard password fixed by the environment. Normally the password is set in Settings, Phone and password (stored as a salted scrypt fingerprint, never the password itself), and turning on phone access asks for one. Set here, it wins over that one and Settings cannot change it. Generate with `openssl rand -hex 32`. Either way: signing in gives that browser a random session (30 days) that signing out revokes; changing the password signs every browser out; after five wrong passwords from one address, sign-in waits 15 minutes. Forgot the dashboard's own password? `marktplaats-monitor reset-password` prints a new one. |
+| `WEB_HOST` | `127.0.0.1` | Unset, the "Open on your phone" switch in Settings, Phone and password decides: `127.0.0.1` (this computer only) or `0.0.0.0` (every device on your network; visitors from the internet are refused, see `WEB_ALLOW_PUBLIC`, and the switch refuses to turn on where the network hands out only public addresses). The switch takes effect at once: the web server listens again on the new address inside the running app, no restart. It needs a password, and the password cannot be removed while it is on. Set here, it wins over the switch; widen it only behind a reverse proxy you trust. |
 | `WEB_PORT` | `8090` | 8090 rather than 8000, so [vinted-bot](https://github.com/jasp-nerd/vinted-bot) can run on the same computer. |
-| `WEB_PUBLIC_URL` | unset | The address the dashboard is reachable at from wherever you read your alerts. Set it when the dashboard sits behind a reverse proxy or a tunnel. It becomes the Dashboard link in Telegram, Discord and Apprise alerts. Unset, the link would be `http://<WEB_HOST>:<WEB_PORT>` (`127.0.0.1` for a `0.0.0.0` bind), and an address that only works on the computer itself (`localhost`, `127.0.0.1`) is left out of alerts altogether, since it would do nothing on a phone. So with the defaults, and in Docker, alerts carry no Dashboard link until this is set. Its host name is also one the dashboard answers to (see `WEB_ALLOWED_HOSTS`). |
+| `WEB_PUBLIC_URL` | unset | The address the dashboard is reachable at from wherever you read your alerts. Set it when the dashboard sits behind a reverse proxy or a tunnel. It is the dashboard address the Telegram bot hands out (when it tells you to connect the AI there, for one). Unset, the bot uses this computer's address on your home network while phone access is on, and `http://<WEB_HOST>:<WEB_PORT>` otherwise. Its host name is also one the dashboard answers to (see `WEB_ALLOWED_HOSTS`). |
 | `WEB_ALLOWED_HOSTS` | unset | Extra host names the dashboard answers to, comma-separated, such as `finds.example.org`. The dashboard always answers to `localhost`, `127.0.0.1`, `[::1]`, any IP address (so `http://192.168.1.20:8090` from a phone works), one-word names (`nas`, `umbrel`), the names routers and VPNs hand out (`.local`, `.lan`, `.home`, `.home.arpa`, `.internal`, `fritz.box` and its devices, Tailscale's `.ts.net`) and the host of `WEB_PUBLIC_URL`. Those names only resolve on your own network, so no outside website can take them over. Any other name gets a 400 page that names this setting. That is what stops another website from pointing its own name at your computer and using the dashboard through your browser (DNS rebinding), and it applies however the dashboard is bound, the Docker image's `0.0.0.0` included. Add the name your reverse proxy forwards, if it does not pass the original one on. A public name here (or in `WEB_PUBLIC_URL`) also counts as `WEB_ALLOW_PUBLIC=true`. |
-| `WEB_ALLOW_PUBLIC` | `false` | Whenever the dashboard listens beyond this computer (phone access on, or `WEB_HOST` set), it only serves requests from this computer and private networks: home and office ranges (`10.*`, `172.16-31.*`, `192.168.*`), self-assigned addresses, Tailscale (`100.64.0.0/10`) and their IPv6 counterparts. Anyone else gets a plain 403, even on a network that gives your computer a public address. Docker's port mapping passes requests on from its own private bridge address, so opening a container from your LAN works as before. Behind a reverse proxy the dashboard sees the proxy's address (or, from a proxy on the same machine, the visitor's address it passes on): a proxy that only serves your LAN or Tailscale needs nothing. One that serves the internet is the case for setting `WEB_PUBLIC_URL` to its public address, which you want anyway for the links in alerts, and that lets the internet in. Set this to `true` only when the dashboard is meant to be reachable from the internet some other way, such as a server with only a public address. |
+| `WEB_ALLOW_PUBLIC` | `false` | Whenever the dashboard listens beyond this computer (phone access on, or `WEB_HOST` set), it only serves requests from this computer and private networks: home and office ranges (`10.*`, `172.16-31.*`, `192.168.*`), self-assigned addresses, Tailscale (`100.64.0.0/10`) and their IPv6 counterparts. Anyone else gets a plain 403, even on a network that gives your computer a public address. Docker's port mapping passes requests on from its own private bridge address, so opening a container from your LAN works as before. Behind a reverse proxy the dashboard sees the proxy's address (or, from a proxy on the same machine, the visitor's address it passes on): a proxy that only serves your LAN or Tailscale needs nothing. One that serves the internet is the case for setting `WEB_PUBLIC_URL` to its public address, which the Telegram bot then hands out too, and that lets the internet in. Set this to `true` only when the dashboard is meant to be reachable from the internet some other way, such as a server with only a public address. |
 
 ### Updating
 
@@ -182,7 +183,7 @@ in [Running it somewhere: Updating](self-hosting.md#updating).
 | `LOG_FORMAT` | `console` | `json` when something else is collecting the logs. |
 | `FETCH_MODE` | `live` | `mock` replays recorded responses from disk instead of calling Marktplaats. |
 | `MOCK_SCENARIO_DIR` | unset | Required when `FETCH_MODE=mock`. |
-| `TELEMETRY` | `true` | Usage statistics and error reports, as [telemetry.md](telemetry.md) describes. `false` turns them off. Set either way, it wins over the switch under Advanced in the dashboard's Settings. |
+| `TELEMETRY` | `true` | Usage statistics and error reports, as [telemetry.md](telemetry.md) describes. `false` turns them off. Set either way, it wins over the "Share anonymous counts" switch in the dashboard's Settings. |
 
 ## Commands
 
@@ -208,8 +209,10 @@ marktplaats-monitor shortcuts [--remove]
                                        Applications, the Start menu or the apps menu
 marktplaats-monitor run [--open]       start watching (what the container runs);
                                        --open also opens the dashboard in your browser
-marktplaats-monitor check --url <url>  fetch one search once and print the result
-                                       (through PROXY, if set)
+marktplaats-monitor check --url <url> [options]
+                                       fetch one search once and say, for each
+                                       listing, whether it would be sent and why not
+                                       (takes the same filter options as watch)
 marktplaats-monitor watch <url> [options]
                                        add a search
 marktplaats-monitor searches           list searches
@@ -275,9 +278,10 @@ Options for `watch`:
 | `--color`, `--notes`, `--tags` | For your own bookkeeping; the colour tints this search's alerts and chips. |
 | `--to 1,2` | Destination ids to notify. Without it, the search goes to **every active destination, including ones you add later**. |
 
-Listings a search skipped are logged with the reason in the search's **Not sent** list, so
-the dashboard can answer "why did I not get this one?": over the price limit, the wrong
-kind of price, a word it lacks or has, a business seller, a blocked seller, and the rest.
+Listings a search skipped are kept for a week with the reason, on the **Skipped** tab of
+the search's page, so the dashboard can answer "why did I not get this one?": over the
+price limit, the wrong kind of price, a word it lacks or has, a business seller, a blocked
+seller, the AI saying skip, and the rest.
 
 ## Adding a search
 
@@ -338,11 +342,15 @@ these in for you):
 
 | Kind | Fields |
 |---|---|
-| `telegram` | `chat_id`, optionally `thread_id` for a forum topic, `style` (`photo`, or `gallery` for every photo), `silent` |
-| `discord` | `url`, optionally `style` (`card`, `compact` or `classic`), `mention` (`<@&role id>` for a role, `<@user id>` for a person, `@everyone` or `@here`), `ping_tiers` (which tiers ping the mention; `[steal]` by default, so only steals ping), `silent` (never make a sound), `thread_id`, `username`, `avatar_url` |
-| `ntfy` | `topic` (or a full topic `url`), optionally `server`, `token` and `priority` (1 to 5). While the server's daily limit is reached, the destination is paused and the Alerts page shows why. |
+| `telegram` | `chat_id`, optionally `thread_id` for a forum topic, `style` (`photo`, the default; `gallery` for every photo; `text` for no photo), `silent`, `bundle` |
+| `discord` | `url`, optionally `style` (`card` or `compact`), `mention` (`<@&role id>` for a role, `<@user id>` for a person, `@everyone` or `@here`), `ping_tiers` (which tiers ping the mention; `[steal, deal]` by default, so only deals ping), `silent` (never make a sound), `thread_id`, `username`, `avatar_url`, `bundle` |
+| `ntfy` | `topic` (or a full topic `url`), optionally `server`, `token`, `priority` (1 to 5, default 3) and `bundle`. While the server's daily limit is reached, the destination is paused and the Alerts page shows why. |
 | `webhook` | `url`, optionally `secret` (signs every request, see below) and `headers` |
-| `apprise` | `urls`: a list of [Apprise](https://github.com/caronc/apprise/wiki) addresses. The dashboard builds the email one from an address, a provider and an app password, or from a mail server you name. |
+| `apprise` | `urls`: a list of [Apprise](https://github.com/caronc/apprise/wiki) addresses, optionally `bundle`. The dashboard builds the email one from an address, a provider and an app password, or from a mail server you name. |
+
+`bundle` says how a burst of finds goes out: `auto` (the default) sends one message per
+listing until there are too many to read that way, then one message for the lot; `single`
+always sends one per listing; `round` sends one message for everything a check found.
 
 Every kind also takes `tiers`, the kinds of listing it wants (`steal`, `deal`, `normal`; all
 three by default), and `silent_tiers`, the ones to deliver without a sound. A listing a
@@ -363,61 +371,54 @@ sends without a sound where the service has such a setting, and webhook items sa
 
 ## The webhook payload
 
-> TODO(lead): verify every field below against `deliver/webhook.py` once the notify
-> workstream has landed.
-
 A plain webhook destination receives a POST like this. The shape is treated as a contract:
-it changes only with a version bump, because other people's automations depend on it.
+fields are only ever added, and any other change bumps `version`, because other people's
+automations depend on it.
 
-Each POST carries the listings of **one search**, or of **one watch**, so `search` always
-names where they came from. For watch alerts `search` is the watch's label and `search_id`
-is `null`, as it is for the sample listing a test sends. A status notice, for destinations
-that asked for them, is `{"version": 1, "status": "<message>"}` with no items.
+Each POST carries the listings of **one search**, or of **one watch**, and one kind of
+event, so `search` always names where they came from. For a watch's events `search` is
+`null` and `watch_id` says which watch. A status notice, for destinations that asked for
+them, is `{"version": 1, "event": "status", "sent_at": "...", "message": "..."}` with no
+listings.
 
 Money is always in whole euro cents, as Marktplaats itself counts it: `27500` is € 275.
-Listing ids are strings, because the letter in front means something: `m` for a private
-ad, `a` for an Admarkt (business) ad.
+Listing ids are strings, because the letter in front means something: `a` for an Admarkt
+(business) ad, `m` for everyone else. Times are ISO 8601 in UTC.
 
 ```json
 {
   "version": 1,
-  "search": "racefiets",
-  "search_id": 3,
-  "items": [
+  "event": "listing",
+  "sent_at": "2026-12-03T14:02:09+00:00",
+  "search": {"id": 3, "name": "Racefiets", "url": "https://www.marktplaats.nl/q/racefiets/#..."},
+  "watch_id": null,
+  "listings": [
     {
-      "kind": "listing",
       "id": "m2472871848",
+      "dedup_key": "nl:m2472871848",
       "site": "nl",
       "title": "Racefiets, staal, 56 cm",
-      "url": "https://www.marktplaats.nl/v/fietsen-en-brommers/fietsen-racefietsen/m2472871848-racefiets-staal-56-cm",
       "description": "Mooie stalen racefiets, net nagekeken...",
+      "url": "https://www.marktplaats.nl/m2472871848",
+      "app_url": "https://link.marktplaats.nl/m2472871848",
       "price_cents": 27500,
       "price_type": "FIXED",
+      "price_text": "€ 275",
       "previous_price_cents": null,
-      "condition": "Gebruikt",
-      "delivery": "Ophalen",
-      "city": "Utrecht",
-      "distance_m": 4000,
-      "photos": ["https://images.marktplaats.com/...", "https://images.marktplaats.com/..."],
-      "seller": {"id": 12345678, "name": "Jan", "business": false, "verified": true},
-      "promoted": false,
-      "reserved": false,
-      "search_id": 3,
-      "detected_at": 1796300000,
       "typical_price_cents": 32000,
       "deal_pct": 14,
-      "deal_tier": "deal",
-      "ai": {
-        "decision": "alert",
-        "summary": "Stalen racefiets in jouw maat, redelijke prijs.",
-        "reasons": ["56 cm past bij 1,80 m", "Prijs onder wat vergelijkbare fietsen kosten"],
-        "fair_price_low_cents": 22000,
-        "fair_price_high_cents": 32000,
-        "red_flags": [],
-        "ask_seller": "Wanneer is hij voor het laatst onderhouden?",
-        "model": "anthropic/claude-haiku-5.5"
-      },
-      "silent": false
+      "city": "Utrecht",
+      "distance_m": 4000,
+      "condition": "Gebruikt",
+      "delivery": "Ophalen",
+      "seller": {"id": 12345678, "name": "Jan", "business": false, "verified": true},
+      "promoted": false,
+      "wanted": false,
+      "photos": ["https://images.marktplaats.com/...", "https://images.marktplaats.com/..."],
+      "posted_at": "2026-12-03T14:01:58+00:00",
+      "detected_at": "2026-12-03T14:02:07+00:00",
+      "silent": false,
+      "ai": null
     }
   ]
 }
@@ -425,19 +426,28 @@ ad, `a` for an Admarkt (business) ad.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `listing` (a search found it), `price_drop`, `reserved`, `sold`, `removed` (a watched listing changed) or `seller_upload` (a followed seller placed it). |
+| `event` | `listing` (a search found it), `price_drop`, `reserved`, `unreserved`, `gone` (a watched listing changed), `seller_upload` (a followed seller placed it), `ai_update` (the AI verdict for a listing already sent), or `status`. |
+| `search` | The search's id, name and its address on the site, or `null` for a watch's events. |
+| `id`, `dedup_key` | The listing id, and the key it is announced under once: 2dehands and 2ememain share one index, so the same ad on both has one `be:` key. |
 | `site` | `nl` (marktplaats.nl), `be-nl` (2dehands.be) or `be-fr` (2ememain.be). |
+| `url`, `app_url` | The listing on the site, and a link that opens it in the Marktplaats or 2dehands app. |
 | `price_cents` | The asking price in cents, or `null` when there is no amount (bieden without a starting amount, zie omschrijving, n.o.t.k.). |
 | `price_type` | Marktplaats' own price type: `FIXED` (vraagprijs), `MIN_BID` (bieden vanaf `price_cents`), `FAST_BID` (bieden), `FREE`, `SEE_DESCRIPTION`, `NOTK`, `ON_REQUEST`, `EXCHANGE`, `RESERVED`, or `UNKNOWN` for anything new. |
+| `price_text` | The price as the alert shows it, in the alert's language. |
 | `previous_price_cents` | For `price_drop`: the price before the drop. |
+| `typical_price_cents`, `deal_pct` | The search's median price over two weeks, and how far under it this listing is in percent (negative when over). `null` until the search has 15 priced finds in two weeks. |
 | `distance_m` | Metres from the postcode in the search, or `null` when the search has no postcode. |
-| `seller` | The seller's id, name, whether they are a business, and whether Marktplaats shows them as verified. |
+| `seller` | The seller's id, name, whether they are a business, and whether Marktplaats shows them as verified; `null` when unknown. |
 | `promoted` | A paid placement (dagtopper, topadvertentie) that was placed just now. Old promoted ads pushed to the top again are never announced. |
-| `search_id` | The search's id, or `null` for watch alerts. Also at the top level. |
-| `detected_at` | When this search found the listing, as Unix seconds. |
-| `typical_price_cents`, `deal_pct`, `deal_tier` | This search's median price for what it finds, how far under it this listing is (negative when over), and `steal`, `deal` or `normal`. `null` until the search has 15 finds in two weeks. |
-| `ai` | The AI verdict, when AI is on for this search and it answered before the alert was sent; otherwise `null`. `decision` is `alert`, `maybe` or `skip`; the price range is an estimate by the model, not a fact. |
+| `wanted` | A "Gezocht" ad: someone asking for the thing rather than selling it. |
+| `posted_at`, `detected_at` | When the seller placed it (only known when the listing's own page was read) and when this app found it. |
 | `silent` | `true` when the alert should make no sound: quiet hours in `silent` mode, or a tier in the destination's `silent_tiers`. |
+| `ai` | The AI verdict, or `null`. It is usually `null` on the `listing` event, because the alert goes out first; the verdict follows as an `ai_update` event with the same listing. It holds `decision` (`alert`, `maybe` or `skip`), `summary`, `fair_price_low_cents`, `fair_price_high_cents`, `price_label` (`bargain`, `good`, `fair`, `high` or `unknown`), `red_flags`, `ask_seller` and `model`. The price range is an estimate by the model, not a fact. |
+
+How the app reads the answer: any 2xx is delivered. 429 waits (honouring `Retry-After`)
+without counting as a failed try. 401, 403, 404 and 410 switch the destination off, since
+asking again will not change a wrong address or secret. Any other 4xx refuses that one
+request; 5xx and network trouble are tried again.
 
 ### Signed requests
 
@@ -464,36 +474,15 @@ def genuine(secret: str, timestamp: str, body: bytes, signature: str) -> bool:
 
 ## RSS
 
-Each search has a feed at `/rss/<search id>.xml`, so with the defaults:
+Each search has a feed of its newest 50 finds at `/rss/<search id>.xml`, so with the
+defaults:
 
 ```
 http://localhost:8090/rss/1.xml
 ```
 
-If the dashboard has a password, feed readers cannot sign in, so the feed address carries a
-key instead: `/rss/1.xml?key=<feed key>`. The key is a random value of its own, not your
-password, made the first time it is needed. Copy the whole address from the "RSS feed of
-this search" link on the search's page in the dashboard. Anyone with that address can read
-the feed, so keep it to yourself.
-
-## To verify against the code (TODO, for the maintainer)
-
-Written while `config.py`, `cli/`, `engine/` and `deliver/` were still being rebuilt. Each
-item is a guess from the plan; check it against the merged code, fix this page and
-`.env.example` (the docs test checks both against `Settings`), then delete the item.
-
-- [ ] AI environment overrides: do any exist? Names (`AI_PROVIDER`, `AI_BASE_URL`,
-      `AI_API_KEY`, `AI_MODEL`)? If yes, add them to the AI section and `.env.example`.
-- [ ] Language: a dashboard setting only, or also an environment variable? The dashboard
-      table says "none".
-- [ ] `TIMEZONE` default: still "this computer's zone" (not `Europe/Amsterdam`)?
-- [ ] `DB_PATH`: the `./data/app.db`-if-it-exists rule is a vinted-bot upgrade path; keep it
-      or drop it in 2.0?
-- [ ] Destination fields (Telegram `style: gallery`, Discord styles and `ping_tiers`,
-      `tiers`, `min_deal_pct`, `watch_alerts`): all still there after the notify rewrite?
-- [ ] Webhook payload: version number (1), every field name, cents fields, the `ai` object,
-      `kind` values, status notice shape.
-- [ ] Export columns: price in euros or cents, the price type column, `found_at`, no
-      `listed_at`.
-- [ ] RSS: path `/rss/<id>.xml` and `?key=` unchanged.
-- [ ] Commands list matches `cli/` (`marktplaats-monitor --help`).
+The search's id is the number in the address of its page in the dashboard
+(`/searches/1`). While the dashboard has no password, that address is all a feed reader
+needs. With a password, feed readers cannot sign in, so the feed asks for a key instead
+(`/rss/1.xml?key=<feed key>`), a random value of its own rather than your password. The
+dashboard does not show that key yet, so for now a feed works only without a password.

@@ -14,35 +14,38 @@ is the fix for most sudden breaks.
 
 ## Then: how is each search doing?
 
-The dashboard's Searches tab shows the state of every search next to its name, with a
-sentence saying why when you open it:
+The dashboard's Searches and Status pages show the state of every search next to its
+name, with a sentence saying why on the search's page (its Health tab):
 
 | State | What it means |
 |---|---|
-| **Running** | Working, and finding things. |
-| **Quiet** | Working; nothing new matched for a while. Nothing to fix. |
-| **Starting** | Its first check hasn't finished yet. |
-| **Paused** or **Muted** | Your doing, from the dashboard or a Telegram button. |
-| **Same results lately** | The watchdog's "stale", [below](#same-results-lately). |
-| **Slowed down by Marktplaats** | Marktplaats refused (403) or said "too many requests" (429). The app pauses and tries again by itself. |
-| **Can't reach Marktplaats** | A network problem on this side: no internet, DNS, a firewall. |
-| **Waiting on Marktplaats** | Marktplaats answered with something the app didn't expect. |
+| **Watching** | Working. Also shown for a search just added, until its first check is done. |
+| **Quiet** | Working; nothing new for six hours or more. Nothing to fix. |
+| **Paused** | Your doing, from the dashboard or a Telegram button. Or the app's, when Marktplaats refused the search itself; the sentence says so. |
+| **Slowed down** | Marktplaats refused (403) or said "too many requests" (429). The app pauses and tries again by itself. |
+| **Stuck** | Checks fail for another reason: no internet, a firewall, or an answer the app didn't expect. The sentence names the error. |
+| **Behind** | Nothing has been checked for a while: marktplaats-monitor isn't running, or is stuck itself. |
 
 On the command line, `marktplaats-monitor status` prints the same: each search with a
-one-word state, when it last succeeded, and what went wrong if anything did. With Docker,
-put `docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command.
+one-word state (`ok`, `starting`, `quiet`, `paused`, `failing`, or `backing_off` while it
+waits to try again), when it last succeeded, and what went wrong if anything did. With
+Docker, put `docker compose exec marktplaats-monitor` in front of any
+`marktplaats-monitor` command.
 
 ```
 Running.
+Version 2.0.0.
 
-racefiets [ok] - marktplaats.nl
+Racefiets Utrecht [ok], marktplaats.nl
+  Working, every 5 s.
   last successful check: 4s ago
-  newest listing seen:   112s ago
+  last new listing:      112s ago
 
-bakfiets [failing] - 2dehands.be
-  last successful check: 1840s ago
-  blocked 12 times, rate limited 0 times
-  last error: 2dehands.be refused the request with 403
+Bakfiets Gent [backing_off], 2dehands.be
+  Failing (blocked, waiting 10s: www.2dehands.be refused the request (403)). Next try in 8 s.
+  last successful check: 41s ago
+  last new listing:      5400s ago
+  refused 3 times, rate limited 0 times
 ```
 
 The state tells you which of the following sections to read.
@@ -50,9 +53,9 @@ The state tells you which of the following sections to read.
 ## Marktplaats reachable from this machine
 
 Most "it finds nothing" reports come down to one question: does Marktplaats answer the
-computer marktplaats-monitor runs on? In the dashboard, a search showing **Slowed down by
-Marktplaats** or **Can't reach Marktplaats** is the "no"; **Running** or **Quiet** is the
-"yes". When every search on a site has failed for 15 minutes, destinations with status
+computer marktplaats-monitor runs on? In the dashboard, a search showing **Slowed down** or
+**Stuck** is the "no"; **Watching** or **Quiet** is the "yes". The Status page also has a
+button that asks each site once and says what it answered. When every search on a site has failed for 15 minutes, destinations with status
 notices on also get a message saying so (whether Marktplaats is refusing this address, or
 this computer can't reach the internet at all), and another when it works again. A notice
 that can't be sent right away, because the network is down, waits and is sent once it is
@@ -62,8 +65,8 @@ back (for up to a day). To test it by hand, try one search once:
 marktplaats-monitor check --url "https://www.marktplaats.nl/q/racefiets/"
 ```
 
-Listings printed means the connection works. "Blocked" means Marktplaats is refusing this
-address. To confirm without marktplaats-monitor at all, ask Marktplaats' search the same
+Listings printed, each with whether it would be sent, means the connection works.
+"Refused" means Marktplaats is refusing this address. To confirm without marktplaats-monitor at all, ask Marktplaats' search the same
 kind of question the app asks:
 
 ```bash
@@ -92,8 +95,9 @@ network that blocks it.
 
 ## Nothing arrives
 
-The search is working; it just isn't matching anything. Start with the search's **Not
-sent** list in the dashboard: every listing it skipped is there with the reason. Common
+The search is working; it just isn't matching anything. Start with the **Skipped** tab on
+the search's page in the dashboard: every listing it skipped in the last week is there
+with the reason. Common
 causes, in the order worth checking:
 
 **The search itself is narrow, or Marktplaats is quiet.** Open the search on Marktplaats
@@ -101,10 +105,10 @@ in a browser, sorted by "Nieuwste eerst". If nothing new is there either, there 
 wrong. Remember the first check is silent: you only hear about ads placed after you added
 the search.
 
-**Your price limit and ads without a price.** A maximum price compares with the asking
-price. Ads with "Bieden" and no starting amount, "Zie omschrijving" or "N.o.t.k." have no
-amount to compare; the Not sent list says when that is why one was skipped. Leave the
-price type filter open if you want those too.
+**Your price limit and the price type.** A maximum price compares with the asking price.
+Ads with "Bieden" and no starting amount, "Zie omschrijving" or "N.o.t.k." have no amount
+to compare, so a price limit lets them through; the price type filter is what keeps them
+out. If you ticked only Vraagprijs, every Bieden ad is skipped.
 
 **Postcode and distance.** A distance only works when the search has a postcode. Pasted
 from Marktplaats, both come from the address (the part after `#`). If you set a distance
@@ -122,11 +126,13 @@ you meant.
 **Must-include words match word beginnings.** "fiets" matches "fietsen" and "Fietsen". Put a
 word in double quotes ("fiets") when only that exact word will do.
 
-**Deals only.** A search set to alert only on deals needs 15 finds in two weeks before it
-knows what "usually" costs, and stays silent until then.
+**Deals only.** A search set to alert only on deals needs 15 priced finds in two weeks
+before it knows what "usually" costs, and stays silent until then. The Skipped tab says
+"Not enough seen yet to know a usual price".
 
 **Quiet hours or a mute.** Held alerts go out when the quiet hours end; a mute from a
-Telegram button lasts an hour.
+Telegram button lasts an hour. "Quiet for a while" on the Alerts page pauses every alert
+until you switch it off.
 
 ## The AI verdict doesn't show
 
@@ -135,19 +141,20 @@ later. If it never comes, see [ai.md](ai.md#troubleshooting): usually the provid
 refused the key, a daily limit was reached, or a local model is too slow for the time it
 is given.
 
-## Same results lately
+## "Found nothing new while other searches keep finding listings"
 
-The search has stopped seeing new listings while your other searches on the same site are
-still finding them. That can mean Marktplaats is answering with a list that has quietly
-stopped updating, which looks like success from the outside, or that the search has
-simply dried up.
+Destinations with status notices on get this message when a search has found nothing new
+for at least an hour (and at least `MARKTPLAATS_MONITOR_WATCHDOG_STALE_CYCLES` checks),
+while another search on the same site found something in the last 15 minutes. Usually the
+search has simply dried up, or a filter excludes everything: look at its Skipped tab. The
+app does nothing about it by itself; there is no session to renew.
 
 Compare with the same search in a browser, sorted by "Nieuwste eerst". If the browser shows
-newer ads that the app doesn't, restart it: run the install command again if you used the
-installer, or `docker compose restart marktplaats-monitor` with Docker. If it persists,
-please open an issue with the search's link and the log.
+newer ads that the app doesn't, and they are not on the Skipped tab either, restart it:
+`marktplaats-monitor restart`, or `docker compose restart marktplaats-monitor` with Docker.
+If it persists, please open an issue with the search's link and the log.
 
-## "failing" with 403
+## Slowed down, or "failing" with 403
 
 Marktplaats is refusing the connection: its CloudFront firewall answers 403 instead of
 results. Almost always this is about where the request comes from or how many arrive at
@@ -157,7 +164,7 @@ once, not what it asked for. Confirm it with the
 The app reacts by itself: it pauses every request to all three sites (Marktplaats counts
 per address, not per site), then sends one request every 10 seconds to see whether the
 block has lifted. Once one gets through it carries on at half speed and builds back up
-over two minutes. A refusal usually clears on its own within a minute. If the check passes, your address is fine and the problem is the app: please open an
+over two minutes. A refusal usually clears on its own within a minute. If the reachability check passes, your address is fine and the problem is the app: please open an
 issue with your logs. If it keeps failing, options, cheapest first:
 
 1. **Wait.** These are usually temporary. In testing, refusals lasted 15 seconds to a
@@ -184,9 +191,10 @@ You are asking too often for how Marktplaats feels about your address right now.
 already pauses and backs off. If it keeps happening, increase the interval or lower
 `MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S`: the listings will still be there.
 
-## "failing" with malformed
+## "failing" with an unexpected answer
 
-Marktplaats answered with something that is not a list of listings. That usually means
+Marktplaats answered with something that is not a list of listings (`malformed` or
+`api_changed` in `marktplaats-monitor status`, **Stuck** in the dashboard). That usually means
 one of two things: a firewall page instead of an answer (see the 403 section), or a change
 on Marktplaats' side, which needs a fix here. A weekly check in this project's CI tests the
 live site, so a change is often caught before you notice. If you are on the newest version,
@@ -275,15 +283,17 @@ sign-in page on the internet.
 ## Telegram never connects
 
 The bot cannot message you first: that is a Telegram rule, not a limitation here. In the
-dashboard, Alerts, Add a place, Telegram, tap **Connect my chat**, then pick where alerts
-go:
+dashboard, Alerts, Add a place, Telegram: after the token, the Connect step shows a code.
+Then pick where alerts go:
 
-- **A chat with your bot:** Open Telegram and press Start.
-- **A group:** Add to a group, and pick the group. Telegram adds the bot and sends the code.
-- **A topic in a group:** add the bot to the group, then send the code shown, which starts
-  with `/start@yourbot`, inside that topic.
-- **A channel:** Add to a channel makes the bot an admin there that can post. Then post the
-  code shown in the channel. The bot removes that post once it has connected.
+- **A chat with your bot:** scan the QR code with your phone, or press **Open Telegram**,
+  and tap Start.
+- **A group:** **Add to a group**, and pick the group. Telegram adds the bot and sends the
+  code.
+- **A topic in a group:** add the bot to the group, then send the code shown under "Or send
+  your bot", which starts with `/start`, inside that topic.
+- **A channel:** make the bot an admin of the channel that can post, then post the same
+  code in the channel.
 
 `marktplaats-monitor pair-telegram --bot-username yourbot` prints the same links and code.
 The app must be running for them to work, and they expire after thirty minutes.
@@ -292,9 +302,10 @@ In a group with other bots in it, send the code with the bot's name in it, as sh
 Telegram only passes a bare `/start` to the bot that spoke last.
 
 **The bot ignores a pasted link.** Only chats that were connected this way get an answer,
-so a link pasted in another chat, or by someone else, is ignored on purpose. The link must
-be a search, listing or seller page on marktplaats.nl, 2dehands.be or 2ememain.be; the
-Marktplaats app's Share button gives such a link.
+so a link pasted in another chat is ignored on purpose. In a group, everyone may look
+(`/lijst`, `/status`), but only the person who connected it can add or change searches. The
+link must be a search, listing or seller page on marktplaats.nl, 2dehands.be or
+2ememain.be; the Marktplaats app's Share button gives such a link.
 
 ## The update button didn't work
 
@@ -370,19 +381,3 @@ normally, without a `user:` line, so it can fix the ownership itself.
 When you open an issue, attach the last couple of hundred lines and the output of
 `marktplaats-monitor status`. The app keeps tokens, keys and webhook links out of both, but
 glance over them before posting anyway.
-
-## To verify against the code (TODO, for the maintainer)
-
-- [ ] State names and their order match `engine/health.py` and the dashboard: Running,
-      Quiet, Starting, Paused, Muted, Same results lately, Slowed down by Marktplaats,
-      Can't reach Marktplaats, Waiting on Marktplaats.
-- [ ] The `status` output sample (state words in brackets, the site shown as
-      `marktplaats.nl` / `2dehands.be`, the "refused the request with 403" wording).
-- [ ] `check --url` prints listings and says "Blocked" on a 403.
-- [ ] Not sent reasons named here exist: no amount to compare, business seller, deals-only
-      warm-up.
-- [ ] What "Same results lately" does by itself now that there is no session to renew
-      (the old text said it started a fresh session).
-- [ ] The Telegram bot ignores links from unpaired chats and accepts listing and seller
-      links as well as searches.
-- [ ] The anchor `ai.md#troubleshooting` exists.
