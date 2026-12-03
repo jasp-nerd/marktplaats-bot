@@ -17,7 +17,7 @@ from marktplaats_monitor.deliver.ntfy import NtfySender
 from marktplaats_monitor.deliver.preview import sample_verdict
 from marktplaats_monitor.deliver.webhook import SIGNATURE_HEADER, TIMESTAMP_HEADER, WebhookSender
 from marktplaats_monitor.i18n import Language
-from tests.unit.deliver_helpers import Recorder, alert, instant_limits
+from tests.unit.deliver_helpers import Recorder, alert, instant_limits, listing
 
 
 def ok(_: httpx.Request) -> httpx.Response:
@@ -271,6 +271,35 @@ def test_quiet_urls_and_markdown_escaping() -> None:
     assert quiet_url("ntfys://ntfy.sh/topic?priority=high") == "ntfys://ntfy.sh/topic?priority=low"
     assert quiet_url("mailto://x@y") == "mailto://x@y"
     assert escape_markdown("[*fiets*](x) <b>") == "\\[\\*fiets\\*\\]\\(x\\) &lt;b>"
+
+
+PHISH = "@everyone iPhone [GRATIS](https://evil.example/login) <!channel>"
+
+
+async def test_an_apprise_title_carries_no_link_tag_or_mention(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = fake_notify(monkeypatch)
+    await AppriseSender({"urls": "discord://1234/abcdef/"}).send([alert(item=listing(title=PHISH))])
+    title = calls[0]["title"]
+    assert ("](" in title, "<" in title, "@everyone" in title) == (False, False, False)
+
+
+async def test_an_apprise_body_carries_no_mention(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = fake_notify(monkeypatch)
+    await AppriseSender({"urls": "discord://1234/abcdef/"}).send(
+        [alert(item=listing(title=PHISH, seller_name="@here Jan"))]
+    )
+    body = calls[0]["body"]
+    assert ("@everyone" in body, "@here" in body, "<!channel" in body) == (False, False, False)
+
+
+async def test_an_apprise_digest_escapes_each_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = fake_notify(monkeypatch)
+    finds = [alert(i, item=listing(f"m{i}", title=PHISH)) for i in range(1, 4)]
+    await AppriseSender({"urls": "discord://1234/abcdef/"}).send(finds)
+    digest = calls[-1]["body"]
+    assert ("@everyone" in digest, "[GRATIS](" in digest) == (False, False)
 
 
 def test_apprise_refuses_an_unknown_address_without_echoing_it() -> None:

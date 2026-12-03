@@ -60,11 +60,26 @@ _EMAIL_SCHEMES: Final = frozenset({"mailto", "mailtos"})
 _EMAIL, _OTHERS = "email", "others"
 
 _MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]()])")
+# A zero-width space after @ keeps "@everyone" readable and unpingable, as in discord.py.
+_NO_MENTION: Final = "@\u200b"
+# Titles are shown as plain text by some services (an email's subject) and merged into the
+# markdown or HTML body by others (Discord, Telegram, Slack), so they get look-alikes
+# rather than backslashes: no link, no tag and no mention survives either way.
+_TITLE_TEXT: Final = str.maketrans(
+    {"[": "(", "]": ")", "<": "\u2039", ">": "\u203a", "@": _NO_MENTION}
+)
 
 
 def escape_markdown(text: str) -> str:
-    """User text made inert for generic markdown: no links, emphasis or raw HTML."""
-    return _MARKDOWN_SPECIAL.sub(r"\\\1", text).replace("<", "&lt;")
+    """User text made inert for generic markdown: no links, emphasis, raw HTML, Slack's
+    <!channel> or an @everyone ping."""
+    escaped = _MARKDOWN_SPECIAL.sub(r"\\\1", text).replace("<", "&lt;")
+    return escaped.replace("@", _NO_MENTION)
+
+
+def plain_title(text: str) -> str:
+    """User text made safe as a notification's title."""
+    return text.translate(_TITLE_TEXT)
 
 
 def _links(listing: ListingView) -> list[tuple[str, str]]:
@@ -86,8 +101,8 @@ def listing_message(listing: ListingView, *, links_written_out: bool = False) ->
         ai_lines = [first, *(escape_markdown(x) for x in (ai.price, *ai.red_flags, ai.ask) if x)]
     elif listing.ai_pending:
         ai_lines = [listing.ai_pending]
-    price = f"**{listing.price}**" + (
-        f" ~~{listing.previous_price}~~" if listing.previous_price else ""
+    price = f"**{escape_markdown(listing.price)}**" + (
+        f" ~~{escape_markdown(listing.previous_price)}~~" if listing.previous_price else ""
     )
     lines = [
         f"**[{escape_markdown(listing.title)}]({listing.url})**",
@@ -103,14 +118,14 @@ def listing_message(listing: ListingView, *, links_written_out: bool = False) ->
     title = listing.first_line
     if listing.kind == "ai_update":
         title = listing.text("alert.ai.follow_up", title=listing.title)
-    return title[:250], "\n\n".join(line for line in lines if line)
+    return plain_title(title)[:250], "\n\n".join(line for line in lines if line)
 
 
 def digest_message(listings: list[ListingView]) -> tuple[str, str]:
     first = listings[0]
     title = first.text("alert.digest.heading", n=len(listings))
     lines = [
-        f"**{listing.price}** · [{escape_markdown(listing.title)}]({listing.url})"
+        f"**{escape_markdown(listing.price)}** · [{escape_markdown(listing.title)}]({listing.url})"
         + (f" · {escape_markdown(listing.place)}" if listing.place else "")
         for listing in listings
     ]
