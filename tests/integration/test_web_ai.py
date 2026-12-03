@@ -21,7 +21,8 @@ from marktplaats_monitor.db import Repo
 from marktplaats_monitor.web import ai_forms
 from tests.integration.web_kit import BASE, Outgoing
 
-KEY = "sk-test-0123456789abcdef"
+KEY = "sk-test-0123456789abcdef"  # gitleaks:allow (made up)
+FRESH_KEY = "sk-or-v1-fresh-key-1234"  # gitleaks:allow (made up)
 JSON = {"Accept": "application/json"}
 
 
@@ -249,7 +250,7 @@ def test_connecting_sends_the_browser_to_openrouter_and_back_here(web: TestClien
 async def test_the_code_coming_back_is_traded_for_a_key(
     web: TestClient, outgoing: Outgoing
 ) -> None:
-    outgoing.answer("/auth/keys", 200, {"key": "sk-or-v1-fresh-key-1234"})
+    outgoing.answer("/auth/keys", 200, {"key": FRESH_KEY})
     state = _start(web)["state"][0]
 
     answer = web.get(f"/ai/openrouter/callback?code=abc&state={state}", follow_redirects=False)
@@ -257,13 +258,13 @@ async def test_the_code_coming_back_is_traded_for_a_key(
     cfg = await _hub(web).config()
     assert cfg is not None and cfg.api_key is not None
     assert (answer.headers["location"], _hub(web).preset) == ("/welcome/ai", "openrouter")
-    assert cfg.api_key.get_secret_value() == "sk-or-v1-fresh-key-1234"
+    assert cfg.api_key.get_secret_value() == FRESH_KEY
 
 
 def test_the_verifier_is_sent_to_openrouter_not_the_browser(
     web: TestClient, outgoing: Outgoing
 ) -> None:
-    outgoing.answer("/auth/keys", 200, {"key": "sk-or-v1-fresh-key-1234"})
+    outgoing.answer("/auth/keys", 200, {"key": FRESH_KEY})
     state = _start(web)["state"][0]
 
     web.get(f"/ai/openrouter/callback?code=abc&state={state}", follow_redirects=False)
@@ -288,7 +289,7 @@ async def test_a_refused_code_saves_nothing(web: TestClient, outgoing: Outgoing)
 
 
 async def test_a_code_works_only_once(web: TestClient, outgoing: Outgoing) -> None:
-    outgoing.answer("/auth/keys", 200, {"key": "sk-or-v1-fresh-key-1234"})
+    outgoing.answer("/auth/keys", 200, {"key": FRESH_KEY})
     state = _start(web)["state"][0]
     web.get(f"/ai/openrouter/callback?code=abc&state={state}", follow_redirects=False)
     web.post("/settings/ai/disconnect")

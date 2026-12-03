@@ -730,7 +730,7 @@ def settings(**overrides: Any) -> Context:
         phone=["http://192.168.1.20:8686", "http://rein.local:8686"],
         listen_error=None,
         password_min=10,
-        suggested_password="k7qm-4tzr-p9xe",
+        suggested_password="k7qm-4tzr-p9xe",  # gitleaks:allow (made up)
         machine={"login": True, "keep_awake": False},
         update={
             "version": "2.1.0",
