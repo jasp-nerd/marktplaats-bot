@@ -82,7 +82,7 @@
   "wizard.search.hint": "What's there now isn't sent",
   "wizard.search.how": "How do you want to make it?",
   "wizard.search.lead": "Your first search. You can add as many as you like later.",
-  "wizard.search.link": "Paste a Marktplaats or 2dehands link",
+  "wizard.search.link": "Paste a Marktplaats, 2dehands or 2ememain link",
   "wizard.search.link_desc": "Search on the site as usual, set your filters and copy the address. Every filter comes along.",
   "wizard.search.max_price": "At most",
   "wizard.search.query_label": "Search words",
