@@ -44,7 +44,7 @@
       {% elif waiting %}{{ t("web.feed.band_waiting", running=app.searches_active, waiting=waiting) }}
       {% else %}{{ tn("web.feed.band_running", app.searches_active) }}{% endif %}
     </h1>
-    <p class="t-sm">{% if last_check_s is not none %}{{ t("web.feed.band_last_check", ago=last_check_s|ago) }} {% endif %}{{ t("web.feed.band_honest") }}</p>
+    <p class="t-sm">{% if last_check_s is not none %}{{ t("web.feed.band_last_check", ago=last_check_s|ago) }} {% endif %}{% if app.searches_active %}{{ t("web.feed.band_honest") }}{% endif %}</p>
     <ul class="watchband__list" aria-label="{{ t('web.nav.searches') }}">
       {% for key in ["blocked", "stuck", "stale", "quiet", "watching", "paused"] %}
       {% for s in searches if s.status == key %}

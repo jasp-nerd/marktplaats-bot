@@ -97,6 +97,16 @@ async def test_the_top_bar_says_everything_is_paused_not_zero_searches(
     assert ("Alles staat op pauze" in words, "0 zoekopdrachten" in words) == (True, False)
 
 
+async def test_a_paused_feed_does_not_promise_new_listings_within_seconds(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await with_find(repo, search_id)
+    await repo.searches.set_paused(search_id, True)
+
+    assert "4 tot 8 seconden" not in text_of(web.get("/").text)
+
+
 async def test_the_list_names_a_searchs_category(web: TestClient, repo: Repo) -> None:
     spec = SearchSpec(site="nl", l1_category_id=445, l2_category_ids=(464,))
     await add_search(repo, "Fietsen", spec=spec)
