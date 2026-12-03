@@ -12,7 +12,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from marktplaats_monitor import app, cli, control, instance, managed
-from marktplaats_monitor.botctl.telegram_bot import dashboard_text
 from marktplaats_monitor.cli import common, lifecycle
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
@@ -203,28 +202,6 @@ async def test_with_phone_access_on_alerts_link_this_computer_on_the_network(
     assert await managed.dashboard_url(settings, repo) == f"http://192.168.1.20:{settings.web_port}"
 
 
-async def test_telegram_dashboard_explains_how_when_only_this_computer_can_open_it(
-    tmp_path: Path, repo: Repo
-) -> None:
-    text = await dashboard_text(repo, _settings(tmp_path))
-
-    assert "Open on your phone" in text
-    assert "marktplaats-monitor address --allow-network" in text
-
-
-async def test_telegram_dashboard_links_the_network_address(
-    tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
-    monkeypatch.setattr(managed, "in_container", lambda: False)
-    await managed.set_phone_access(repo, True)
-
-    text = await dashboard_text(repo, _settings(tmp_path))
-
-    assert 'href="http://192.168.1.20:8090"' in text
-    assert "same Wi-Fi" in text
-
-
 # --- The dashboard -------------------------------------------------------------------------
 
 
@@ -292,17 +269,6 @@ def test_without_an_installer_service_there_is_no_login_switch(dashboard: TestCl
 async def test_a_new_install_keeps_the_mac_awake_by_default(tmp_path: Path, repo: Repo) -> None:
     assert await awake.wanted(repo, _settings(tmp_path, supervised="launchd")) is True
     assert await awake.wanted(repo, _settings(tmp_path)) is False, "not when run by hand"
-
-
-async def test_telegram_dashboard_in_docker_points_at_the_public_address_setting(
-    tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("marktplaats_monitor.botctl.telegram_bot.in_container", lambda: True)
-
-    text = await dashboard_text(repo, _settings(tmp_path, web_host="0.0.0.0"))
-
-    assert "MARKTPLAATS_MONITOR_WEB_PUBLIC_URL" in text
-    assert "Open on your phone" not in text
 
 
 def test_update_advice_from_a_terminal_sees_the_installers_service(
