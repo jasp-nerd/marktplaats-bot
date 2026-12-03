@@ -1,7 +1,7 @@
 # Build stage: resolve and install dependencies into a self-contained virtualenv.
 # Both base images are pinned by digest so a rebuild of the same commit gets the same bytes;
 # Dependabot moves the digests forward weekly.
-FROM ghcr.io/astral-sh/uv:python3.13-trixie-slim@sha256:00e2b362982a5ce19eb3a51453ed76af92ccaaedccc0236fae83b27d994ae0f3 AS build
+FROM ghcr.io/astral-sh/uv:python3.13-trixie-slim@sha256:71415039adbf7e27f8a6afcbe1905f20d564858e3e24eadaf83e2f9873e5f884 AS build
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
