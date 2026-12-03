@@ -21,7 +21,7 @@ from typing import Any, ClassVar, Final
 
 import httpx
 
-from marktplaats_monitor.ai.judge import Verdict
+from marktplaats_monitor.ai.judge import Requirement, Verdict
 from marktplaats_monitor.deliver import actions
 from marktplaats_monitor.deliver.apprise import digest_message, listing_message
 from marktplaats_monitor.deliver.base import SenderConfigError
@@ -73,8 +73,12 @@ def sample_verdict(language: Language) -> Verdict:
     return Verdict(
         decision="alert",
         summary=t("alert.sample.ai_summary", language),
-        reasons=(),
-        requirements=(),
+        reasons=(t("alert.sample.ai_reason", language),),
+        requirements=(
+            Requirement(text=t("alert.sample.ai_req_size", language), status="met"),
+            Requirement(text=t("alert.sample.ai_req_price", language), status="met"),
+            Requirement(text=t("alert.sample.ai_req_ladies", language), status="met"),
+        ),
         fair_price_low_cents=22000,
         fair_price_high_cents=32000,
         price_label="good",

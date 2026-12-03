@@ -41,7 +41,11 @@ Contract, version 1. One POST per search (or per watch), so `search` is always r
           "ai": {"decision": "alert" | "maybe" | "skip", "summary": "...",
                  "fair_price_low_cents": 22000 | null, "fair_price_high_cents": 32000 | null,
                  "price_label": "bargain" | "good" | "fair" | "high" | "unknown",
-                 "red_flags": ["..."], "ask_seller": "..." | null, "model": "..."} | null
+                 "red_flags": ["..."], "ask_seller": "..." | null, "model": "...",
+                 "reasons": ["..."],          # why, in up to three short lines
+                 "requirements": [            # the wish's hard requirements, checked
+                   {"text": "Framemaat 55 tot 57", "status": "met" | "unmet" | "unknown"}
+                 ]} | null
         }
       ]
     }
@@ -138,6 +142,10 @@ def listing_json(alert: Alert) -> dict[str, Any]:
                 "red_flags": list(verdict.red_flags),
                 "ask_seller": verdict.ask_seller,
                 "model": verdict.model,
+                "reasons": list(verdict.reasons),
+                "requirements": [
+                    {"text": check.text, "status": check.status} for check in verdict.requirements
+                ],
             }
             if verdict
             else None

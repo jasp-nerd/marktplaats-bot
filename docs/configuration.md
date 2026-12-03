@@ -441,7 +441,7 @@ Listing ids are strings, because the letter in front means something: `a` for an
 | `wanted` | A "Gezocht" ad: someone asking for the thing rather than selling it. |
 | `posted_at`, `detected_at` | When the seller placed it (only known when the listing's own page was read) and when this app found it. |
 | `silent` | `true` when the alert should make no sound: quiet hours in `silent` mode, or a tier in the destination's `silent_tiers`. |
-| `ai` | The AI verdict, or `null`. It is usually `null` on the `listing` event, because the alert goes out first; the verdict follows as an `ai_update` event with the same listing. It holds `decision` (`alert`, `maybe` or `skip`), `summary`, `fair_price_low_cents`, `fair_price_high_cents`, `price_label` (`bargain`, `good`, `fair`, `high` or `unknown`), `red_flags`, `ask_seller` and `model`. The price range is an estimate by the model, not a fact. |
+| `ai` | The AI verdict, or `null`. It is usually `null` on the `listing` event, because the alert goes out first; the verdict follows as an `ai_update` event with the same listing. It holds `decision` (`alert`, `maybe` or `skip`), `summary`, `fair_price_low_cents`, `fair_price_high_cents`, `price_label` (`bargain`, `good`, `fair`, `high` or `unknown`), `red_flags`, `ask_seller`, `model`, `reasons` (up to three short lines saying why) and `requirements`: the hard requirements the model read in the search's wish, each as `{"text": "Framemaat 55 tot 57", "status": "met"}` with `met`, `unmet` or `unknown` (the listing doesn't say). The price range is an estimate by the model, not a fact. |
 
 How the app reads the answer: any 2xx is delivered. 429 waits (honouring `Retry-After`)
 without counting as a failed try. 401, 403, 404 and 410 switch the destination off, since
