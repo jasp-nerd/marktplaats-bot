@@ -156,6 +156,18 @@ PRESETS: tuple[Preset, ...] = (
         supports_vision=True,
         structured="json_object",
     ),
+    # Any other service that speaks OpenAI's Chat Completions (llama.cpp, vLLM, a gateway):
+    # the person gives the address, the model and a key if it needs one. Unknown speed, so
+    # the generous timeout of a local model.
+    Preset(
+        id="custom",
+        label="OpenAI-compatible",
+        provider="openai_compatible",
+        needs_key=False,
+        default_model="",
+        supports_vision=False,
+        timeout_s=60.0,
+    ),
     Preset(
         id="ollama",
         label="Ollama",

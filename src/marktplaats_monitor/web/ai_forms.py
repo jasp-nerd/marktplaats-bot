@@ -14,7 +14,7 @@ import asyncio
 import time
 from collections.abc import Mapping
 from typing import Any, Final
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from marktplaats_monitor.ai import detect
 from marktplaats_monitor.ai.budget import MemorySpendStore
@@ -24,8 +24,9 @@ from marktplaats_monitor.config import in_container
 from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.web.core import WebContext
 
-# The presets that take a pasted key, in the order the card lists them.
-KEY_PRESETS: Final = ("openrouter", "openai", "gemini", "groq")
+# The presets that take a pasted key, in the order the card lists them. "custom" is any
+# other OpenAI-compatible address, where the key may be left out.
+KEY_PRESETS: Final = ("openrouter", "openai", "gemini", "groq", "custom")
 # Looking for Codex, Ollama and LM Studio takes up to a few seconds; once a minute is enough.
 DETECT_EVERY_S: Final = 60.0
 _KEY_HINT_EDGE: Final = 4
@@ -97,6 +98,7 @@ async def providers(
             "label": label,
             "model": cfg.model if cfg else None,
             "key_hint": key_hint(cfg),
+            "base_url": cfg.base_url if cfg and chosen == "custom" else None,
         },
         "detected": await detected(context),
         "key_presets": [
@@ -185,6 +187,8 @@ def _key_config(
     key_preset = _text(form, "key_preset") or "openrouter"
     if key_preset not in KEY_PRESETS:
         raise ChoiceError("key_preset", t("web.ai.error.service", language))
+    if key_preset == "custom":
+        return _custom_config(form, saved, saved_preset, language), key_preset
     key = _text(form, "api_key")
     if not key and saved is not None and saved_preset == key_preset and saved.api_key:
         key = saved.api_key.get_secret_value()
@@ -192,6 +196,33 @@ def _key_config(
         raise ChoiceError("api_key", t("web.ai.error.key_missing", language))
     model = _text(form, "model") or None
     return preset(key_preset).config(api_key=key, model=model), key_preset
+
+
+def _custom_config(
+    form: Mapping[str, Any], saved: AiConfig | None, saved_preset: str | None, language: Language
+) -> AiConfig:
+    """Another OpenAI-compatible service: its address, its model, and a key if it wants one.
+
+    A saved key is kept only for the same address: it must never go to another server.
+    """
+    base_url = _text(form, "base_url").rstrip("/")
+    parts = urlsplit(base_url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise ChoiceError("base_url", t("web.ai.error.base_url", language))
+    model = _text(form, "model")
+    if not model:
+        raise ChoiceError("model", t("web.ai.error.model_missing", language))
+    key = _text(form, "api_key") or None
+    if (
+        key is None
+        and saved is not None
+        and saved_preset == "custom"
+        and saved.base_url == base_url
+        and saved.api_key
+    ):
+        key = saved.api_key.get_secret_value()
+    cfg = preset("custom").config(api_key=key, model=model)
+    return cfg.model_copy(update={"base_url": base_url})
 
 
 async def save(

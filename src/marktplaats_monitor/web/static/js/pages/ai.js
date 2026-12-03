@@ -17,6 +17,16 @@ export function init() {
       result.className = ok ? "help help--ok" : "help help--error";
       result.textContent = data.message || str(ok ? "ai_ok" : "failed");
     });
+    // "Other (OpenAI-compatible)" needs the service's address and a model; the rest know
+    // theirs, so their model is optional.
+    const service = $("[data-ai-service]", box);
+    const custom = $("[data-ai-custom]", box);
+    const optional = $("[data-ai-optional]", box);
+    service?.addEventListener("change", () => {
+      const other = service.value === "custom";
+      if (custom) custom.hidden = !other;
+      if (optional) optional.hidden = other;
+    });
     // A test's answer is about the choice it tested: another choice clears it.
     box.addEventListener("change", () => { result.className = "help"; result.textContent = ""; });
   });

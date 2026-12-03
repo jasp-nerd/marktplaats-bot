@@ -117,6 +117,12 @@ allowance per listing, so it suits searches that find a few listings a day, not 
 Leave the model empty for the default, or name another one the service offers. The model
 must be able to answer in JSON; **Test** says plainly if it can't.
 
+**Other (OpenAI-compatible)**, at the bottom of the same list, takes any other service that
+speaks OpenAI's Chat Completions: llama.cpp's server, vLLM, a gateway at work. Give its
+address (an `http://` or `https://` address, usually ending in `/v1`), the model's name, and
+a key only if the service asks for one. A saved key is only ever sent to the address it was
+saved with: change the address and paste the key again.
+
 ### A command of your own (advanced)
 
 Under **Advanced**, **Custom command** runs any program you name. It gets the question on
