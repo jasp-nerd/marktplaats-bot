@@ -33,7 +33,8 @@ and set up where alerts go under Alerts. Remove the old container or checkout on
   announced once.
 - **Filters** on words (must have, must not have, alternatives), price, price type
   (Vraagprijs, Bieden, Gratis and so on), private sellers only and a seller blocklist, plus
-  quiet hours. Every skipped listing is listed with its reason under Not sent.
+  quiet hours. Every skipped listing is kept for a week with its reason, on the search's
+Skipped tab.
 - **One-line installers** for Windows, macOS, Linux and Raspberry Pi: no admin rights, start
   at login, an icon to open the dashboard, updates with one click or by themselves at night.
   Docker images for x86 and ARM, and templates for Unraid, Umbrel, CasaOS, Synology,
@@ -42,22 +43,26 @@ and set up where alerts go under Alerts. Remove the old container or checkout on
 - **A Telegram bot** that is also a remote control: paste a search link to follow it, a
   listing link to watch its price, a seller link to follow their new listings. Buttons on
   every alert open it, hide it, block the seller, watch the price, ask for an AI verdict or
-  mute the search. `/list`, `/pause`, `/resume`, `/status`.
+  mute the search for an hour. `/lijst`, `/pauze`, `/hervat`, `/stil`, `/status` and more,
+  in Dutch, English or French. It talks to Telegram's Bot API directly over the app's
+  own HTTP client, with no bot framework (aiogram) to install.
 - **Discord** cards through a webhook, **ntfy** pushes with no account, email and other
   apps through Apprise, signed JSON webhooks and RSS feeds. Each search can go to its own
   places.
 - **Watches**: a listing's price drop, reservation or sale, and a seller's new listings.
 - **An optional AI verdict**, off by default. Describe what you want per search, and each
-  alert gets a verdict a few seconds later: worth a look or not, which of your wishes it
-  meets, a fair price estimate, red flags and a question for the seller. Works with
-  OpenRouter (connected in one click), a local model through Ollama or LM Studio, your own
-  Codex CLI, or any OpenAI-compatible key. The alert is never held up for it.
+  alert gets a verdict a few seconds later: worth a look or not, a fair price estimate,
+  red flags and a question for the seller. Works with OpenRouter (connected in one click),
+  a local model through Ollama or LM Studio, your own Codex CLI, or an OpenAI, Gemini or
+  Groq key. The alert is never held up for it, unless a busy search is set to send only
+  what the AI says fits.
 - **Honest status.** Each search says in plain words how it is doing, and you get a message
   when Marktplaats stops answering and when it is back. Alerts are saved before they are
   sent, so a crash never loses or doubles one.
-- **Polite by design.** One request budget for everything (4 a second by default),
-  identical searches fetched once, and a pause of 15 seconds up to 10 minutes whenever
-  Marktplaats refuses a request.
+- **Polite by design.** One request budget for every search (4 a second by default),
+  identical searches fetched once, and when Marktplaats refuses a request, a pause for all
+  three sites with one probe every 10 seconds until it answers again, then a gentle ramp
+  back up.
 - **Dutch, English and French**, in the dashboard and in alerts.
 - The dashboard runs on port 8090, so it fits next to vinted-bot on the same computer.
 

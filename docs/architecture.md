@@ -12,17 +12,17 @@ and every extra moving part is another thing that can break at three in the morn
                                ▼
                          ┌──────────┐
                          │  SQLite  │  searches, listings, seen ids, rejections, outbox,
-                         └──────────┘  watches, settings, AI cache
+                         └──────────┘  watches, settings, AI verdicts
                                │  claim in order, one worker per destination
                                ▼
-                         dispatcher ──▶ Telegram · Discord · ntfy · Apprise · webhook · RSS
+                         dispatcher ──▶ Telegram · Discord · ntfy · Apprise · webhook
                                ▲
                      ai ───────┘  verdict for a sent alert: the message is edited in place
 
    watcher     re-reads watched listings and sellers on a slow shared budget
    watchdog    notices a search or a whole site that stopped working, and says so
    heartbeat   writes a timestamp the health check reads, pings an uptime URL if set
-   web         the dashboard and setup wizard, over the same database
+   web         the dashboard, setup wizard and RSS feeds, over the same database
    bot         the Telegram bot: paste a link to add a search, buttons on every alert
 ```
 
@@ -37,7 +37,9 @@ and `/l/fietsen-en-brommers/`, plus the `#postcode:...|distanceMeters:...` part)
 means rather than as a URL. `client.py` holds every call: the search, a listing's own page
 (exact placement time, bids, seller details), a seller's profile and listings, and the
 reachability check behind the dashboard's diagnosis. `transport.py` keeps the HTTP client
-swappable: plain httpx by default, a replay-from-disk transport for tests. `taxonomy.py`
+swappable: plain httpx by default, curl_cffi for `HTTP_IMPERSONATE`, and a
+replay-from-disk transport for `FETCH_MODE=mock`. `parse.py` turns Marktplaats' JSON into
+models, forgiving a missing field rather than losing the page. `taxonomy.py`
 feeds the dashboard's search builder with Marktplaats' own categories and filters.
 `canary.py` is the weekly live check CI runs. `models.py` is the contract the rest of the
 app relies on: a `Listing` with its id as a string (`m123` for a private seller, `a123` for
@@ -45,35 +47,46 @@ a business), money in whole cents, the price type (Vraagprijs, Bieden, Gratis, .
 and distance, seller, photos, and whether it is a paid placement.
 
 **`engine/`** decides. `scheduler.py` keeps every search in a heap ordered by when it is
-next due and runs checks on a small pool of workers, inside one global request budget.
-`poller.py` runs one check. `dedup.py` works out what is genuinely new, `filters.py`
-applies your rules and says why it skipped anything, `quiet.py` knows when a search should
-not wake anyone, `watcher.py` runs listing and seller watches, `watchdog.py` notices
-searches and sites that stopped working, `health.py` assembles the status view, and
+next due, groups searches that ask Marktplaats the same thing, and stretches intervals
+when the searches together would need more than the request budget. `pacing.py` is that
+budget: requests spaced evenly, and one cooldown for the whole address after a refusal.
+`poller.py` runs one check and works out what is genuinely new. `judge.py` and
+`filters.py` apply your rules and say why they skipped anything, `quiet.py` knows when a
+search should not wake anyone, `ai.py` asks for verdicts after an alert (or before it, in
+gate mode), `watcher.py` runs listing and seller watches, `watchdog.py` notices searches
+and sites that stopped working, `health.py` assembles the status view, and `update/`
+checks for and installs new versions. Outside `engine/`, `rules.py` holds what a search
+is (`SearchDraft`, `SearchFilters`), `deals.py` the typical price and deal tiers, and
 `validation.py` turns what someone typed into values a search can hold. The dashboard,
 the command line and the Telegram bot all go through `validation.py`, so a bad search
 cannot be stored whichever way it arrives.
 
 **`ai/`** is the optional verdict. One interface for every provider: the OpenAI-compatible
-chat API covers OpenRouter, OpenAI, Gemini, Groq, Ollama, LM Studio and llama.cpp, and two
-small adapters run the user's own Codex CLI or a command of their choosing. `judge` turns a
-listing and the search's wish into a verdict with a fixed JSON schema, `plan_search` turns
-a sentence into a search. Verdicts are cached by listing, wish and model, and a daily limit
-stops the spending. See [ai.md](ai.md).
+chat API covers OpenRouter, OpenAI, Gemini, Groq, Ollama and LM Studio (`config.py` has a
+preset for each), and two small adapters run the user's own Codex CLI or a command of
+their choosing. `judge.py` turns a listing and the search's wish into a verdict with a
+fixed JSON schema, `service.py` adds a cache by listing, wish and model, a limit on
+parallel calls and the daily budget, and `hub.py` holds the one connection the running
+app uses and swaps it when the dashboard saves a new one. `openrouter_oauth.py` is the
+one-click OpenRouter sign-in. See [ai.md](ai.md).
 
 **`deliver/`** gets alerts out. `render.py` decides once how a listing reads (price and
 price type, distance, seller, the verdict when there is one) in the chosen language, and
 each channel module only lays the result out. `dispatcher.py` runs one worker per
 destination, claiming work from the outbox in order through a token bucket in
 `ratelimit.py`. When a verdict arrives after the alert was sent, the dispatcher edits the
-Telegram message or Discord post in place.
+Telegram message or Discord post in place; ntfy and Apprise get a short follow-up instead.
+`actions.py` signs the data behind Telegram's buttons, and `preview.py` renders the sample
+alert the dashboard shows and the test it sends.
 
 **`botctl/`** is the Telegram bot, the remote control for people who live on their phone.
-A chat is paired through a one-time link from the dashboard. Paste a Marktplaats search
-link to follow it, a listing link to watch its price, or a seller link to follow their new
-listings. Buttons on every alert open, hide, block the seller, watch the price, ask for an
-AI verdict or mute the search. `/list`, `/pause`, `/resume`, `/status` and `/dashboard` do
-the rest. Only paired chats get an answer.
+It speaks Telegram's Bot API directly over httpx with long polling, sharing the HTTP
+client with the Telegram sender. A chat is paired through a one-time code from the
+dashboard. Paste a Marktplaats search link to follow it, a listing link to watch its
+price, or a seller's page to follow their new listings. Buttons on every alert open, hide,
+block the seller, watch the price, ask for an AI verdict or mute the search for an hour.
+`/lijst`, `/pauze`, `/hervat`, `/stil`, `/status`, `/postcode`, `/ai` and `/help` (and
+their English and French names) do the rest. Only paired chats get an answer.
 
 **`web/`** is the dashboard: FastAPI with server-rendered templates, a little JavaScript for
 the live feed, nothing that needs a build step. The setup wizard walks a first-time user
@@ -81,11 +94,14 @@ from a pasted link to a test message on their phone. It reads and writes through
 database as everything else, so a search added there is picked up without a restart.
 
 **`i18n/`** holds every string a person reads, in Dutch, English and French
-(`nl.json`, `en.json`, `fr.json`), looked up with `t(key, **values)`. The dashboard follows
-the language setting, or the browser's language until one is chosen.
+(`nl/`, `en/`, `fr/`, one file per area: alerts, bot, dashboard, wizard, engine), looked up
+with `t(key, **values)`. The dashboard follows the language setting, or the browser's
+language until one is chosen; alerts follow the language setting, Dutch until one is
+chosen.
 
 **`db/`** holds every SQL statement, split by what it is about (searches, listings,
-outbox, destinations, watches, settings, stats), so a schema change has one place to look.
+outbox, destinations, watches, sellers, settings, AI verdicts, feed, stats, export), so a
+schema change has one place to look.
 Migrations in `db/migrations/` are applied at startup, each in one transaction, so a failed
 upgrade leaves the database at the last version that fully applied.
 
@@ -123,7 +139,7 @@ and `offeredSince` set to a window that starts at the later of 10 minutes ago, t
 intervals ago, or the last successful check (never more than 24 hours back). Marktplaats
 filters that on the real placement time, so the answer holds only ads placed inside the
 window: usually a handful, often none. If more than 30 come back, the next pages are
-fetched until a page holds nothing unseen. A promoted ad inside the window was bought at
+fetched until a page holds nothing unseen, ten pages at most. A promoted ad inside the window was bought at
 placement and is genuinely new, so it is kept and labelled rather than dropped.
 
 ### How fast is fast enough
@@ -135,22 +151,26 @@ multiply the traffic by five. So the default is 5 seconds per search and the min
 
 Identical searches (two people in a household, or a search duplicated with different
 filters) are fetched once per round and judged separately. One request budget covers
-everything that talks to Marktplaats, 4 a second by default and 10 at most. From one home
-connection, Marktplaats answered 40 a second for half a minute without complaint and
-refused a burst of 80 a second for about 15 seconds.
+every search request, 4 a second by default and 15 at most; listing pages (for watches,
+filters that need one, and the AI) have their own, stricter budget of one every two
+seconds. When the searches together would need more, each is checked a little less often
+instead, and the dashboard says so. From one home connection, Marktplaats answered 40
+search requests a second for half a minute without complaint and refused a burst of 80 a
+second for about 15 seconds; its listing pages are refused past about one a second.
 
 ### Errors are not interchangeable
 
 | What happened | What it means | What we do |
 |---|---|---|
-| 403 from CloudFront | This address is being refused | Pause every request to that site: 15 s, then 30 s, 60 s and so on up to 10 minutes |
-| 429 | Too fast | The same pause, honouring any wait Marktplaats asks for |
-| 400, or a search that can never work | The search itself is wrong | Mark the search as broken and say why; never retry it every 5 seconds |
+| 403 from CloudFront | This address is being refused | Pause every request to all three sites for 10 s, then send one probe every 10 s until one gets through; resume at half speed and build back up over two minutes |
+| 429 | Too fast | The same, honouring any longer wait Marktplaats asks for |
+| 400, or a search that can never work | The search itself is wrong | Pause the search and say why; never retry it every 5 seconds |
 | 200 with the wrong shape | Marktplaats changed something | Log it loudly, do not notify, let the watchdog and the canary tell people |
 | Network error | Transient | Short backoff |
 
 Retrying a 403 the way you would retry a timeout is how a 15-second block becomes a long
-one.
+one. Measured refusals lasted 15 to 62 seconds and did not grow when probed every 10
+seconds, so a fixed probe gets back sooner than a growing backoff would.
 
 ### Alerts are written before they are sent
 
@@ -165,7 +185,7 @@ expire instead of arriving as a stale flood.
 
 A verdict takes 3 to 8 seconds from a hosted model and longer from a local one, which is as
 long as the whole detection. So by default the alert goes out first and the verdict is
-added to the same message when it arrives. Only a search with "only alert on a match"
+added to the same message when it arrives. Only a search set to "Only what fits"
 waits, for at most 8 seconds, and sends anyway if the model is too slow. The model's output
 is a fixed schema it cannot step outside, so text in a listing can at worst produce a wrong
 verdict, never an action.
@@ -173,37 +193,45 @@ verdict, never an action.
 ## Deciding what is new
 
 1. **The window.** `offeredSince` means only ads placed recently come back at all.
-2. **What this search has already seen.** Each search keeps the ids it has seen recently.
-   Marktplaats' ids are nearly, but not strictly, in placement order, so a set of seen ids
-   is used rather than "the highest id so far".
+2. **What this search has already seen.** Each search keeps the ids it has decided about
+   (`search_listings`), apart from the listings themselves, so deleting old listings never
+   causes a repeat. Marktplaats' ids are nearly, but not strictly, in placement order, and
+   a dagtopper bought at placement sits at the top for days, so a set of seen ids is used
+   rather than "the highest id so far". Two searches that ask the same thing are fetched
+   once and each judges the rows against its own seen-set.
 3. **One ad, one alert.** 2dehands and 2ememain are one Belgian index shown in two
    languages, so an ad is keyed on the index and its id (`be:m123`, `nl:m123`), not on the
    website it was found on.
 
 A search's first check records what it finds and tells you about none of it, unless
-`FIRST_RUN_MODE=newest`, which sends exactly one so you can see delivery works.
+`FIRST_RUN_MODE=newest`, which sends exactly one so you can see delivery works. So is a
+check more than an hour after the last good one (a laptop that slept through the night):
+it records what turned up meanwhile without a morning flood of alerts.
 
 ## Deciding what is worth sending
 
 The filters run cheapest first:
 
 1. **The listing alone:** words that must or must not appear, the price and the price type,
-   private sellers only, the seller blocklist, quiet hours.
+   private sellers only, the seller blocklist, distance, photos, reserved and wanted ads,
+   deals only, quiet hours.
 2. **The listing's own page**, one extra request, only when a filter or the alert needs what
    search rows lack (the exact placement time, bids, how long the seller has been on
    Marktplaats), and only for listings that passed everything cheaper.
 3. **The AI verdict**, only for listings that passed everything else, and only when the
    search has a wish and AI is on.
 
-Every skipped listing is written to `rejections` with its reason, kept for a week. That is
-the dashboard's "Not sent" list: a search that stays quiet should be able to say why.
+Every skipped listing is written to `rejections` with its reason, kept for a week (and at
+most 200 per search). That is the Skipped tab on a search's page in the dashboard: a search
+that stays quiet should be able to say why.
 
 ## Watches
 
 A listing watch re-reads one listing's page every so often and speaks up when the price
-drops, or the listing is reserved, sold or removed. A seller watch announces a seller's new
-listings. Both share a small budget of their own inside the global one, so they never
-become a second source of blocks. Their alerts go through the same outbox as everything
+drops, or the listing is reserved, available again, sold or removed. A seller watch
+announces a seller's new listings. Listing watches share the listing-page budget and
+seller watches the search budget with everything else, so they never become a second
+source of blocks. Their alerts go through the same outbox as everything
 else.
 
 ## Usage statistics
@@ -236,8 +264,12 @@ real requests: that a search still answers in the expected shape, that `offeredS
 narrows the results, and that the listing page still parses. If Marktplaats changes
 something, we hear about it from CI rather than from an issue.
 
-Run it offline the way the tests do:
+Run it offline with invented searches and a month of history, the way the screenshots
+were made (the mock scenario answers every search with an empty page, so nothing reaches
+Marktplaats):
 
 ```bash
-MARKTPLAATS_MONITOR_FETCH_MODE=mock MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=./scenario uv run marktplaats-monitor run
+uv run python scripts/seed_demo.py /tmp/demo.db
+MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \
+  MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run
 ```

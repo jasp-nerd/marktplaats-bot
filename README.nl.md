@@ -25,10 +25,14 @@ zonder Marktplaats-account. Betaalde alert-diensten vragen daar € 4 tot € 50
 
 </div>
 
-<!--
-  Hier komen schermafbeeldingen zodra ze er zijn (de beheerder voegt ze toe):
-  docs/media/alert-telegram.png, docs/media/alert-discord.png, docs/media/dashboard.png
--->
+<table>
+<tr>
+<td width="45%" align="center" valign="top"><img src="docs/media/alert-telegram.png" alt="Een melding in Telegram: een foto van een racefiets, € 275 en 31% onder de gebruikelijke prijs, de plaats en de verkoper, een AI-oordeel dat hij bij de wens past met een geschatte eerlijke prijs, en knoppen om hem te openen, de prijs te volgen, te verbergen, de verkoper te blokkeren of de zoekopdracht een uur stil te zetten."><br><sub>In Telegram, met het AI-oordeel</sub></td>
+<td width="55%" align="center" valign="top"><img src="docs/media/alert-discord.png" alt="Dezelfde melding als kaart in Discord: prijs, titel, foto, knoppen om de advertentie te openen, in de app te bekijken of de zoekopdracht te openen, daarna de plaats, de verkoper en het AI-oordeel."><br><sub>In Discord</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/media/dashboard.png" width="820" alt="Het dashboard: Rein de reiger boven de zoekopdrachten die hij in de gaten houdt en hoeveel elk vandaag vond, filters, en nieuwe vondsten als fotokaarten met prijs, plaats, zoekopdracht en een AI-regel."><br><sub>Het dashboard</sub></p>
 
 ## Hoe het werkt
 
@@ -142,10 +146,10 @@ Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20als
 
 **Een seintje krijgen**
 
-- **Telegram-bot**, met knoppen onder elke melding: openen, verbergen, verkoper blokkeren, prijs volgen, even stil. Stuur je bot een Marktplaats-link om een zoekopdracht toe te voegen; `/list`, `/pause` en `/status` werken vanuit de chat.
+- **Telegram-bot**, met knoppen onder elke melding: openen, verbergen, verkoper blokkeren, prijs volgen, AI-oordeel, even stil. Stuur je bot een Marktplaats-link om een zoekopdracht toe te voegen; `/lijst`, `/pauze` en `/status` werken vanuit de chat.
 - **Discord**-kaarten via een webhook: niets te hosten.
 - **ntfy**-pushmeldingen op je telefoon, zonder account.
-- E-mail, Slack, Pushover, Matrix en meer via [Apprise](https://github.com/caronc/apprise), plus RSS en ondertekende JSON-webhooks.
+- E-mail, Slack, Pushover, Matrix en meer via [Apprise](https://github.com/caronc/apprise), plus RSS-feeds en ondertekende JSON-webhooks.
 
 </td>
 </tr>
@@ -154,9 +158,9 @@ Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20als
 
 **Een AI-oordeel, als je dat wilt**
 
-- Staat standaard uit. Zet je het aan, beschrijf dan wat je zoekt ("racefiets voor iemand van 1,80 m, max € 300") en elke melding krijgt een oordeel: de moeite waard of niet, aan welke wensen hij voldoet, een schatting van een redelijke prijs, waarschuwingen en één vraag om aan de verkoper te stellen.
-- De melding gaat eerst; het oordeel volgt een paar seconden later.
-- Koppel [OpenRouter](https://openrouter.ai) met één klik, gebruik een lokaal model (Ollama, LM Studio), je eigen Codex CLI of elke OpenAI-compatibele sleutel. Met Claude Haiku 5.5 kost het ongeveer $ 0,30 tot $ 0,70 per 1.000 advertenties. [Hoe het werkt](docs/ai.md) (Engels).
+- Staat standaard uit. Zet je het aan, beschrijf dan wat je zoekt ("racefiets voor iemand van 1,80 m, max € 300") en elke melding krijgt een oordeel: de moeite waard of niet, in één regel, met een schatting van een redelijke prijs, waarschuwingen en één vraag om aan de verkoper te stellen.
+- De melding gaat eerst; het oordeel komt er een paar seconden later bij. Of, voor drukke zoekopdrachten: alleen versturen wat volgens de AI past.
+- Koppel [OpenRouter](https://openrouter.ai) met één klik, gebruik een lokaal model (Ollama, LM Studio), je eigen Codex CLI, of plak een sleutel van OpenAI, Gemini of Groq. Met Claude Haiku 5.5 kost het ongeveer $ 0,30 tot $ 0,70 per 1.000 advertenties. [Hoe het werkt](docs/ai.md) (Engels).
 
 </td>
 <td valign="top">

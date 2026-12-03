@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {"content-type": "application/json"},
+  "body": {
+    "bankAccount": true,
+    "phoneNumber": true,
+    "identification": false,
+    "salesRepresentatives": [],
+    "workshopServices": [],
+    "reviews": [{"numberOfReviews": 0, "rating": null}]
+  }
+}

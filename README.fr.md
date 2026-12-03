@@ -25,6 +25,15 @@ Gratuit et open source, sur votre propre ordinateur, sans compte. Les services p
 
 </div>
 
+<table>
+<tr>
+<td width="45%" align="center" valign="top"><img src="docs/media/alert-telegram.png" alt="Une alerte sur Telegram : la photo d'un vélo de course, 275 € et 31 % sous le prix habituel, le lieu et le vendeur, l'avis de l'IA selon lequel il correspond au souhait avec une estimation du juste prix, et des boutons pour l'ouvrir, suivre son prix, la masquer, bloquer le vendeur ou mettre la recherche en sourdine pendant une heure."><br><sub>Sur Telegram, avec l'avis de l'IA (interface en néerlandais)</sub></td>
+<td width="55%" align="center" valign="top"><img src="docs/media/alert-discord.png" alt="La même alerte en carte Discord : prix, titre, photo, boutons pour ouvrir l'annonce, l'ouvrir dans l'application ou ouvrir la recherche, puis le lieu, le vendeur et l'avis de l'IA."><br><sub>Sur Discord</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/media/dashboard.png" width="820" alt="Le tableau de bord en néerlandais : Rein le héron au-dessus des recherches qu'il surveille et du nombre de trouvailles du jour, des filtres, et les nouvelles trouvailles en cartes avec photo, prix, lieu, recherche et une ligne de l'IA."><br><sub>Le tableau de bord, ici en néerlandais (il existe aussi en français)</sub></p>
+
 ## Comment ça marche
 
 <table>
@@ -92,10 +101,10 @@ Ou ouvrez-le directement : **[Ouvrir dans Claude](https://claude.ai/new?q=Aide-m
 - **Tous les filtres de votre lien** : catégorie, prix, code postal et distance. Ou créez la recherche dans le tableau de bord et voyez tout de suite ce qu'elle trouverait.
 - **Des filtres en plus** : mots obligatoires ou interdits, type de prix (prix fixe, enchères, gratuit...), vendeurs particuliers uniquement, vendeurs bloqués, heures calmes.
 - **Pas de vieilles annonces payantes** qui reviennent comme « nouvelles ».
-- **Telegram**, avec des boutons sous chaque alerte : ouvrir, masquer, bloquer le vendeur, suivre le prix, mettre en sourdine. Envoyez un lien à votre bot pour ajouter une recherche.
-- **Discord**, **ntfy** (notifications sans compte), e-mail et d'autres applications via Apprise, webhooks et RSS.
+- **Telegram**, avec des boutons sous chaque alerte : ouvrir, masquer, bloquer le vendeur, suivre le prix, demander l'avis de l'IA, mettre en sourdine. Envoyez un lien à votre bot pour ajouter une recherche ; `/liste`, `/pause` et `/statut` fonctionnent depuis la conversation.
+- **Discord**, **ntfy** (notifications sans compte), e-mail et d'autres applications via Apprise, flux RSS et webhooks JSON signés.
 - **Suivi** d'une annonce (baisse de prix, réservée, vendue) et des nouvelles annonces d'un vendeur.
-- **Un avis d'IA, si vous le souhaitez** : désactivé par défaut. Décrivez ce que vous cherchez et chaque alerte reçoit un avis quelques secondes plus tard : intéressante ou non, à quels souhaits elle répond, une estimation du juste prix, les signaux d'alerte et une question à poser au vendeur. Avec OpenRouter (connexion en un clic), un modèle local (Ollama, LM Studio), votre Codex CLI ou n'importe quelle clé compatible OpenAI. Environ 0,30 à 0,70 $ pour 1 000 annonces avec Claude Haiku 5.5. [Détails](docs/ai.md) (en anglais).
+- **Un avis d'IA, si vous le souhaitez** : désactivé par défaut. Décrivez ce que vous cherchez et chaque alerte reçoit un avis quelques secondes plus tard : intéressante ou non, en une ligne, avec une estimation du juste prix, les signaux d'alerte et une question à poser au vendeur. Pour les recherches très actives, l'application peut n'envoyer que ce qui correspond selon l'IA. Avec OpenRouter (connexion en un clic), un modèle local (Ollama, LM Studio), votre Codex CLI, ou une clé OpenAI, Gemini ou Groq. Environ 0,30 à 0,70 $ pour 1 000 annonces avec Claude Haiku 5.5. [Détails](docs/ai.md) (en anglais).
 - **Fiable** : chaque recherche dit en mots simples comment elle va, et vous êtes prévenu si le site ne répond plus. Aucune alerte perdue ni envoyée deux fois.
 - **En français, néerlandais ou anglais**, pour 2ememain.be, 2dehands.be et marktplaats.nl. Une annonce vue sur 2ememain et 2dehands n'est annoncée qu'une fois.
 
