@@ -399,6 +399,17 @@ async def test_a_max_price_is_asked_and_the_proposal_shown_again() -> None:
     assert harness.sent("editMessageReplyMarkup")[0]["reply_markup"] == {"inline_keyboard": []}
 
 
+async def test_only_who_asked_for_a_max_price_can_answer_in_a_group() -> None:
+    harness = Harness()
+    await harness.say(SEARCH_LINK, chat=GROUP)
+    await harness.press(data_of(harness.buttons(), "Max prijs"), chat=GROUP)
+    asked = len(harness.sent())
+
+    await harness.say("€ 1", chat=GROUP, user=MEMBER)
+
+    assert len(harness.sent()) == asked
+
+
 async def test_cancel_and_an_expired_proposal() -> None:
     harness = Harness()
     await harness.say(SEARCH_LINK)
