@@ -52,6 +52,12 @@ class Category(BaseModel):
     # None for a top-level (L1) category.
     parent_id: int | None = None
 
+    @property
+    def short_name(self) -> str:
+        """The last part of a name the site writes as a path ("Fietsen | Racefietsen"):
+        what a person would call a search in it."""
+        return self.name.rsplit(" | ", 1)[-1]
+
 
 class FacetValue(BaseModel):
     """One option of a filter, as the search builder offers it.

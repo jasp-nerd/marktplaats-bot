@@ -139,6 +139,14 @@ async def test_a_pasted_link_prefills_the_editor(web: TestClient, market: Market
     assert market.resolved == [LINK]
 
 
+def test_a_category_link_is_named_after_its_subcategory(web: TestClient) -> None:
+    link = "https://www.marktplaats.nl/l/fietsen-en-brommers/fietsen-racefietsen/"
+
+    page = web.get("/searches/new", params={"url": link})
+
+    assert 'value="Racefietsen"' in page.text
+
+
 def test_words_prefill_the_editor(web: TestClient) -> None:
     assert 'value="racefiets"' in web.get("/searches/new", params={"q": "racefiets"}).text
 

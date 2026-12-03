@@ -46,6 +46,12 @@ def test_subcategory_knows_its_parent() -> None:
     assert racefietsen is not None and racefietsen.parent_id == 445
 
 
+def test_a_subcategory_has_a_short_name_for_a_search() -> None:
+    racefietsen = category("nl", 464)
+    assert racefietsen is not None
+    assert (racefietsen.name, racefietsen.short_name) == ("Fietsen | Racefietsen", "Racefietsen")
+
+
 def test_slug_lookup_is_per_site() -> None:
     # The same category, under its Dutch and its Belgian slug.
     assert (l1_by_slug("nl", "huizen-en-kamers"), l1_by_slug("be-nl", "immo")) != (None, None)

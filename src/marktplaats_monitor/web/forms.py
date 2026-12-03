@@ -329,7 +329,7 @@ def default_name(spec: SearchSpec) -> str:
         return spec.query[:1].upper() + spec.query[1:]
     for category_id in (*spec.l2_category_ids, spec.l1_category_id):
         if category_id is not None and (found := taxonomy.category(spec.site, category_id)):
-            return found.name
+            return found.short_name
     return "Marktplaats"
 
 

@@ -145,7 +145,7 @@ def search_name(spec: SearchSpec) -> str:
         return spec.query
     for category_id in (*spec.l2_category_ids[:1], spec.l1_category_id):
         if category_id is not None and (found := taxonomy.category(spec.site, category_id)):
-            return found.name
+            return found.short_name
     return SITE_NAMES[spec.site]
 
 
