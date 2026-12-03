@@ -16,6 +16,12 @@ function setView(view) {
   store.set("mm-view", view);
 }
 
+/* The page's own "nothing here" card follows the rows: shown once the last one goes. */
+function reflectEmpty() {
+  const card = $("[data-feed-empty]");
+  if (card) card.hidden = $$(".lst", feed()).some((r) => !r.hidden);
+}
+
 async function act(row, action) {
   const id = row.dataset.itemId;
   const hiddenView = feed()?.hasAttribute("data-hidden-view");
@@ -28,9 +34,11 @@ async function act(row, action) {
     const { ok } = await send(`/api/items/${id}/mark`, { mark: hiddenView ? "shown" : "hidden" });
     if (!ok) return;
     row.hidden = true;
+    if (!hiddenView) $("[data-hidden-chip]")?.removeAttribute("hidden");
+    reflectEmpty();
     toast(str(hiddenView ? "unhidden" : "hidden"), hiddenView ? {} : {
       action: str("undo"),
-      onAction: async () => { await send(`/api/items/${id}/mark`, { mark: "shown" }); row.hidden = false; },
+      onAction: async () => { await send(`/api/items/${id}/mark`, { mark: "shown" }); row.hidden = false; reflectEmpty(); },
     });
   } else if (action === "block") {
     const dialog = document.getElementById("block-confirm");
@@ -40,6 +48,7 @@ async function act(row, action) {
       const { ok } = await send(`/api/items/${id}/block-seller`);
       if (!ok) return;
       $$(`.lst[data-seller="${row.dataset.seller}"]`).forEach((r) => { r.hidden = true; });
+      reflectEmpty();
       toast(str("blocked"));
     };
   } else if (action === "watch" || action === "follow" || action === "ai") {
@@ -144,6 +153,7 @@ function initLive() {
     const data = JSON.parse(event.data);
     list.hidden = false;
     append(list, data.html, true);
+    reflectEmpty();
     if (counts) {
       const [total, today] = counts.dataset.counts.split(" ").map((n) => (parseInt(n, 10) || 0) + 1);
       counts.dataset.counts = `${total} ${today}`;

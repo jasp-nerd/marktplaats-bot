@@ -90,8 +90,9 @@
 <form class="toolbar" method="get" action="{{ url('home') }}" data-finds-form>
   <label class="sr-only" for="q">{{ t("web.feed.search_finds") }}</label>
   <div class="chips chips--scroll" role="group" aria-label="{{ t('web.feed.show') }}">
-    {% for key, ic in [("all", ""), ("today", ""), ("deals", "trending-down"), ("saved", "heart"), ("hidden", "eye-off")] if key != "hidden" or has_hidden or show == "hidden" %}
-    <button class="chip" type="submit" name="show" value="{{ key }}" aria-pressed="{{ 'true' if show == key else 'false' }}">{% if ic %}{{ ui.icon(ic) }}{% endif %}{{ t("web.feed.show_" ~ key) }}</button>
+    {% for key, ic in [("all", ""), ("today", ""), ("deals", "trending-down"), ("saved", "heart"), ("hidden", "eye-off")] %}
+    {# The Hidden chip waits until something is hidden; hiding one on this page shows it. #}
+    <button class="chip" type="submit" name="show" value="{{ key }}" aria-pressed="{{ 'true' if show == key else 'false' }}"{% if key == "hidden" %} data-hidden-chip{% if not (has_hidden or show == "hidden") %} hidden{% endif %}{% endif %}>{% if ic %}{{ ui.icon(ic) }}{% endif %}{{ t("web.feed.show_" ~ key) }}</button>
     {% endfor %}
     <span class="affix finds-q"><span class="affix__unit">{{ ui.icon("search", "i-sm") }}</span><input class="input" id="q" name="q" type="search" placeholder="{{ t('web.feed.search_finds') }}" autocomplete="off" value="{{ q or '' }}"></span>
     <label class="sr-only" for="f-search">{{ t("web.feed.which_search") }}</label>
@@ -135,13 +136,12 @@
   {% else %}<span class="row">{{ ui.icon("pause", "i-sm") }}{{ t("web.feed.empty_paused") }} <a href="{{ url('searches') }}">{{ t("web.feed.resume_one") }}</a></span>{% endif %}
 </div>
 
-{% if not items %}
-<div class="card card--pad stack">
+{# Also there, hidden, above a full list: hiding or blocking its last row shows it. #}
+<div class="card card--pad stack" data-feed-empty{% if items %} hidden{% endif %}>
   {% if show == "hidden" %}<h2 class="t-h2">{{ t("web.feed.nothing_hidden_title") }}</h2><p>{{ t("web.feed.nothing_hidden_body") }} <a href="{{ url('home') }}">{{ t("web.feed.show_everything") }}</a></p>
-  {% elif not filtered and has_hidden %}<h2 class="t-h2">{{ t("web.feed.all_hidden_title") }}</h2><p>{{ t("web.feed.all_hidden_body") }}</p>
+  {% elif not filtered and (has_hidden or items) %}<h2 class="t-h2">{{ t("web.feed.all_hidden_title") }}</h2><p>{{ t("web.feed.all_hidden_body") }}</p>
   {% else %}<h2 class="t-h2">{{ t("web.feed.no_match_title") }}</h2><p>{{ t("web.feed.no_match_body") }} <a href="{{ url('home') }}">{{ t("web.feed.show_everything") }}</a></p>{% endif %}
 </div>
-{% endif %}
 <div class="newpill" hidden data-newpill><button class="btn btn--primary btn--sm" type="button">{{ ui.icon("arrow-up", "i-sm") }}<span data-newpill-text></span></button></div>
 <div class="feed{% if view == 'grid' %} feed--grid{% endif %}" id="feed" data-live="{{ latest_seq }}"{% if filtered %} data-filtered{% endif %}{% if show == "hidden" %} data-hidden-view{% endif %}>
   {% for it in items %}{{ ui.listing(it, lazy=loop.index > 8) }}{% endfor %}

@@ -44,6 +44,12 @@ async def seeded(repo: Repo, *items: Listing) -> int:
     return search_id
 
 
+def hidden_chip_shown(page: str) -> bool:
+    """The Hidden chip is always in the page, so hiding a find can show it; is it showing?"""
+    chip = re.search(r"<button[^>]*data-hidden-chip[^>]*>", page)
+    return chip is not None and " hidden>" not in chip.group(0)
+
+
 def mark(web: TestClient, key: str, value: str) -> Any:
     return web.post(f"/api/items/{key}/mark", json={"mark": value}, headers=JSON)
 
@@ -180,11 +186,11 @@ async def test_the_hidden_chip_appears_once_something_is_hidden(
     web: TestClient, repo: Repo
 ) -> None:
     await seeded(repo, listing("m1"), listing("m2"))
-    before = 'value="hidden"' in web.get("/").text
+    before = hidden_chip_shown(web.get("/").text)
 
     mark(web, "nl:m1", "hidden")
 
-    assert (before, 'value="hidden"' in web.get("/").text) == (False, True)
+    assert (before, hidden_chip_shown(web.get("/").text)) == (False, True)
 
 
 async def test_hiding_the_only_find_keeps_the_toolbar(web: TestClient, repo: Repo) -> None:
@@ -286,6 +292,20 @@ async def test_hiding_a_find_takes_it_off_the_feed_and_back(web: TestClient, rep
     mark(web, "nl:m1", "shown")
 
     assert (hidden, listed, "Gazelle Tour" in text_of(web.get("/").text)) == (False, True, True)
+
+
+async def test_a_full_feed_holds_its_empty_card_and_hidden_chip_ready_for_the_last_hide(
+    web: TestClient, repo: Repo
+) -> None:
+    await seeded(repo)
+
+    page = web.get("/").text
+    card = re.search(r"<div[^>]*data-feed-empty[^>]*>(.*?)</div>", page, flags=re.S)
+    chip = re.search(r"<button[^>]*data-hidden-chip[^>]*>", page)
+
+    assert card is not None and chip is not None
+    assert " hidden" in card.group(0).split(">")[0] and " hidden" in chip.group(0)
+    assert t("web.feed.all_hidden_title", "nl") in card.group(1)
 
 
 async def test_a_mark_on_a_missing_listing_is_a_404(web: TestClient, repo: Repo) -> None:
