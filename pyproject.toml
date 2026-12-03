@@ -38,7 +38,6 @@ dependencies = [
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
     "structlog>=25.1",
-    "aiogram>=3.17",
     # zoneinfo needs a time zone database; Windows and slim containers have none.
     "tzdata>=2025.2",
     # Where the database goes outside a container: the platform's per-user data folder.

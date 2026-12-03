@@ -2,13 +2,14 @@
 
 Apprise speaks to over a hundred services, each configured by one URL: email (`mailtos://`),
 Slack, Pushover, Gotify, Matrix, Signal, Home Assistant and so on. Building each of those
-natively would be a lot of code for channels a few people use, and Apprise already knows
-how each one wants its formatting: we hand it markdown and it converts to HTML or plain
-text per service. The native Discord, Telegram and ntfy senders stay, because they can do
-far more than a title and a body.
+natively would be a lot of code for channels a few people use, and Apprise already knows how
+each one wants its formatting: we hand it markdown plus the photo, and it converts per
+service. Email is why it is a core dependency: it is the one channel everybody already has.
 
-Email is the reason it is a core dependency rather than an extra: it is the one channel
-everybody already has, and "install an extra first" is where a dashboard setup stops.
+One destination may list several services. If some accept an alert and others refuse it,
+the alert counts as delivered: retrying would send it again to the services that already
+have it, and a duplicate in every working inbox is worse than a gap in the broken one. The
+log says which failed. Only when every service refuses is the alert retried.
 """
 
 from __future__ import annotations
@@ -17,22 +18,34 @@ import contextlib
 import logging
 import re
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Final
 
 import apprise
 
-from marktplaats_monitor.db.repo import PendingNotification
 from marktplaats_monitor.deliver.base import SenderConfigError, SendResult
-from marktplaats_monitor.deliver.render import BOT_NAME, ListingView, escape_markdown, view
+from marktplaats_monitor.deliver.render import (
+    APP_NAME,
+    Alert,
+    Bundling,
+    ListingView,
+    bundle,
+    parse_bundling,
+    view,
+)
+from marktplaats_monitor.deliver.sendloop import Message, Outcome, send_all
+from marktplaats_monitor.log import get_logger
+
+log = get_logger(__name__)
 
 # Apprise calls services one after another, so this caps each service, not the whole send.
-TIMEOUT_S = 20.0
+TIMEOUT_S: Final = 20.0
+MAX_BATCH: Final = 5
+DIGEST_AFTER: Final = 2
 
-# For quiet hours' silent mode: the option that makes a service deliver without a sound,
-# for the services that have one. Apprise reads these from each address rather than per
-# message, so a silent alert goes out through a copy of the addresses with it added.
-# Email and the rest have no such option, and arrive as usual.
-_QUIET_OPTION = {
+# For quiet hours: the option that makes a service deliver without a sound, for the services
+# that have one. Apprise reads these from each address rather than per message, so a silent
+# alert goes out through a copy of the addresses with it added.
+_QUIET_OPTION: Final = {
     "tgram": ("silent", "yes"),
     "pover": ("priority", "low"),
     "ntfy": ("priority", "low"),
@@ -41,55 +54,75 @@ _QUIET_OPTION = {
     "gotifys": ("priority", "low"),
 }
 
-
-# Email gets the links written out. Apprise makes an email's plain-text part from its HTML
-# part, and that conversion keeps a link's words but drops its address, so a reader whose
-# mail app shows plain text got "Open on Vinted" with nothing to open.
-_EMAIL_SCHEMES = frozenset({"mailto", "mailtos"})
+# Email gets the links written out: Apprise makes an email's plain-text part from its HTML
+# part, and that keeps a link's words but drops its address.
+_EMAIL_SCHEMES: Final = frozenset({"mailto", "mailtos"})
 _EMAIL, _OTHERS = "email", "others"
 
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]()])")
 
-def message(listing: ListingView, *, links_written_out: bool = False) -> tuple[str, str]:
-    """A title and a markdown body for one listing; see _EMAIL_SCHEMES for the option."""
-    labels = listing.labels
-    title = listing.first_line_text
 
-    seller = escape_markdown(listing.seller_login) if listing.seller_login else None
+def escape_markdown(text: str) -> str:
+    """User text made inert for generic markdown: no links, emphasis or raw HTML."""
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text).replace("<", "&lt;")
+
+
+def _links(listing: ListingView) -> list[tuple[str, str]]:
+    links = [
+        (listing.text("alert.button.open"), listing.url),
+        (listing.text("alert.button.app"), listing.app_url),
+    ]
+    if listing.search_link:
+        links.append((listing.text("alert.button.search"), listing.search_link))
+    return links
+
+
+def listing_message(listing: ListingView, *, links_written_out: bool = False) -> tuple[str, str]:
+    """A title and a markdown body for one alert."""
+    ai = listing.ai
+    ai_lines = []
+    if ai is not None:
+        first = f"**{ai.headline}**" + (f" {escape_markdown(ai.summary)}" if ai.summary else "")
+        ai_lines = [first, *(escape_markdown(x) for x in (ai.price, *ai.red_flags, ai.ask) if x)]
+    elif listing.ai_pending:
+        ai_lines = [listing.ai_pending]
+    price = f"**{listing.price}**" + (
+        f" ~~{listing.previous_price}~~" if listing.previous_price else ""
+    )
     lines = [
         f"**[{escape_markdown(listing.title)}]({listing.url})**",
-        " · ".join(
-            part
-            for part in (
-                f"**{listing.price}**" if listing.price else None,
-                f"~~{listing.previous_price}~~" if listing.previous_price else None,
-                listing.badge,
-                listing.margin_text,
-            )
-            if part
-        ),
-        listing.price_note,
-        " · ".join(escape_markdown(value) for _, value in listing.facts),
-        " · ".join(p for p in (seller, listing.rating) if p),
-        f"{listing.flag} {listing.site} · {escape_markdown(listing.search_name)}".strip(),
+        " · ".join(part for part in (price, listing.deal_badge, listing.bids) if part),
+        *(escape_markdown(line) for line in listing.details),
+        "\n".join(ai_lines),
+        " · ".join(escape_markdown(p) for p in (listing.search_name, listing.speed) if p),
     ]
-    links = [(labels.open, listing.url)]
-    if listing.can_message:
-        links.append((labels.message, listing.message_url))
     if links_written_out:
-        lines.extend(f"{label}: <{url}>" for label, url in links)
+        lines.extend(f"{label}: <{url}>" for label, url in _links(listing))
     else:
-        lines.append(" · ".join(f"[{label}]({url})" for label, url in links))
+        lines.append(" · ".join(f"[{label}]({url})" for label, url in _links(listing)))
+    title = listing.first_line
+    if listing.kind == "ai_update":
+        title = listing.text("alert.ai.follow_up", title=listing.title)
     return title[:250], "\n\n".join(line for line in lines if line)
+
+
+def digest_message(listings: list[ListingView]) -> tuple[str, str]:
+    first = listings[0]
+    title = first.text("alert.digest.heading", n=len(listings))
+    lines = [
+        f"**{listing.price}** · [{escape_markdown(listing.title)}]({listing.url})"
+        + (f" · {escape_markdown(listing.place)}" if listing.place else "")
+        for listing in listings
+    ]
+    return title, "\n\n".join(lines)
 
 
 @contextlib.contextmanager
 def _apprise_silenced() -> Iterator[None]:
-    """Apprise's own log off for a moment.
+    """Apprise's own log off while addresses are added.
 
-    Refusing an address, it logs "Unsupported URL" with the address in it, ahead of our
-    explanation (on the command line, straight to the screen). The address usually holds
-    a password or token, and SenderConfigError says what to do. Adding addresses is
-    synchronous, so nothing else of Apprise's runs meanwhile.
+    Refusing an address, it logs it, and an address usually holds a password or token.
+    Adding addresses is synchronous, so nothing else of Apprise's runs meanwhile.
     """
     logger = logging.getLogger("apprise")
     was_disabled = logger.disabled
@@ -114,75 +147,90 @@ def _urls(config: dict[str, Any]) -> list[str]:
     raw = config.get("urls")
     if isinstance(raw, str):
         raw = [raw]
-    urls = [str(url).strip() for url in raw or [] if str(url).strip()]
-    if not urls:
+    found = [str(url).strip() for url in raw or [] if str(url).strip()]
+    if not found:
         raise SenderConfigError("apprise destination needs 'urls': one or more Apprise URLs")
-    return urls
+    return found
 
 
 class AppriseSender:
-    """Sends one notification per listing to every Apprise URL configured."""
+    """Sends alerts to every Apprise URL configured."""
 
     kind = "apprise"
 
-    def __init__(self, config: dict[str, Any], *, dashboard_url: str | None = None) -> None:
-        urls = _urls(config)
-        self._apprise = apprise.Apprise()
+    def __init__(self, config: dict[str, Any]) -> None:
+        self._loud = apprise.Apprise()
         self._quiet = apprise.Apprise()
         self._groups: set[str] = set()
-        for position, url in enumerate(urls, start=1):
+        for position, url in enumerate(_urls(config), start=1):
             group = _EMAIL if url.split("://", 1)[0].lower() in _EMAIL_SCHEMES else _OTHERS
             self._groups.add(group)
             with _apprise_silenced():
-                added = self._apprise.add(url, tag=group) and self._quiet.add(
+                added = self._loud.add(url, tag=group) and self._quiet.add(
                     quiet_url(url), tag=group
                 )
             if not added:
                 raise SenderConfigError(f"Apprise does not recognise URL number {position}")
-        self._dashboard_url = dashboard_url
+        self._bundling: Bundling = parse_bundling(config.get("bundle"))
 
     @property
     def max_batch(self) -> int:
-        return 5
+        return MAX_BATCH
 
-    async def send(self, batch: list[PendingNotification]) -> SendResult:
-        delivered: list[int] = []
-        for notification in batch:
-            listing = view(notification, dashboard_url=self._dashboard_url)
-            services = self._quiet if listing.silent else self._apprise
-            failed = 0
-            for group in sorted(self._groups):
-                title, body = message(listing, links_written_out=group == _EMAIL)
-                outcome = await services.async_notify(
-                    body=body,
-                    title=title,
-                    body_format=apprise.NotifyFormat.MARKDOWN,
-                    attach=listing.photos[0] if listing.photos else None,
-                    timeout=TIMEOUT_S,
-                    tag=group,
-                )
-                if not outcome:
-                    failed += outcome.failed_count
-            if failed:
-                remaining = [n.outbox_id for n in batch if n.outbox_id not in delivered]
-                return SendResult(
-                    delivered=delivered,
-                    retry=remaining,
-                    error=f"Apprise could not deliver to {failed} service(s)",
-                )
-            delivered.append(notification.outbox_id)
-        return SendResult.ok(delivered)
+    async def send(self, alerts: list[Alert]) -> SendResult:
+        groups = bundle(
+            [view(alert) for alert in alerts], self._bundling, digest_after=DIGEST_AFTER
+        )
+        messages = [
+            Message(
+                {"group": group},
+                tuple(listing.outbox_id for listing in group),
+            )
+            for group in groups
+        ]
+        return await send_all(messages, self._post)
 
-    async def send_status(self, message_text: str) -> str | None:
-        outcome = await self._apprise.async_notify(
+    async def send_status(self, message_text: str) -> SendResult:
+        outcome = await self._loud.async_notify(
             body=message_text,
-            title=BOT_NAME,
+            title=APP_NAME,
             notify_type=apprise.NotifyType.WARNING,
             timeout=TIMEOUT_S,
         )
-        if not outcome:
-            return f"Apprise could not deliver to {outcome.failed_count} service(s)"
-        return None
+        if outcome:
+            return SendResult()
+        return SendResult(
+            error=f"Apprise could not deliver to {outcome.failed_count} service(s)",
+            problem="alert.problem.apprise_failed",
+        )
 
     async def aclose(self) -> None:
         """Nothing to close: Apprise opens and closes a connection per notification."""
+
+    async def _post(self, request: Message) -> Outcome:
+        group: list[ListingView] = request.payload["group"]
+        services = self._quiet if all(listing.silent for listing in group) else self._loud
+        delivered = failed = 0
+        for tag in sorted(self._groups):
+            if len(group) > 1:
+                title, body = digest_message(group)
+            else:
+                title, body = listing_message(group[0], links_written_out=tag == _EMAIL)
+            photo = group[0].photos[0] if len(group) == 1 and group[0].photos else None
+            outcome = await services.async_notify(
+                body=body,
+                title=title,
+                body_format=apprise.NotifyFormat.MARKDOWN,
+                attach=photo,
+                timeout=TIMEOUT_S,
+                tag=tag,
+            )
+            delivered += outcome.success_count
+            failed += outcome.failed_count
+        if delivered:
+            if failed:
+                log.warning("apprise.partly_delivered", delivered=delivered, failed=failed)
+            return Outcome.sent()
+        return Outcome.transient(
+            f"Apprise could not deliver to {failed} service(s)", "alert.problem.apprise_failed"
+        )

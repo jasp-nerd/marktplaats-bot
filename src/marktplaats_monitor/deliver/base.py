@@ -1,17 +1,24 @@
-"""What every notification channel has to provide."""
+"""What every notification channel has to provide, and what a send can come back with."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
-from marktplaats_monitor.db.repo import PendingNotification
 from marktplaats_monitor.deals import TIERS, Tier
+
+if TYPE_CHECKING:
+    from marktplaats_monitor.deliver.render import Alert
 
 
 @dataclass(frozen=True, slots=True)
 class SendResult:
-    """How a send went, in the terms the dispatcher needs to act on."""
+    """How a send went, in the terms the dispatcher needs to act on.
+
+    Every outbox id of a batch ends up in at most one of `delivered`, `retry` and `held`.
+    One that is in none was refused outright (the platform rejected that message and
+    sending it again would be refused again): the dispatcher marks it failed.
+    """
 
     delivered: list[int] = field(default_factory=list)
     retry: list[int] = field(default_factory=list)
@@ -21,41 +28,25 @@ class SendResult:
     # expiry still bounds how long they wait.
     held: list[int] = field(default_factory=list)
     retry_after_s: float | None = None
+    # The destination itself is finished (deleted webhook, blocked bot): switch it off.
     permanent_error: str | None = None
     error: str | None = None
+    # A platform-wide pause (Discord's global rate limit), for every destination of the kind.
     pause_all_for_s: float | None = None
     # The destination's server refused more until then (unix seconds): stop sending to it
     # until that moment, with `error` as the reason shown on the Alerts page.
     pause_until: int | None = None
+    # The platform's id of the message each delivered outbox row went out in, so a later
+    # AI verdict or "sold" can edit it. Stored as the outbox row's `sent_ref`.
+    refs: dict[int, str] = field(default_factory=dict)
+    # Why it failed, as an i18n key (`alert.problem.*`) a person can act on; `error` keeps
+    # the platform's own words for the log.
+    problem: str | None = None
 
     @property
     def failure(self) -> str | None:
         """Why nothing arrived, or None when it did."""
         return self.permanent_error or self.error
-
-    @classmethod
-    def ok(cls, outbox_ids: list[int]) -> SendResult:
-        return cls(delivered=outbox_ids)
-
-    @classmethod
-    def transient(
-        cls, outbox_ids: list[int], error: str, retry_after_s: float | None = None
-    ) -> SendResult:
-        return cls(delivered=[], retry=outbox_ids, retry_after_s=retry_after_s, error=error)
-
-    @classmethod
-    def slow_down(cls, outbox_ids: list[int], error: str, retry_after_s: float) -> SendResult:
-        """The server asked us to wait (a 429): nothing wrong with these, try again later."""
-        return cls(delivered=[], held=outbox_ids, retry_after_s=retry_after_s, error=error)
-
-    @classmethod
-    def gone(cls, reason: str) -> SendResult:
-        """The destination itself is finished: deleted webhook, blocked bot, wrong chat.
-
-        Retrying these is worse than useless — the rejections count against the allowance
-        that keeps the rest of your notifications flowing.
-        """
-        return cls(delivered=[], permanent_error=reason)
 
 
 class Sender(Protocol):
@@ -65,17 +56,15 @@ class Sender(Protocol):
 
     @property
     def max_batch(self) -> int:
-        """How many notifications this channel can take in one go."""
+        """How many alerts this channel can take in one go."""
         ...
 
-    async def send(self, batch: list[PendingNotification]) -> SendResult: ...
+    async def send(self, alerts: list[Alert]) -> SendResult:
+        """Deliver alerts in order. One with `edit_ref` set edits that message instead."""
+        ...
 
-    async def send_status(self, message: str) -> str | None:
-        """Deliver an operational notice — a warning, a startup message.
-
-        Returns why it did not arrive, or None when it did: the dispatcher keeps the
-        notice and tries again later (see Dispatcher.notify_status).
-        """
+    async def send_status(self, message: str) -> SendResult:
+        """Deliver a notice about the app itself: a warning, a recovery, a new version."""
         ...
 
     async def aclose(self) -> None: ...

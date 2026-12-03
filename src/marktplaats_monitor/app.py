@@ -167,7 +167,11 @@ class Application:
             woke=self._woke,
         )
         dispatcher = Dispatcher(
-            repo=repo, settings=settings, stop=self._stop, work_available=self._work_available
+            repo=repo,
+            settings=settings,
+            stop=self._stop,
+            work_available=self._work_available,
+            ai=self.ai,
         )
         watchdog = Watchdog(
             repo=repo,
@@ -187,7 +191,7 @@ class Application:
                 tg.create_task(ai.run(self._stop), name="ai")
                 self._start_chores(tg, repo, http, updater=updater, dispatcher=dispatcher)
                 tg.create_task(usage.run(), name="telemetry")
-                tg.create_task(self._run_telegram_bot(repo), name="telegram-bot")
+                tg.create_task(self._run_telegram_bot(repo, client), name="telegram-bot")
                 if settings.web_enabled:
                     tg.create_task(self._run_web(repo, client, updater), name="web")
                     if self._open_browser:
@@ -264,14 +268,18 @@ class Application:
             # A locked database: the note stays, and the next start reports it instead.
             log.warning("update.report_failed", error=str(exc))
 
-    async def _run_telegram_bot(self, repo: Repo) -> None:
-        from marktplaats_monitor.botctl.telegram_bot import keep_running  # noqa: PLC0415
+    async def _run_telegram_bot(self, repo: Repo, client: MarktplaatsClient) -> None:
+        from marktplaats_monitor.botctl import keep_running  # noqa: PLC0415
 
         await keep_running(
             self._settings,
             repo,
             stop=self._stop,
             token_changed=self._telegram_token_changed,
+            ai=self.ai,
+            market=client,
+            searches_changed=self.searches_changed,
+            work_available=self._work_available,
         )
 
     async def _run_web(

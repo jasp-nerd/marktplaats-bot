@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Iterator
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
-from aiogram.types import Chat, ForumTopicCreated, Message, MessageEntity, User
 
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database, Repo, apply_pending
@@ -103,46 +101,3 @@ def settings(tmp_path: Path) -> Settings:
 def make_listing() -> Callable[..., Listing]:
     """Builds listings as a search row gives them (see tests/fakes.py)."""
     return listing
-
-
-def telegram_message(
-    chat_id: int,
-    text: str,
-    *,
-    chat_type: str = "private",
-    title: str | None = None,
-    first_name: str | None = "me",
-    thread_id: int | None = None,
-    topic: str | None = None,
-) -> Message:
-    """A message as Telegram delivers it to the bot, command entity included.
-
-    `topic` makes it a message in a forum topic of that name, which Telegram sends as a
-    reply to the topic's opening service message.
-    """
-    command_length = len(text.split(maxsplit=1)[0]) if text.startswith("/") else 0
-    private = chat_type == "private"
-    chat = Chat(id=chat_id, type=chat_type, title=None if private else title, first_name=first_name)
-    opening = None
-    if topic is not None:
-        opening = Message(
-            message_id=thread_id or 1,
-            date=datetime.now(tz=UTC),
-            chat=chat,
-            forum_topic_created=ForumTopicCreated(name=topic, icon_color=0x6FB9F0),
-        )
-    return Message(
-        message_id=100,
-        date=datetime.now(tz=UTC),
-        chat=chat,
-        from_user=User(id=abs(chat_id), is_bot=False, first_name=first_name or "someone"),
-        text=text,
-        message_thread_id=thread_id,
-        is_topic_message=True if thread_id is not None else None,
-        reply_to_message=opening,
-        entities=(
-            [MessageEntity(type="bot_command", offset=0, length=command_length)]
-            if command_length
-            else None
-        ),
-    )

@@ -182,6 +182,8 @@ class PendingNotification:
     ai_verdict: Mapping[str, Any] | None = None
     bid_count: int | None = None
     highest_bid_cents: int | None = None
+    # When the seller's account was opened, if the listing's page was read.
+    seller_since: int | None = None
 
     @property
     def deal_pct(self) -> int | None:
