@@ -4,9 +4,10 @@ Every call goes through `_send`, so they all share the pacing, the block cooldow
 error types. The care goes into two things. Reading responses: a 200 is not a promise
 that the body is what was asked for, and one unreadable row must never cost the page.
 And backing off: Marktplaats sits behind an AWS WAF on CloudFront that answered a burst
-far above normal use with 403s for about 15 seconds (measured December 2026). Asking
-again during that time only extends it, so a refusal pauses every request to that host,
-for 15 seconds, then 30, 60 ... up to 10 minutes while refusals continue.
+far above normal use with 403s for 15 to 62 seconds (measured December 2026). The limit
+is per IP address and shared by all three sites, so a refusal from any host pauses every
+request to all of them for 10 seconds; after that one request at a time probes whether
+the block has lifted. Blocks did not grow when probed this way.
 """
 
 from __future__ import annotations
@@ -62,10 +63,8 @@ __all__ = ["PAGE_SIZE", "MarktplaatsClient", "SearchPage"]
 # before. Each page is one request.
 _SELLER_PAGES: Final = 3
 
-# Measured: the firewall's 403 lasted about 15 s after a burst. Doubling from there reaches
-# the cap after six refusals in a row.
-_BLOCK_FIRST_S: Final = 15.0
-_BLOCK_MAX_S: Final = 600.0
+# How long a refusal stops every request; also how often a block is probed.
+_BLOCK_PAUSE_S: Final = 10.0
 
 # The diagnosis searches the last ten minutes of one big category: enough to prove search
 # works without asking for anything heavy. Huis en Inrichting exists on all three sites.
@@ -92,7 +91,7 @@ class SearchPage(BaseModel):
 
 
 class _HostGate:
-    """Pacing and block cooldown for one host, shared by every search that uses it.
+    """Pacing for one host, shared by every search that uses it.
 
     Pacing spaces requests at most `per_s` a second, in the order they asked: each caller
     reserves the next free moment and waits for it outside the lock, so searches that come
@@ -104,8 +103,6 @@ class _HostGate:
         self._clock = clock
         self._next = 0.0
         self._lock = asyncio.Lock()
-        self.blocked_until = 0.0
-        self.refusals = 0
 
     async def wait_turn(self) -> None:
         async with self._lock:
@@ -115,14 +112,23 @@ class _HostGate:
         if start > now:
             await asyncio.sleep(start - now)
 
-    def cooldown_left(self) -> float:
+
+class _Block:
+    """The cooldown after a refusal, one for the whole address: the firewall counts
+    requests per IP across marktplaats.nl, 2dehands and 2ememain together."""
+
+    def __init__(self, clock: Callable[[], float]) -> None:
+        self._clock = clock
+        self.blocked_until = 0.0
+        self.refusals = 0
+
+    def left(self) -> float:
         return max(0.0, self.blocked_until - self._clock())
 
     def refused(self, hinted_s: float | None) -> float:
         """Note a refusal and return how long to stay away."""
         self.refusals += 1
-        backoff = min(_BLOCK_FIRST_S * float(2 ** (self.refusals - 1)), _BLOCK_MAX_S)
-        wait = max(backoff, hinted_s or 0.0)
+        wait = max(_BLOCK_PAUSE_S, hinted_s or 0.0)
         self.blocked_until = self._clock() + wait
         return wait
 
@@ -151,6 +157,7 @@ class MarktplaatsClient:
         self._keep_raw = keep_raw
         self._clock = clock
         self._gates: dict[str, _HostGate] = {}
+        self._block = _Block(clock)
 
     async def search(
         self, spec: SearchSpec, *, since_ms: int | None, offset: int = 0
@@ -290,10 +297,10 @@ class MarktplaatsClient:
         gate = self._gates.get(host)
         if gate is None:
             gate = self._gates[host] = _HostGate(self._per_s, self._clock)
-        if (left := gate.cooldown_left()) > 0:
+        if (left := self._block.left()) > 0:
             # Still inside a refusal's cooldown: asking now would only extend it.
             raise BlockedError(
-                f"{host} is paused for {left:.0f}s after a refusal", retry_after=left
+                f"Marktplaats is paused for {left:.0f}s after a refusal", retry_after=left
             )
         await gate.wait_turn()
 
@@ -312,14 +319,16 @@ class MarktplaatsClient:
 
         status = response.status_code
         if status == HTTPStatus.FORBIDDEN:
-            wait = gate.refused(None)
-            log.warning("marktplaats.blocked", host=host, pause_s=wait, refusals=gate.refusals)
+            wait = self._block.refused(None)
+            log.warning(
+                "marktplaats.blocked", host=host, pause_s=wait, refusals=self._block.refusals
+            )
             raise BlockedError(f"{host} refused the request (403)", retry_after=wait)
         if status == HTTPStatus.TOO_MANY_REQUESTS:
-            wait = gate.refused(_retry_after(response))
+            wait = self._block.refused(_retry_after(response))
             log.warning("marktplaats.rate_limited", host=host, pause_s=wait)
             raise RateLimitedError(wait)
-        gate.answered()
+        self._block.answered()
         if not (gone_ok and status == HTTPStatus.NOT_FOUND):
             _raise_for_status(response, host)
         return response
