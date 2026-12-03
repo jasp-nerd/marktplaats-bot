@@ -1,7 +1,7 @@
 # What changes are held to
 
 A checklist for reviewing changes here, including your own. Much of it is aimed at the
-failure modes that show up when code is written quickly or generated — plausible-looking code
+failure modes that show up when code is written quickly or generated: plausible-looking code
 that papers over problems rather than solving them. The tooling catches some of it; the rest
 needs a person.
 
@@ -76,7 +76,7 @@ has.
 33. **[CI]** No blocking call inside a coroutine: `time.sleep`, `requests`, synchronous
     SQLite, blocking file reads. (ruff `ASYNC`)
 34. No mixing threads and asyncio without a documented reason.
-35. No `create_task` whose result is dropped on the floor — those get garbage collected
+35. No `create_task` whose result is dropped on the floor: those get garbage collected
     mid-flight. Use the task group or hold a reference.
 36. Nothing unbounded: no queue without a limit, no task per item without a cap.
 37. Sleeps are interruptible. `await asyncio.sleep(60)` in a loop means the container takes a
