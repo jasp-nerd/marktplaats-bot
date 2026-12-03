@@ -94,7 +94,7 @@ def record(request: Request, response: Response) -> None:
 
 # Outside links the dashboard offers, by the name the page's script sends for them.
 OUT_LINKS = frozenset(
-    {"kofi", "sponsors", "star", "issue", "website", "docs", "release_notes", "vinted"}
+    {"kofi", "sponsors", "star", "issue", "website", "docs", "release_notes"}
 )
 _PLACE = re.compile(r"^[a-z0-9_-]{1,24}$")
 
