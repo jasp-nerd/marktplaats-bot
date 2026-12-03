@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Search
+from marktplaats_monitor.db.models import Search, SearchState
 from marktplaats_monitor.engine.pacing import Pacer
 from marktplaats_monitor.engine.poller import (
     CATCH_UP_SILENT_AFTER_S,
     MAX_PAGES,
     Poller,
     Refused,
+    interval_of,
     window_start,
 )
 from marktplaats_monitor.marktplaats.errors import BlockedError
@@ -42,6 +44,13 @@ def test_after_a_gap_the_window_covers_everything_since_the_last_good_check() ->
 
 def test_the_window_never_reaches_back_more_than_a_day() -> None:
     assert window_start(NOW, interval_s=5, last_success_at=int(NOW) - 5 * 86_400) == NOW - 86_400
+
+
+def test_a_daily_search_looks_back_over_its_whole_late_interval() -> None:
+    """Checked a little later than a day after the last (the scheduler's jitter), a daily
+    search must still ask for everything since then, or the extra minutes go unjudged."""
+    late = int(86_400 * 1.05)
+    assert window_start(NOW, interval_s=86_400, last_success_at=int(NOW) - late) <= NOW - late
 
 
 # --- Checks --------------------------------------------------------------------------
@@ -153,6 +162,67 @@ async def test_a_check_after_a_long_gap_records_without_announcing(setup: Setup)
     assert (await setup.check(search)).queued == 0
     assert setup.client.searches[-1].since_ms is not None
     assert setup.client.searches[-1].since_ms <= int((setup.clock.now - 5 - 3600) * 1000)
+
+
+@pytest.mark.parametrize("interval_s", [3600, 86_400])
+async def test_a_slow_search_announces_what_its_next_check_finds(
+    setup: Setup, interval_s: int
+) -> None:
+    """An hourly or daily search's ordinary check, a little late as the scheduler's jitter
+    makes it, is not a gap after which listings are only recorded."""
+    search = await setup.search(interval_s=interval_s)
+    await setup.check(search)
+    setup.clock.advance(interval_s * 1.05)
+    setup.client.add(listing(9))
+
+    assert (await setup.check(search)).queued == 1
+
+
+async def test_after_a_long_gap_one_message_says_how_many_matches_came_in(
+    setup: Setup,
+) -> None:
+    search = await setup.search(filters={"exclude_terms": ["kapot"]})
+    await setup.check(search)
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(7), listing(8, title="Fiets kapot"), listing(9))
+
+    await setup.check(search)
+
+    [row] = await setup.repo.db.fetch_all("SELECT kind, payload_json FROM outbox")
+    assert (row["kind"], json.loads(row["payload_json"])) == (
+        "summary",
+        {"search_id": search.id, "count": 2, "keys": ["nl:m9", "nl:m7"], "reason": "catch_up"},
+    )
+
+
+async def test_a_catch_up_during_quiet_hours_is_told_when_they_end(setup: Setup) -> None:
+    hour = int(setup.clock.now // 3600 % 24)
+    search = await setup.search(
+        filters={"quiet_start": f"{hour:02d}:00", "quiet_end": f"{(hour + 3) % 24:02d}:00"}
+    )
+    await setup.check(search)
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(9))
+
+    await setup.check(search)
+
+    [row] = await setup.outbox()
+    assert (row["kind"], row["next_attempt_at"] % 3600) == ("summary", 0)
+    assert row["next_attempt_at"] > setup.clock.now
+
+
+async def test_a_muted_search_says_nothing_about_a_catch_up(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    await setup.repo.searches.mute(search.id, int(setup.clock.now) + 86_400)
+    muted = await setup.repo.searches.get(search.id)
+    assert muted is not None
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(9))
+
+    await setup.check(muted)
+
+    assert await setup.outbox() == []
 
 
 async def test_pages_are_followed_while_they_hold_unseen_listings(setup: Setup) -> None:
@@ -307,3 +377,30 @@ async def test_a_refusal_records_nothing_and_says_how_long_to_wait(setup: Setup)
 
 def _days_ago(clock: FakeClock, days: int) -> datetime:
     return datetime.fromtimestamp(clock.now, UTC) - timedelta(days=days)
+
+
+async def test_a_check_of_a_search_edited_meanwhile_is_discarded(setup: Setup) -> None:
+    """Changing what a search fetches makes its next check silent; a check of the old
+    version finishing after the edit must not undo that and announce old listings."""
+    search = await setup.search()
+    await setup.check(search)
+    setup.client.add(listing(2))
+    edited = search.draft().model_copy(update={"spec": SearchSpec(site="nl", query="racefiets")})
+    await setup.repo.searches.update(search.id, edited)
+
+    await setup.check(search)
+
+    assert await setup.outbox() == []
+    assert (await setup.repo.searches.state(search.id)).last_success_at is None
+
+
+def test_a_search_is_judged_by_how_often_it_is_really_checked() -> None:
+    """A daily search sharing an every-five-seconds request is checked every five seconds:
+    its window and its gap are those of the shared request."""
+    daily = Search(
+        id=1, name="Fiets", source_url="https://www.marktplaats.nl/q/fiets/", spec=SPEC,
+        interval_s=86_400,
+    )  # fmt: skip
+    state = SearchState(search_id=1, effective_interval_s=5.0)
+
+    assert interval_of(daily, state) == 5.0

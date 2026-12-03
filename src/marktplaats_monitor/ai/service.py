@@ -7,7 +7,9 @@ become None plus one log line saying which.
 
 It also keeps the costs down: the cache answers repeats for free, at most four judgements
 run at once (one for a local model or a CLI, which cannot do more anyway), and today's
-budget is checked before each call.
+budget is checked before each call. Every answer's cost is booked as it arrives
+(`_Metered`), including answers that end in an error: a reply off the schema is asked
+again, and both were paid for.
 """
 
 from __future__ import annotations
@@ -26,9 +28,11 @@ from marktplaats_monitor.ai.config import AiConfig
 from marktplaats_monitor.ai.judge import SearchPlan, Verdict, judge_with, offer_with, plan_with
 from marktplaats_monitor.ai.providers import (
     AiError,
+    Answer,
     ChatProvider,
     ErrorCode,
     Prompt,
+    Provider,
     make_provider,
 )
 from marktplaats_monitor.log import get_logger
@@ -54,6 +58,29 @@ class ConnectionResult(BaseModel):
     detail: str = ""
 
 
+class _Metered:
+    """A provider that books the cost of every answer on the budget as it arrives.
+
+    Wraps the provider rather than counting in each caller, because `judge.ask` may pay
+    for several answers to give one result, or none: per call is the only place every
+    paid answer passes.
+    """
+
+    def __init__(self, provider: Provider, budget: Budget) -> None:
+        self._provider = provider
+        self._budget = budget
+        self.slow = provider.slow
+
+    async def complete(self, prompt: Prompt) -> Answer:
+        try:
+            answer = await self._provider.complete(prompt)
+        except AiError as exc:
+            await self._budget.record(exc.cost_usd)
+            raise
+        await self._budget.record(answer.cost_usd)
+        return answer
+
+
 class AiService:
     """One AI connection with its cache, budget and concurrency limit."""
 
@@ -72,6 +99,7 @@ class AiService:
         self._provider = make_provider(cfg, http)
         self._store: VerdictStore = store or MemoryVerdictStore()
         self.budget = Budget(cfg.daily_budget_usd, spend, today=today)
+        self._metered = _Metered(self._provider, self.budget)
         self._today = today
         self._slots = asyncio.Semaphore(1 if self._provider.slow else CONCURRENCY)
         self._budget_warned_on: date | None = None
@@ -126,9 +154,8 @@ class AiService:
             await self.budget.check()
             async with asyncio.timeout(self.cfg.timeout_s):
                 verdict = await judge_with(
-                    self._provider, listing, detail, wish, language=language, with_photos=photos
+                    self._metered, listing, detail, wish, language=language, with_photos=photos
                 )
-        await self.budget.record(verdict.cost_usd)
         await self._store.put(key, verdict)
         log.info(
             "ai.judged",
@@ -155,13 +182,12 @@ class AiService:
         """
         await self.budget.check()
         plan = await plan_with(
-            self._provider,
+            self._metered,
             wish,
             language=language or self.language,
             site=site,
             categories=categories,
         )
-        await self.budget.record(plan.cost_usd)
         return plan
 
     async def draft_offer(
@@ -174,10 +200,9 @@ class AiService:
     ) -> str:
         """The "draft a message" button: text the user copies. Raises AiError."""
         await self.budget.check()
-        message, cost = await offer_with(
-            self._provider, listing, wish, language=language or self.language, detail=detail
+        message, _ = await offer_with(
+            self._metered, listing, wish, language=language or self.language, detail=detail
         )
-        await self.budget.record(cost)
         return message
 
     async def test_connection(self) -> ConnectionResult:
@@ -191,14 +216,13 @@ class AiService:
         )
         try:
             async with asyncio.timeout(self.cfg.timeout_s):
-                answer = await self._provider.complete(prompt)
+                answer = await self._metered.complete(prompt)
         except AiError as exc:
             return ConnectionResult(
                 ok=False, code=exc.code, model=self.cfg.model, detail=exc.detail[:200]
             )
         except TimeoutError:
             return ConnectionResult(ok=False, code="timeout", model=self.cfg.model)
-        await self.budget.record(answer.cost_usd)
         log.info("ai.connection_tested", model=answer.model, ms=answer.ms)
         return ConnectionResult(
             ok=True, code=None, model=answer.model, ms=answer.ms, cost_usd=answer.cost_usd

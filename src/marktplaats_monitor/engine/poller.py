@@ -6,7 +6,8 @@ are fetched once and each judges the rows with its own filters and its own seen-
 What counts as new rests on two things Marktplaats gives us:
 
 1. **The `offeredSince` window.** Every request asks only for listings placed after
-   `now - max(10 min, 3 x interval, time since the last good check)`, capped at a day. The
+   `now - max(10 min, 3 x interval, time since the last good check)`, capped at a day (or
+   at three intervals, for a search checked less often than every eight hours). The
    window drops the paid DAGTOPPER rows that otherwise fill the first pages of a broad
    date-sorted search for days, keeps each response tiny, and still covers whatever a
    backoff or a restart made us miss.
@@ -18,7 +19,11 @@ What counts as new rests on two things Marktplaats gives us:
 A search's first check is silent: it records what is there and announces nothing (unless
 the search asks for one sample). So is a check after a long gap, such as a laptop that
 slept through the night: listings from hours ago are not news, and a morning flood is how
-people learn to ignore a tool.
+people learn to ignore a tool; one message then says how many matches came in meanwhile,
+with a link to the search. A long gap is an hour, or three intervals for a search
+checked less often than every twenty minutes: an hourly search's ordinary check is not a
+gap. Every check that is not silent asks for everything since the last good one, so
+nothing between two announced checks goes unjudged.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from zoneinfo import ZoneInfo
 
 from marktplaats_monitor import telemetry
 from marktplaats_monitor.db import Repo
+from marktplaats_monitor.db.listings import SearchChangedError
 from marktplaats_monitor.db.models import Decision, Search, SearchState
 from marktplaats_monitor.engine import quiet
 from marktplaats_monitor.engine.ai import GATE_WAIT_S, AiRunner
@@ -47,7 +53,8 @@ log = get_logger(__name__)
 
 WINDOW_MIN_S = 600
 WINDOW_MAX_S = 86_400
-# A check this long after the last good one records what it finds without announcing it.
+# A check this long after the last good one (or three intervals, if longer) records what
+# it finds without announcing it.
 CATCH_UP_SILENT_AFTER_S = 3600
 # Pages per check at most (300 rows). Only a very broad search after downtime gets near;
 # past it the oldest of the backlog is let go rather than spending a minute of requests.
@@ -65,19 +72,36 @@ class Refused(Exception):  # noqa: N818 - a refusal, not an error in our code
         self.kind = kind
 
 
-def window_start(now: float, *, interval_s: int, last_success_at: int | None) -> float:
-    """The earliest placement time a check asks for, in epoch seconds."""
+def silent_after(interval_s: float) -> float:
+    """How long after the last good check a check only records what it finds."""
+    return max(CATCH_UP_SILENT_AFTER_S, 3 * interval_s)
+
+
+def window_start(now: float, *, interval_s: float, last_success_at: int | None) -> float:
+    """The earliest placement time a check asks for, in epoch seconds.
+
+    Capped at a day, but never below `silent_after`: a check that announces covers the
+    whole gap since the last good one.
+    """
     span: float = max(WINDOW_MIN_S, 3 * interval_s)
     if last_success_at is not None:
         span = max(span, now - last_success_at)
-    return now - min(span, WINDOW_MAX_S)
+    return now - min(span, max(WINDOW_MAX_S, silent_after(interval_s)))
 
 
-def is_silent(state: SearchState, now: float) -> bool:
+def is_silent(state: SearchState, now: float, *, interval_s: float) -> bool:
     """Whether this check only records: a first check, or one after a long gap."""
     if state.last_success_at is None:
         return True
-    return now - state.last_success_at > CATCH_UP_SILENT_AFTER_S
+    return now - state.last_success_at > silent_after(interval_s)
+
+
+def interval_of(search: Search, state: SearchState) -> float:
+    """Seconds between this search's checks as scheduled (scheduler.py): longer than its
+    own when the budget stretched it, shorter when it shares a faster search's request."""
+    if state.effective_interval_s:
+        return state.effective_interval_s
+    return float(search.interval_s)
 
 
 @dataclass(slots=True)
@@ -120,11 +144,12 @@ class Poller:
         now = self._clock()
         outcome = Outcome()
         lead = searches[0]
+        own = {search.id: states.get(search.id, SearchState(search.id)) for search in searches}
         since = min(
             window_start(
                 now,
-                interval_s=search.interval_s,
-                last_success_at=states.get(search.id, SearchState(search.id)).last_success_at,
+                interval_s=interval_of(search, own[search.id]),
+                last_success_at=own[search.id].last_success_at,
             )
             for search in searches
         )
@@ -137,10 +162,9 @@ class Poller:
         # A listing's page, read once per check however many searches need it.
         details: dict[str, ListingDetail] = {}
         for search in searches:
-            state = states.get(search.id, SearchState(search.id))
             queued, new = await self._check_one(
                 search,
-                state,
+                own[search.id],
                 rows,
                 now=now,
                 since_ms=since_ms,
@@ -208,13 +232,27 @@ class Poller:
         # Oldest first, so alerts arrive in the order the listings were placed.
         new = [row for row in reversed(rows) if row.dedup_key not in seen]
         context = replace(context, typical_price_cents=await self._typical_price(search.id, now))
-        if is_silent(state, now):
+        silent = is_silent(state, now, interval_s=interval_of(search, state))
+        if silent:
             decisions = self._seed(search, new, context, sample=state.last_success_at is None)
         else:
             decisions = await self._judge(search, new, context, now=now, tz=tz, details=details)
-        queued = await self._repo.listings.record_check(
-            search, decisions, at=int(now), window_from_ms=since_ms
-        )
+        try:
+            queued = await self._repo.listings.record_check(
+                search,
+                decisions,
+                at=int(now),
+                window_from_ms=since_ms,
+                catch_up_at=(
+                    self._catch_up_at(search, now, tz)
+                    if silent and state.last_success_at is not None
+                    else None
+                ),
+            )
+        except SearchChangedError:
+            # Edited mid-check: the next check, of the version stored, finds these again.
+            log.info("poller.search_changed", search_id=search.id)
+            return 0, 0
         if search.filters.quiet_mode == "summary" and search.filters.quiet_start is not None:
             local = datetime.fromtimestamp(now, tz)
             if (
@@ -226,9 +264,19 @@ class Poller:
             for decision in decisions:
                 if decision.ai_pending:
                     await self._ai.submit(search, decision.listing, decision.detail)
-        if decisions and is_silent(state, now):
+        if decisions and silent:
             log.info("poller.seeded", search_id=search.id, listings=len(decisions))
         return queued, len(new)
+
+    def _catch_up_at(self, search: Search, now: float, tz: ZoneInfo) -> int | None:
+        """When to say what a catch-up only recorded: now, after quiet hours, or never
+        (muted, or quiet hours that drop alerts)."""
+        if search.is_muted(int(now)):
+            return None
+        quiet_end = _quiet_end(search, now, tz)
+        if quiet_end is None:
+            return int(now)
+        return None if search.filters.quiet_mode == "drop" else quiet_end
 
     def _seed(
         self, search: Search, new: list[Listing], context: Context, *, sample: bool

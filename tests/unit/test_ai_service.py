@@ -200,3 +200,14 @@ async def test_draft_offer_is_refused_over_budget() -> None:
         service = AiService(openrouter(daily_budget_usd=0.0), http)
         with pytest.raises(BudgetExceededError):
             await service.draft_offer(listing(), WISH)
+
+
+async def test_answers_that_end_in_an_error_still_count_against_the_budget() -> None:
+    """One reply off the schema, then one that is not JSON: no verdict, two paid calls."""
+    endpoint = Endpoint(
+        chat_reply({"verdict": "alert"}, cost=0.002), chat_reply("not json", cost=0.003)
+    )
+    async with endpoint.client() as http:
+        service = AiService(openrouter(), http)
+        verdict = await service.judge(listing(), None, WISH, photos=False)
+        assert (verdict, await service.budget.spent_today()) == (None, 0.005)

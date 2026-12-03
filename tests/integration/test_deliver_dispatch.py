@@ -14,7 +14,7 @@ from marktplaats_monitor.ai.judge import Verdict
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Decision, Search
-from marktplaats_monitor.deliver.dispatcher import MAX_ATTEMPTS, Dispatcher
+from marktplaats_monitor.deliver.dispatcher import RETRY_MAX_S, Dispatcher, retry_delay
 from marktplaats_monitor.marktplaats.models import Listing
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.rules import SearchDraft
@@ -213,20 +213,59 @@ async def test_a_blocked_bot_switches_the_destination_off_and_says_why(
     assert destination.deactivated_reason.startswith("Je hebt de bot geblokkeerd")
 
 
-async def test_a_failing_platform_is_retried_then_given_up_on(
-    repo: Repo, settings: Settings
-) -> None:
+async def failing_telegram(repo: Repo, settings: Settings, *answers: httpx.Response) -> Harness:
     await managed.set_telegram_token(repo, TOKEN)
     await repo.destinations.add(kind="telegram", name="Telefoon", config={"chat_id": "42"})
-    harness = Harness(
-        repo, settings, Recorder(default=lambda _: telegram_error(502, "Bad Gateway"))
-    )
+    return Harness(repo, settings, Recorder(*answers))
+
+
+async def test_an_outage_of_several_tries_does_not_cost_the_alert(
+    repo: Repo, settings: Settings
+) -> None:
+    """Ten tries in a row fail (a few minutes of retries, at the backoff), then the
+    platform is back: the alert still goes out."""
+    harness = await failing_telegram(repo, settings, *[telegram_error(502, "Bad Gateway")] * 10)
     await find(repo, await add_search(repo), listing("m1"))
-    for _ in range(MAX_ATTEMPTS):
+    for _ in range(11):
         await harness.dispatcher.drain()
         await repo.db.execute("UPDATE outbox SET next_attempt_at = 0 WHERE status = 'pending'")
+
+    assert await harness.statuses() == {1: "sent"}
+
+
+async def test_retries_of_a_failing_platform_back_off(repo: Repo, settings: Settings) -> None:
+    harness = await failing_telegram(repo, settings, *[telegram_error(502, "Bad Gateway")] * 4)
+    await find(repo, await add_search(repo), listing("m1"))
+    waits = []
+    for _ in range(4):
+        await harness.dispatcher.drain()
+        due = await repo.db.fetch_value("SELECT next_attempt_at FROM outbox")
+        waits.append(due - time.time())
+        await repo.db.execute("UPDATE outbox SET next_attempt_at = 0")
+
+    # Whole seconds in the database: each wait is up to a second short of the backoff.
+    assert all(
+        backoff - 1.5 < wait <= backoff for wait, backoff in zip(waits, [2, 4, 8, 16], strict=True)
+    ), waits
+
+
+def test_the_backoff_stops_growing_at_a_minute_and_follows_a_platform_wait() -> None:
+    assert (retry_delay(20, None), retry_delay(0, 3.0)) == (RETRY_MAX_S, 3.0)
+
+
+async def test_an_alert_that_keeps_failing_is_given_up_when_it_expires(
+    repo: Repo, settings: Settings
+) -> None:
+    harness = await failing_telegram(repo, settings, telegram_error(502, "Bad Gateway"))
+    await find(repo, await add_search(repo), listing("m1"))
+    await harness.dispatcher.drain()
+    old = int(time.time()) - (settings.outbox_expiry_minutes + 1) * 60
+    await repo.db.execute("UPDATE outbox SET created_at = ?, next_attempt_at = 0", (old,))
+
+    await harness.dispatcher.drain()
+
     assert await harness.statuses() == {1: "failed"}
-    assert len(harness.recorder.requests) == MAX_ATTEMPTS
+    assert len(harness.recorder.requests) == 1
 
 
 async def test_a_telegram_place_nobody_paired_yet_keeps_its_alerts_waiting(
@@ -266,6 +305,23 @@ async def test_a_morning_summary_names_the_search_and_links_it(telegram: Harness
     assert "Tijdens je stille uren zijn er 2 advertenties bijgekomen voor" in text
     assert "https://www.marktplaats.nl/q/racefiets/" in text
     assert set((await telegram.statuses()).values()) == {"sent"}
+
+
+async def test_a_catch_up_message_says_the_finds_came_in_while_checks_could_not_run(
+    telegram: Harness,
+) -> None:
+    repo = telegram.repo
+    search = await add_search(repo)
+    at = int(time.time())
+    await repo.listings.record_check(search, [], at=at - 7200, window_from_ms=None)
+    seeded = [Decision(listing("m1"), "seeded"), Decision(listing("m2"), "seeded")]
+    await repo.listings.record_check(search, seeded, at=at, window_from_ms=None, catch_up_at=at)
+
+    await telegram.dispatcher.drain()
+
+    text = telegram.recorder.payload()["text"]
+    assert "Terwijl de monitor niet kon kijken, zijn er 2 advertenties bijgekomen" in text
+    assert "https://www.marktplaats.nl/q/racefiets/" in text
 
 
 async def test_a_price_drop_on_a_watched_listing_shows_the_old_price(

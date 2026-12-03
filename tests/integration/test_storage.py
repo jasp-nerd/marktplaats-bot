@@ -220,6 +220,18 @@ async def test_a_verdict_for_a_sent_alert_becomes_an_update_of_it(repo: Repo) ->
     assert (update.kind, update.reply_ref) == ("ai_update", "msg-1")
 
 
+async def test_asking_again_without_a_cost_keeps_the_cost_paid(repo: Repo) -> None:
+    found = await search(repo, ai_wish="Een herenfiets", ai_mode="annotate")
+    await find(repo, found, 1, ai_pending=True)
+    for cost in (0.002, None):
+        await repo.ai.record(
+            found.id, "nl:m1", wish_hash="h", model="m", decision="alert", verdict={},
+            cost_usd=cost,
+        )  # fmt: skip
+
+    assert await repo.db.fetch_value("SELECT cost_usd FROM ai_verdicts") == 0.002
+
+
 async def test_an_update_waits_until_its_alert_was_sent(repo: Repo) -> None:
     hook = await destination(repo)
     found = await search(repo, ai_wish="Een herenfiets", ai_mode="annotate")
@@ -251,6 +263,43 @@ async def test_in_gate_mode_a_skip_cancels_the_held_alert(repo: Repo) -> None:
 
     assert await repo.outbox.claim(hook, 10, at=NOW + 60) == []
     assert [r.reason for r in await repo.feed.rejections(found.id)] == ["ai_skip"]
+
+
+async def skip(repo: Repo, found: Search) -> None:
+    await repo.ai.record(
+        found.id, "nl:m1", wish_hash=found.wish_hash or "", model="m", decision="skip",
+        verdict={}, cost_usd=None, gate=True,
+    )  # fmt: skip
+
+
+async def test_a_skip_does_not_cancel_an_alert_another_search_wants(repo: Repo) -> None:
+    """Both searches send to one destination, so they share one outbox row: the gated
+    search queued it first, and its AI saying skip must not cost the other one the alert."""
+    hook = await destination(repo)
+    gated = await search(repo, "racefiets", ai_wish="Een herenfiets", ai_mode="gate")
+    plain = await search(repo, "fiets")
+    await find(repo, gated, 1, ai_pending=True, send_at=NOW + 8)
+    await find(repo, plain, 1)
+
+    await skip(repo, gated)
+
+    [alert] = await repo.outbox.claim(hook, 10, at=NOW + 60)
+    assert alert.search_id == plain.id
+
+
+async def test_a_shared_alert_is_cancelled_once_every_gated_search_said_skip(
+    repo: Repo,
+) -> None:
+    hook = await destination(repo)
+    first = await search(repo, "racefiets", ai_wish="Een herenfiets", ai_mode="gate")
+    second = await search(repo, "fiets", ai_wish="Een omafiets", ai_mode="gate")
+    await find(repo, first, 1, ai_pending=True, send_at=NOW + 8)
+    await find(repo, second, 1, ai_pending=True, send_at=NOW + 8)
+
+    await skip(repo, second)
+    await skip(repo, first)
+
+    assert await repo.outbox.claim(hook, 10, at=NOW + 60) == []
 
 
 async def test_in_gate_mode_a_failed_verdict_releases_the_alert(repo: Repo) -> None:
@@ -286,6 +335,28 @@ async def test_pruning_keeps_saved_listings_and_numbering_never_goes_back(repo: 
     new = await repo.feed.get("nl:m3")
     assert new is not None
     assert new.seq > before
+
+
+async def test_a_short_retention_keeps_what_a_daily_search_window_still_reaches(
+    repo: Repo,
+) -> None:
+    """A daily search asks for three days back: forgetting a listing it saw two days ago
+    would announce it again."""
+    found = await search(repo)
+    await find(repo, found, 1)
+
+    await repo.housekeeping.prune(retention_days=1, at=NOW + 2 * 86_400)
+
+    assert await repo.listings.seen(found.id, ["nl:m1"]) == {"nl:m1"}
+
+
+async def test_pruning_forgets_old_ai_spend_but_not_today(repo: Repo) -> None:
+    await repo.ai.add_spend(0.01, at=NOW - 30 * 86_400)
+    await repo.ai.add_spend(0.02, at=NOW)
+
+    await repo.housekeeping.prune(retention_days=30, at=NOW)
+
+    assert await repo.ai.spent_since(0) == (1, 0.02)
 
 
 async def test_money_comes_back_as_the_cents_that_went_in(repo: Repo) -> None:

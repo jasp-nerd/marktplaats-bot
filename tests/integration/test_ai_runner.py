@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -162,3 +163,62 @@ async def test_photos_are_read_from_the_listing_page_when_the_search_wants_them(
     await setup.runner.handle(search, listing(1), None)
 
     assert (setup.client.detail_reads, setup.judge.asked) == (["m1"], [("nl:m1", True)])
+
+
+async def test_a_database_error_costs_one_verdict_not_the_workers(repo: Repo, hook: int) -> None:
+    """The workers run in the app's task group: one escaping error would stop the app."""
+    setup = Setup(repo, Judge(Verdict("alert")))
+    search = await setup.search("annotate")
+    await setup.find(search)
+    stop = asyncio.Event()
+    workers = asyncio.create_task(setup.runner.run(stop))
+    await repo.db.execute("ALTER TABLE ai_verdicts RENAME TO ai_verdicts_away")
+    await setup.runner.submit(search, listing(1), None)
+    await asyncio.wait_for(setup.runner.drain(), timeout=5)
+    await repo.db.execute("ALTER TABLE ai_verdicts_away RENAME TO ai_verdicts")
+
+    await setup.runner.submit(search, listing(1), None)
+    await asyncio.wait_for(setup.runner.drain(), timeout=5)
+    stop.set()
+    await asyncio.wait_for(workers, timeout=5)
+
+    assert await repo.ai.cached("nl:m1", search.wish_hash or "") is not None
+
+
+async def test_a_verdict_does_not_release_an_alert_held_for_quiet_hours(
+    repo: Repo, hook: int
+) -> None:
+    setup = Setup(repo, Judge(Verdict("alert")))
+    search = await setup.search("gate")
+    at = int(time.time())
+    morning = at + 3600
+    held = Decision(
+        listing=listing(1),
+        verdict="sent",
+        ai_pending=True,
+        send_at=morning,
+        held_until=morning,
+    )
+    await repo.listings.record_check(search, [held], at=at, window_from_ms=None)
+
+    await setup.runner.handle(search, listing(1), None)
+
+    assert await repo.db.fetch_value("SELECT next_attempt_at FROM outbox") == morning
+
+
+async def test_a_verdict_from_the_cache_leaves_the_stored_one_as_it_was(
+    repo: Repo, hook: int
+) -> None:
+    setup = Setup(repo, Judge(Verdict("alert", cost_usd=0.001)))
+    first = await setup.search("annotate")
+    second = await setup.search("annotate", "herenfiets")
+    await setup.find(first)
+    await setup.find(second)
+    await setup.runner.handle(first, listing(1), None)
+    await repo.db.execute("UPDATE ai_verdicts SET created_at = 1")
+
+    await setup.runner.handle(second, listing(1), None)
+
+    row = await repo.db.fetch_one("SELECT cost_usd, created_at FROM ai_verdicts")
+    assert row is not None
+    assert (row["cost_usd"], row["created_at"]) == (0.001, 1)

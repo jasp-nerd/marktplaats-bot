@@ -90,6 +90,8 @@
   "alert.problem.webhook_not_found": "Rien ne répond à cette adresse de webhook (404). Vérifiez le lien.",
   "alert.problem.webhook_refused": "Le webhook a refusé le message. Consultez le journal de votre récepteur.",
   "alert.problem.apprise_failed": "Aucun service Apprise n'a accepté le message. Vérifiez les liens et, pour l'e-mail, le mot de passe d'application.",
+  "alert.catch_up.one": "{n} nouvelle annonce pour « {name} » pendant que le moniteur ne pouvait pas vérifier.",
+  "alert.catch_up.other": "{n} nouvelles annonces pour « {name} » pendant que le moniteur ne pouvait pas vérifier.",
   "alert.summary.one": "{n} nouvelle annonce pour « {name} » pendant vos heures calmes.",
   "alert.summary.other": "{n} nouvelles annonces pour « {name} » pendant vos heures calmes.",
   "alert.summary.open": "Les voir : {url}"

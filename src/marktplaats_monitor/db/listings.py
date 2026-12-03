@@ -70,6 +70,15 @@ async def store_listings(
     await conn.executemany(RECORD_PRICE, [price_values(listing, at) for listing, _ in rows])
 
 
+class SearchChangedError(Exception):
+    """The search was edited while it was being checked, so the check is out of date.
+
+    An edit that changes what a search fetches makes its next check silent again; a check
+    of the old version finishing after the edit must not record a success on top of that,
+    or the first check of the new version would announce everything it finds.
+    """
+
+
 class Listings:
     def __init__(self, db: Database, *, keep_raw: bool = False) -> None:
         self._db = db
@@ -114,15 +123,22 @@ class Listings:
         *,
         at: int,
         window_from_ms: int | None,
+        catch_up_at: int | None = None,
     ) -> int:
         """Store one successful check of one search. Returns how many alerts were queued.
 
         `decisions` holds only listings the search had not seen. Listings that are sent, or
         held for a morning summary, are stored in full; the rest only in the seen-set.
+        `catch_up_at`, for a check after a long gap that only recorded its finds: when to
+        send one message saying how many of them matched (a moment after `at` holds it,
+        as quiet hours do).
+        Raises `SearchChangedError`, recording nothing, when `search` is no longer the
+        version stored.
         """
         kept = [d for d in decisions if d.verdict in ("sent", "quiet")]
         queued = 0
         async with self._db.transaction() as conn:
+            await _ensure_current(conn, search)
             if kept:
                 await store_listings(
                     conn, ((d.listing, d) for d in kept), at, keep_raw=self._keep_raw
@@ -153,6 +169,8 @@ class Listings:
             for decision in decisions:
                 if decision.verdict == "sent":
                     queued += await _queue_alerts(conn, search.id, decision, at)
+            if catch_up_at is not None:
+                await _queue_catch_up(conn, search.id, decisions, at, catch_up_at)
             await _record_success(conn, search.id, decisions, at, window_from_ms)
         return queued
 
@@ -194,6 +212,19 @@ class Listings:
         )
 
 
+async def _ensure_current(conn: aiosqlite.Connection, search: Search) -> None:
+    async with conn.execute(
+        "SELECT spec_key, updated_at FROM searches WHERE id = ?", (search.id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+    # A search deleted meanwhile is the caller's to notice: its rows have nowhere to go.
+    if row is not None and (row["spec_key"], row["updated_at"]) != (
+        search.spec_key,
+        search.updated_at,
+    ):
+        raise SearchChangedError
+
+
 async def _queue_alerts(
     conn: aiosqlite.Connection, search_id: int, decision: Decision, at: int
 ) -> int:
@@ -211,6 +242,44 @@ async def _queue_alerts(
         },
     )
     return max(cursor.rowcount, 0)
+
+
+async def _queue_catch_up(
+    conn: aiosqlite.Connection,
+    search_id: int,
+    decisions: Sequence[Decision],
+    at: int,
+    due: int,
+) -> None:
+    """One `summary` per destination about the matches a catch-up only recorded."""
+    # Oldest first in `decisions`; a summary lists the newest first.
+    keys = [
+        d.listing.dedup_key
+        for d in reversed(decisions)
+        if d.verdict == "seeded" and d.reason is None
+    ]
+    if not keys:
+        return
+    payload = dumps(
+        {
+            "search_id": search_id,
+            "count": len(keys),
+            "keys": keys[:SUMMARY_KEYS],
+            "reason": "catch_up",
+        }
+    )
+    await conn.execute(
+        "INSERT INTO outbox (kind, search_id, destination_id, payload_json, held_until, "
+        "next_attempt_at, created_at) SELECT 'summary', :search, id, :payload, :held, :due, :at "
+        f"FROM ({_ROUTED})",
+        {
+            "search": search_id,
+            "payload": payload,
+            "held": due if due > at else None,
+            "due": due,
+            "at": at,
+        },
+    )
 
 
 async def _write_rejections(

@@ -32,11 +32,11 @@ PRESET_KEY = "ai.preset"
 
 
 class RepoSpendStore:
-    """Today's spend, read from the verdicts the engine already stores with their cost.
+    """The spend ledger in the database (`ai_spend`), so the budget survives a restart.
 
-    `add` is a no-op on purpose: the engine records every verdict (and its cost) in
-    `ai_verdicts` itself, so counting it here too would count it twice. Search planning and
-    offer drafts, a fraction of a cent each and only on request, are not counted.
+    The service books every paid answer here as it arrives: verdicts, search plans, offer
+    drafts and connection tests, and replies that ended in an error. Verdicts keep their
+    own cost too, for showing; the budget reads only this.
     """
 
     def __init__(self, repo: Repo) -> None:
@@ -48,8 +48,9 @@ class RepoSpendStore:
         return cost
 
     async def add(self, day: date, usd: float) -> None:
-        # The spend is stored with each verdict (repo.ai.record), so nothing to add here.
-        del day, usd
+        # Booked now, which is on `day`: the budget only ever adds to today.
+        del day
+        await self._repo.ai.add_spend(usd)
 
 
 class AiHub:
