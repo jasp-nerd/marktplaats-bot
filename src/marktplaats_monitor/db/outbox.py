@@ -69,6 +69,7 @@ def _pending(row: aiosqlite.Row) -> PendingNotification:
         ai_verdict=verdict,
         bid_count=row["bid_count"] if listing else None,
         highest_bid_cents=row["highest_bid_cents"] if listing else None,
+        seller_since=row["seller_since"] if listing else None,
     )
 
 
