@@ -1,27 +1,56 @@
 {% extends "base.html" %}
-{% import "partials/support.html" as support %}
-{% block title %}Finds{% endblock %}
+{#
+  Vondsten: every listing the searches found, newest first, as Marktplaats-like rows.
+
+  Context (besides base.html's):
+    searches     list of {id, name, color (1-7), status (watching|quiet|stuck|stale|paused|blocked),
+                 finds_today: int, why: str (one plain sentence)}; empty = no searches yet
+    items        list of listings `it` (macros.listing):
+                 {id (feed row id), item_id ("m123"), url, title, description|None,
+                  photo|None, photo_count: int, price_cents|None, price_type (models.PriceType),
+                  old_price_cents|None (a price drop), when: str (i18n.when), found_at: ISO str,
+                  distance_m|None, city|None, condition|None, delivery|None,
+                  seller_id|None, seller_name|None, seller_business: bool, promoted: bool,
+                  deal_pct: int|None, saved: bool, is_new: bool,
+                  search: {id, name, color},
+                  ai: None | {decision: "alert"|"maybe"|"skip"|None, pending: bool,
+                              summary|None, fair_low_cents|None, fair_high_cents|None}}
+    empty        True when nothing was ever found (shows the waiting state, not the toolbar)
+    view         "list" | "grid" (the saved choice; the script remembers it per device too)
+    show         "all" | "today" | "deals" | "saved" | "hidden"
+    search_filter  the picked search id as a string, or ""
+    sort         "newest" | "cheap" | "deal"
+    min_cents, max_cents   the price filter, or None; price_errors: {min|max: message}|None
+    filtered     any filter is set
+    found_total, found_today   counts for the result line
+    has_hidden   anything was hidden (shows the Hidden chip)
+    latest_seq   the newest row's sequence number, for the live stream (/api/live?after=)
+    more         a cursor for "Show older", or None
+    no_destinations  no place to send alerts yet
+    last_check_s seconds since the last check of any search, or None
+    waiting      how many searches wait on Marktplaats (blocked or backing off)
+    show_support show the support card (web/support.py decides when)
+#}
+{% block title %}{{ t("web.nav.home") }}{% endblock %}
+{% import "partials/support.html" as support with context %}
 {% block content %}
 {% if searches %}
-<section class="watchband field-panel field-panel--teal" aria-labelledby="wb-title" data-band>
-  {{ ui.mags("watch", "watchband__mags") }}
+{% set worried = searches|selectattr("status", "in", ["blocked", "stuck", "stale"])|list %}
+<section class="watchband field-panel {{ 'field-panel--orange' if worried else 'field-panel--blue' }}" aria-labelledby="wb-title">
+  {{ ui.rein("worried" if worried else ("sleep" if not app.searches_active else "watch")) }}
   <div class="watchband__body">
-    <div class="watchband__head">
-      {# "Running" means checking: the header, this band and the Searches chips count the same thing. #}
-      <h2 class="t-h2" id="wb-title">{% if waiting %}{{ app.searches_active }} running, {{ waiting }} waiting on Vinted{% elif app.searches_active %}{{ "Your search is" if app.searches_active == 1 else "All " ~ app.searches_active ~ " searches are" }} running{% else %}Nothing is running{% endif %}</h2>
-      <p>{% if last_check_s is not none %}Last check <time data-ago="{{ last_check_s }}">{{ "just now" if last_check_s < 45 else (last_check_s // 60) ~ " min ago" }}</time>. {% endif %}Vinted shows a new listing in search 15 to 30 seconds after it's posted, and we see it a few seconds later.</p>
-    </div>
-    <button class="watchband__summary btn btn--ghost btn--sm" type="button" data-band-toggle aria-expanded="false">
-      {{ app.searches_active }} running{% if waiting %} · {{ waiting }} waiting{% endif %}{% if paused %} · {{ paused }} paused{% endif %}{{ ui.icon("chevron-down", "i-sm") }}
-    </button>
-    <ul class="healthlist" aria-label="Your searches">
+    <h1 class="t-h2" id="wb-title">
+      {% if not app.searches_active %}{{ t("web.feed.band_paused") }}
+      {% elif waiting %}{{ t("web.feed.band_waiting", running=app.searches_active, waiting=waiting) }}
+      {% else %}{{ tn("web.feed.band_running", app.searches_active) }}{% endif %}
+    </h1>
+    <p class="t-sm">{% if last_check_s is not none %}{{ t("web.feed.band_last_check", ago=last_check_s|ago) }} {% endif %}{{ t("web.feed.band_honest") }}</p>
+    <ul class="watchband__list" aria-label="{{ t('web.nav.searches') }}">
       {% for key in ["blocked", "stuck", "stale", "quiet", "watching", "paused"] %}
       {% for s in searches if s.status == key %}
-      <li><a class="health{% if s.status in ('stuck', 'stale') %} health--warn{% elif s.status == 'blocked' %} health--bad{% endif %}" href="{{ url('search_detail', id=s.id) }}" style="--sc: {{ s.color }}" title="{{ s.why }}">
-        <i class="sdot"></i>
-        <span class="health__name">{{ s.name }}</span>
-        {% if s.status == "watching" %}<span class="health__n num">{{ s.finds_today }} today</span>
-        {% else %}{{ ui.status(s.status, s.status_label) }}{% endif %}
+      <li><a class="health-pill sc-{{ s.color }}{% if s.status in ('stuck', 'stale') %} health-pill--warn{% elif s.status == 'blocked' %} health-pill--bad{% endif %}" href="{{ url('search_detail', id=s.id) }}" title="{{ s.why }}">
+        <i class="sdot"></i><span>{{ s.name }}</span>
+        {% if s.status == "watching" %}<span class="t-3 num">{{ t("web.feed.today_n", n=s.finds_today) }}</span>{% else %}{{ ui.status(s.status) }}{% endif %}
       </a></li>
       {% endfor %}
       {% endfor %}
@@ -31,156 +60,117 @@
 {% endif %}
 
 {% if no_destinations and searches %}
-<div class="notice notice--sun" style="margin:16px 0">{{ ui.icon("triangle-alert") }}<div><p><strong>Finds only show on this page for now.</strong> Add Telegram or Discord to hear about them anywhere. <a href="{{ url('alerts') }}" style="color:inherit">Add a place for alerts</a></p></div></div>
+<div class="notice notice--warn mt-0">{{ ui.icon("triangle-alert") }}<p><strong>{{ t("web.feed.no_dest_title") }}</strong> {{ t("web.feed.no_dest_body") }} <a href="{{ url('alerts') }}">{{ t("web.feed.no_dest_link") }}</a></p></div>
 {% endif %}
 
-{% if support_look is not none %}{{ support.card(support_look) }}{% endif %}
+{% if show_support %}{{ support.card() }}{% endif %}
 
 {% if not searches %}
-<section class="card card--pad stack" style="margin-top:12px">
-  <h1 class="t-h2">No searches yet</h1>
-  <p>A search is what you'd type on Vinted, plus your size and price. We check it for you all day and tell you when something new turns up.</p>
-  <div class="btn-row"><a class="btn btn--primary" href="{{ url('search_new') }}">{{ ui.icon("plus") }}New search</a><a class="btn btn--ghost" href="{{ url('welcome_1') }}">Walk me through it</a></div>
+<section class="empty field-panel field-panel--orange">
+  <div class="empty__text">
+    <h1 class="t-h1">{{ t("web.feed.none_title") }}</h1>
+    <p class="t-lead">{{ t("web.feed.none_body") }}</p>
+    <div class="btn-row"><a class="btn btn--primary" href="{{ url('search_new') }}">{{ ui.icon("plus") }}{{ t("web.nav.new_search") }}</a><a class="btn btn--secondary" href="{{ url('welcome') }}">{{ t("web.feed.walk_me") }}</a></div>
+  </div>
+  {{ ui.rein("think", "rein--lg") }}
 </section>
 {% elif empty %}
-<section class="field-panel field-panel--sun empty" aria-labelledby="empty-title">
+<section class="empty field-panel field-panel--blue">
   <div class="empty__text">
-    <h1 class="t-h1" id="empty-title">No finds yet</h1>
-    <p class="t-lead">The first check skips everything that was already on Vinted, so you only hear about new listings.</p>
-    {% if app.searches_active %}<p>They show up here on their own, usually within half a minute of the seller posting them.</p>
-    {% else %}<p>Every search is paused right now, so nothing new comes in. <a href="{{ url('searches') }}">Resume one</a> to start again.</p>{% endif %}
-    <div class="btn-row" style="margin-top:6px">
-      <a class="btn btn--primary" href="{{ url('search_new') }}">{{ ui.icon("plus") }}Add another search</a>
-      <a class="btn btn--secondary" href="{{ url('alerts') }}">Send a test alert</a>
-    </div>
+    <h2 class="t-h1">{{ t("web.feed.empty_title") }}</h2>
+    <p class="t-lead">{{ t("web.feed.empty_body") }}</p>
+    {% if app.searches_active %}<p>{{ t("web.feed.empty_running") }}</p>
+    {% else %}<p>{{ t("web.feed.empty_paused") }} <a href="{{ url('searches') }}">{{ t("web.feed.resume_one") }}</a></p>{% endif %}
+    <div class="btn-row"><a class="btn btn--primary" href="{{ url('search_new') }}">{{ ui.icon("plus") }}{{ t("web.feed.add_another") }}</a><a class="btn btn--secondary" href="{{ url('alerts') }}">{{ t("web.feed.send_test") }}</a></div>
   </div>
-  {{ ui.mags("watch", "empty__art") }}
+  {{ ui.rein("watch", "rein--lg") }}
 </section>
+<div id="feed" class="feed" data-live="{{ latest_seq }}" hidden></div>
 {% else %}
 <form class="toolbar" method="get" action="{{ url('home') }}" data-finds-form>
-  <div class="row" style="gap:10px 14px">
-    <h1 class="sr-only">Finds</h1>
-    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
-    <div class="chips chips--scroll" role="group" aria-label="Show">
-      {% for key, label, ic in [("all", "All", ""), ("today", "Today", ""), ("deals", "Deals", "trending-down"), ("saved", "Saved", "heart"), ("hidden", "Hidden", "eye-off")] if key != "hidden" or has_hidden or show == "hidden" %}
-      <button class="chip" type="submit" name="show" value="{{ key }}" aria-pressed="{{ 'true' if show == key or (key == 'all' and not show) else 'false' }}">{% if ic %}{{ ui.icon(ic) }}{% endif %}{{ label }}</button>
-      {% endfor %}
-      <label class="sr-only" for="f-search">Which search</label>
-      <select class="chip chip--select" id="f-search" name="search" data-autosubmit>
-        <option value="">All searches</option>
-        {% for s in searches %}<option value="{{ s.id }}"{% if search_filter == s.id|string %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
-      </select>
-      <details class="chip-pop">
-        <summary class="chip{% if price_on %} is-on{% endif %}{% if price_errors %} is-invalid{% endif %}">Price{{ ui.icon("chevron-down") }}</summary>
-        <div class="chip-pop__panel card">
-          <p class="chip-pop__title t-h3">Price with fees</p>
-          <div class="grid-2 chip-pop__fields" style="gap:8px">
-            <div class="field"><label class="label" for="f-min">From</label><input class="input" id="f-min" name="min" inputmode="decimal" value="{{ min }}"{{ ui.invalid(price_errors, 'min') }}>{{ ui.field_error(price_errors, "min") }}</div>
-            <div class="field"><label class="label" for="f-max">To</label><input class="input" id="f-max" name="max" inputmode="decimal" value="{{ max }}"{{ ui.invalid(price_errors, 'max') }}>{{ ui.field_error(price_errors, "max") }}</div>
-          </div>
-          <p class="help">Including Vinted's buyer protection fee.</p>
-          <button class="btn btn--primary btn--sm" type="submit" name="show" value="{{ show }}">Show</button>
+  <label class="sr-only" for="q">{{ t("web.feed.search_finds") }}</label>
+  <div class="chips chips--scroll" role="group" aria-label="{{ t('web.feed.show') }}">
+    {% for key, ic in [("all", ""), ("today", ""), ("deals", "trending-down"), ("saved", "heart"), ("hidden", "eye-off")] if key != "hidden" or has_hidden or show == "hidden" %}
+    <button class="chip" type="submit" name="show" value="{{ key }}" aria-pressed="{{ 'true' if show == key else 'false' }}">{% if ic %}{{ ui.icon(ic) }}{% endif %}{{ t("web.feed.show_" ~ key) }}</button>
+    {% endfor %}
+    <span class="affix finds-q"><span class="affix__unit">{{ ui.icon("search", "i-sm") }}</span><input class="input" id="q" name="q" type="search" placeholder="{{ t('web.feed.search_finds') }}" autocomplete="off" value="{{ q or '' }}"></span>
+    <label class="sr-only" for="f-search">{{ t("web.feed.which_search") }}</label>
+    <select class="chip chip--select" id="f-search" name="search" data-autosubmit>
+      <option value="">{{ t("web.feed.all_searches") }}</option>
+      {% for s in searches %}<option value="{{ s.id }}"{% if search_filter == s.id|string %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <details class="pop">
+      <summary class="chip"{% if min_cents is not none or max_cents is not none %} aria-pressed="true"{% endif %}>{{ t("web.feed.price") }}{{ ui.icon("chevron-down") }}</summary>
+      <div class="pop__panel">
+        <div class="grid-2">
+          <div class="field"><label class="label" for="f-min">{{ t("web.feed.price_from") }}</label>{{ ui.euro_input("f-min", "min", min_cents, price_errors) }}{{ ui.field_error(price_errors, "min") }}</div>
+          <div class="field"><label class="label" for="f-max">{{ t("web.feed.price_to") }}</label>{{ ui.euro_input("f-max", "max", max_cents, price_errors) }}{{ ui.field_error(price_errors, "max") }}</div>
         </div>
-      </details>
-      {% if filtered %}<a class="chip chip--filled" href="{{ url('home') }}">{{ ui.icon("x") }}Clear</a>{% endif %}
-    </div>
+        <button class="btn btn--primary btn--sm" type="submit" name="show" value="{{ show }}">{{ t("web.feed.price_apply") }}</button>
+      </div>
+    </details>
+    {% if filtered %}<a class="chip" href="{{ url('home') }}">{{ ui.icon("x") }}{{ t("web.feed.clear") }}</a>{% endif %}
   </div>
   <div class="toolbar__end">
-    <label class="sr-only" for="sort">Sort finds</label>
+    <label class="sr-only" for="sort">{{ t("web.feed.sort") }}</label>
     <select class="chip chip--select" id="sort" name="sort" data-autosubmit>
-      <option value="newest"{% if sort == "newest" %} selected{% endif %}>Newest first</option>
-      <option value="deal"{% if sort == "deal" %} selected{% endif %}>Biggest deal first</option>
-      <option value="cheap"{% if sort == "cheap" %} selected{% endif %}>Cheapest first</option>
+      {% for key in ["newest", "cheap", "deal"] %}<option value="{{ key }}"{% if sort == key %} selected{% endif %}>{{ t("web.feed.sort_" ~ key) }}</option>{% endfor %}
     </select>
-    <div class="seg seg--icons" role="group" aria-label="Layout">
-      <button type="button" aria-pressed="true" data-view="grid" aria-label="Photo grid">{{ ui.icon("layout-grid", "i-sm") }}</button>
-      <button type="button" aria-pressed="false" data-view="list" aria-label="List">{{ ui.icon("rows-3", "i-sm") }}</button>
+    <div class="seg" role="group" aria-label="{{ t('web.feed.layout') }}">
+      <button type="button" aria-pressed="{{ 'true' if view != 'grid' else 'false' }}" data-view="list">{{ ui.icon("rows-3", "i-sm") }}<span class="hide-sm">{{ t("web.feed.view_list") }}</span></button>
+      <button type="button" aria-pressed="{{ 'true' if view == 'grid' else 'false' }}" data-view="grid">{{ ui.icon("layout-grid", "i-sm") }}<span class="hide-sm">{{ t("web.feed.view_grid") }}</span></button>
     </div>
-    <button class="btn btn--icon btn--sm hide-sm" type="button" data-open="keys" aria-label="Keyboard shortcuts">{{ ui.icon("keyboard", "i-sm") }}</button>
+    <button class="btn btn--icon btn--sm hide-sm" type="button" data-open="keys" aria-label="{{ t('web.feed.keys') }}">{{ ui.icon("keyboard", "i-sm") }}</button>
   </div>
 </form>
 
 <div class="resultline">
   {% if filtered %}
-  <span>{% if more %}Showing the newest <b class="t-ink num" data-count>{{ items|length }}</b> that match, more below{% else %}<b class="t-ink num" data-count>{{ items|length }}</b> {{ "find matches" if items|length == 1 else "finds match" }}{% endif %}</span>
+  <span>{% if more %}{{ t("web.feed.showing_newest", n=items|length) }}{% else %}<span data-count>{{ tn("web.feed.match_count", items|length) }}</span>{% endif %}</span>
   {% else %}
-  <span><b class="t-ink num">{{ "{:,}".format(found_total) }}</b> {{ "find" if found_total == 1 else "finds" }} so far · <b class="t-ink num" data-today>{{ found_today }}</b> today</span>
+  <span>{{ tn("web.feed.total", found_total) }} · <span data-today>{{ t("web.feed.today_n", n=found_today) }}</span></span>
   {% endif %}
-  {% if show == "hidden" %}<span class="t-sm">Listings you hid. Open one's menu to put it back.</span>
-  {% elif app.searches_active %}<span class="row t-sm"><i class="pulse" aria-hidden="true"></i>New finds appear here on their own</span>
-  {% else %}<span class="row t-sm">{{ ui.icon("pause", "i-sm") }}Every search is paused, so nothing new comes in. <a href="{{ url('searches') }}">Resume one</a></span>{% endif %}
+  {% if show == "hidden" %}<span>{{ t("web.feed.hidden_hint") }}</span>
+  {% elif app.searches_active %}<span class="row"><i class="pulse" aria-hidden="true"></i>{{ t("web.feed.live_hint") }}</span>
+  {% else %}<span class="row">{{ ui.icon("pause", "i-sm") }}{{ t("web.feed.empty_paused") }} <a href="{{ url('searches') }}">{{ t("web.feed.resume_one") }}</a></span>{% endif %}
 </div>
+
 {% if not items %}
-{% if not filtered and has_hidden %}<div class="card card--pad stack"><h2 class="t-h2">Every find is hidden</h2><p>Hidden, above, shows them, so you can put one back. New finds still show up here.</p></div>
-{% elif show == "hidden" %}<div class="card card--pad stack"><h2 class="t-h2">Nothing hidden</h2><p>Listings you hide go here, so you can put them back. <a href="{{ url('home') }}">Show all finds</a></p></div>
-{% else %}<div class="card card--pad stack"><h2 class="t-h2">Nothing matches</h2><p>No finds fit these filters. <a href="{{ url('home') }}">Show all finds</a></p></div>{% endif %}
+<div class="card card--pad stack">
+  {% if show == "hidden" %}<h2 class="t-h2">{{ t("web.feed.nothing_hidden_title") }}</h2><p>{{ t("web.feed.nothing_hidden_body") }} <a href="{{ url('home') }}">{{ t("web.feed.show_everything") }}</a></p>
+  {% elif not filtered and has_hidden %}<h2 class="t-h2">{{ t("web.feed.all_hidden_title") }}</h2><p>{{ t("web.feed.all_hidden_body") }}</p>
+  {% else %}<h2 class="t-h2">{{ t("web.feed.no_match_title") }}</h2><p>{{ t("web.feed.no_match_body") }} <a href="{{ url('home') }}">{{ t("web.feed.show_everything") }}</a></p>{% endif %}
+</div>
 {% endif %}
-<div class="newpill" hidden data-newpill><button class="btn btn--primary btn--sm" type="button">{{ ui.icon("arrow-up", "i-sm") }}<span data-newpill-text>1 new find</span></button></div>
-<div class="feed" id="feed" aria-live="off" data-live="{{ latest_seq }}"{% if filtered %} data-filtered{% endif %}{% if show == "hidden" %} data-hidden-view{% endif %}>
-  {% for it in items %}{{ ui.item_card(it, lazy=loop.index > 10) }}{% endfor %}
+<div class="newpill" hidden data-newpill><button class="btn btn--primary btn--sm" type="button">{{ ui.icon("arrow-up", "i-sm") }}<span data-newpill-text></span></button></div>
+<div class="feed{% if view == 'grid' %} feed--grid{% endif %}" id="feed" data-live="{{ latest_seq }}"{% if filtered %} data-filtered{% endif %}{% if show == "hidden" %} data-hidden-view{% endif %}>
+  {% for it in items %}{{ ui.listing(it, lazy=loop.index > 8) }}{% endfor %}
 </div>
 {% if more %}
-<div class="row" style="justify-content:center;margin-top:32px">
-  <button class="btn btn--secondary" type="button" data-older="{{ more }}">Show older finds</button>
-</div>
+<div class="row mt-6" data-older-row><button class="btn btn--secondary" type="button" data-older="{{ more }}">{{ t("web.feed.older") }}</button></div>
 {% endif %}
 {% endif %}
-{% if searches and empty %}<div id="feed" class="feed" data-live="{{ latest_seq }}" hidden></div>{% endif %}
 {% endblock %}
 
 {% block modals %}
-<dialog class="modal modal--wide" id="quickview" aria-labelledby="qv-title">
-  <div class="quick">
-    <div class="quick__media"><img alt="" data-qv="img" referrerpolicy="no-referrer"><button class="btn btn--icon quick__close" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="quick__info">
-      <div class="stack" style="gap:6px">
-        <span data-qv="search"></span>
-        <h2 class="t-h2" id="qv-title" data-qv="title"></h2>
-      </div>
-      <div class="stack" style="gap:2px">
-        <span class="t-sm" data-qv="price"></span>
-        <span class="item__total" style="font-size:22px" data-qv="total"></span>
-        <span class="t-sm">Estimated with Vinted's buyer protection fee. Shipping is added at checkout.</span>
-      </div>
-      <div data-qv="deal"></div>
-      <dl class="dl" data-qv="dl"></dl>
-      <div class="stack" style="gap:8px;margin-top:6px">
-        <div class="quick__main"><a class="btn btn--primary btn--block btn--lg" href="#" data-qv="url" target="_blank" rel="noopener">{{ ui.icon("external-link") }}Open on Vinted</a></div>
-        <a class="btn btn--secondary btn--block" href="#" data-qv="message" target="_blank" rel="noopener">{{ ui.icon("message-circle") }}Message seller</a>
-        <p class="t-sm">These open Vinted in your browser, where you're signed in. marktplaats-monitor never buys or messages for you.</p>
-        <div class="quick__acts">
-          <button class="btn btn--ghost btn--sm" type="button" data-toggle-save aria-pressed="false" aria-keyshortcuts="s">{{ ui.icon("heart", "i-sm") }}Save</button>
-          <button class="btn btn--ghost btn--sm" type="button" data-act="watch" aria-keyshortcuts="w">{{ ui.icon("eye", "i-sm") }}Watch price</button>
-          <button class="btn btn--ghost btn--sm" type="button" data-act="hide" aria-keyshortcuts="h">{{ ui.icon("eye-off", "i-sm") }}Hide</button>
-          <button class="btn btn--ghost btn--sm" type="button" data-act="block" aria-keyshortcuts="b">{{ ui.icon("ban", "i-sm") }}Block seller</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</dialog>
-
 <dialog class="modal" id="block-confirm" aria-labelledby="bc-title">
-  <div class="modal__head"><h2 class="t-h2" id="bc-title">Block this seller?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-  <div class="modal__body"><p>Their listings disappear from your finds, and you won't get alerts for anything they list, in any of your searches. You can unblock them in Settings.</p></div>
-  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep</button><button class="btn btn--danger" type="button" data-block-confirm>Block seller</button></div>
+  <div class="modal__head"><h2 class="t-h2" id="bc-title">{{ t("web.feed.block_title") }}</h2><button class="btn btn--icon" type="button" data-close aria-label="{{ t('web.common.close') }}">{{ ui.icon("x") }}</button></div>
+  <div class="modal__body"><p>{{ t("web.feed.block_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.feed.block_keep") }}</button><button class="btn btn--danger" type="button" data-block-confirm>{{ t("web.menu.block") }}</button></div>
 </dialog>
 
 <dialog class="modal" id="keys" aria-labelledby="keys-title">
-  <div class="modal__head"><h2 class="t-h2" id="keys-title">Keyboard shortcuts</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
+  <div class="modal__head"><h2 class="t-h2" id="keys-title">{{ t("web.feed.keys") }}</h2><button class="btn btn--icon" type="button" data-close aria-label="{{ t('web.common.close') }}">{{ ui.icon("x") }}</button></div>
   <div class="modal__body">
-    <dl class="kbd-list">
-      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous find</dd>
-      <dt><kbd>o</kbd></dt><dd>Open on Vinted</dd>
-      <dt><kbd>Enter</kbd></dt><dd>Details</dd>
-      <dt><kbd>s</kbd></dt><dd>Save or unsave</dd>
-      <dt><kbd>h</kbd></dt><dd>Hide</dd>
-      <dt><kbd>b</kbd></dt><dd>Block the seller</dd>
-      <dt><kbd>w</kbd></dt><dd>Watch the price</dd>
-      <dt><kbd>/</kbd></dt><dd>Search your finds</dd>
-      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    <dl class="kv">
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>{{ t("web.feed.key_move") }}</dd>
+      <dt><kbd>o</kbd></dt><dd>{{ t("web.menu.open") }}</dd>
+      <dt><kbd>s</kbd></dt><dd>{{ t("web.feed.save") }}</dd>
+      <dt><kbd>h</kbd></dt><dd>{{ t("web.feed.hide") }}</dd>
+      <dt><kbd>b</kbd></dt><dd>{{ t("web.menu.block") }}</dd>
+      <dt><kbd>w</kbd></dt><dd>{{ t("web.menu.watch") }}</dd>
+      <dt><kbd>/</kbd></dt><dd>{{ t("web.feed.key_search") }}</dd>
     </dl>
-    <p class="t-sm">s, h, b, w and o also work while a find's details are open.</p>
   </div>
-  <div class="modal__foot"></div>
 </dialog>
 {% endblock %}

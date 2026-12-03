@@ -1,5 +1,5 @@
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171d1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12181f" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="{{ static('img/icons/favicon.svg') }}" type="image/svg+xml">
@@ -12,5 +12,8 @@
 <link rel="preload" href="{{ static('fonts/Gabarito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ static('css/tokens.css') }}">
 <link rel="stylesheet" href="{{ static('css/app.css') }}">
-{# A theme chosen on this device wins over the saved one, applied before first paint. #}
-<script>try{var t=localStorage.getItem("vs-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="system")delete document.documentElement.dataset.theme}catch(e){}</script>
+{# A theme picked on this device wins over the saved one, applied before first paint. #}
+<script src="{{ static('js/theme-boot.js') }}"></script>
+{# Words the page scripts show, in this page's language. Data, not code. #}
+<script type="application/json" id="strings">{{ js_strings()|tojson }}</script>
+<script type="module" src="{{ static('js/main.js') }}"></script>

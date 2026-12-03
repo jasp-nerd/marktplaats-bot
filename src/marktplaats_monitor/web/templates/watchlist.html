@@ -1,99 +1,73 @@
 {% extends "base.html" %}
-{% block title %}Watchlist{% endblock %}
-{% macro routes(w) -%}
-{% if places|length > 1 %}
-<details class="wrow__routes">
-  <summary class="wrow__sub">Alerts to {{ w.sends_to }} · <span class="t-link">change</span></summary>
-  <form method="post" action="/watchlist/{{ w.id }}/routes" class="row" style="gap:6px;margin-top:6px">
-    {% for d in places %}<label class="chip chip--sm"><input type="checkbox" name="dest" value="{{ d.id }}"{% if d.id in w.routes %} checked{% endif %}>{{ d.name }}</label>{% endfor %}
-    <button class="btn btn--secondary btn--sm" type="submit">Save</button>
-    <span class="t-sm">None ticked: every place.</span>
-  </form>
-</details>
-{% endif %}
-{%- endmacro %}
+{#
+  Volgen: single listings watched for a price drop, reservation or sale, and sellers
+  followed for new listings.
+
+  Context (besides base.html's):
+    tab       "listings" | "sellers"
+    listings  [{id, title, url, photo|None, price_cents|None, price_type, first_price_cents|None,
+               status: "active"|"reserved"|"gone", checked: str ("4 min geleden"), since: str}]
+    sellers   [{id, name, url, site_label, checked: str, new_today: int}]
+    errors    {url: message} or None (from the add form)
+#}
+{% block title %}{{ t("web.nav.watchlist") }}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1 class="t-h1">Watchlist</h1>
-    <p>Listings you're tracking for a price drop or a sale, and sellers whose new uploads you want first. Saved finds (the heart) stay on your Finds page.</p>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.nav.watchlist") }}</h1>
+    <p>{{ t("web.watch.lead") }}</p>
   </div>
 </div>
-
-<form class="field" method="post" action="/watchlist" style="margin-bottom:18px;max-width:680px">
-  <label class="label" for="watch-url">Add by link</label>
-  <div class="row" style="flex-wrap:nowrap">
-    <input class="input grow" id="watch-url" name="url" type="text" inputmode="url" placeholder="Paste a Vinted listing or a member's page" autocomplete="off" value="{{ link }}"{% if error %} aria-invalid="true" aria-describedby="watch-err"{% endif %}>
-    <button class="btn btn--secondary" type="submit">{{ ui.icon("eye") }}Watch</button>
+<form class="card card--pad row row--top" method="post" action="/watchlist" novalidate>
+  <div class="field grow">
+    <label class="label" for="w-url">{{ t("web.watch.add_label") }}</label>
+    <input class="input" id="w-url" name="url" type="url" inputmode="url" placeholder="https://www.marktplaats.nl/v/..."{{ ui.invalid(errors, 'url') }}>
+    {% if errors and errors.url %}{{ ui.field_error(errors, "url") }}{% else %}<p class="help">{{ t("web.watch.add_help") }}</p>{% endif %}
   </div>
-  {% if error %}<p class="help help--error" id="watch-err">{{ ui.icon("circle-alert") }}<span>{{ error }}</span></p>{% endif %}
-  <p class="help">Or open any find's menu and choose "Watch the price" or "Follow this seller".</p>
-  {% if places|length > 1 %}
-  <details class="adv" style="margin-top:6px"><summary>{{ ui.icon("chevron-right") }}Where its alerts go <small class="t-sm">every place, unless you tick some</small></summary>
-    <div class="chips" style="margin-top:8px">{% for d in places %}<label class="chip chip--sm"><input type="checkbox" name="dest" value="{{ d.id }}">{{ ui.dest_icon(d.kind) }}{{ d.name }}</label>{% endfor %}</div>
-  </details>
-  {% endif %}
+  <button class="btn btn--primary mt-6" type="submit">{{ t("web.watch.add") }}</button>
 </form>
-{% if kinds and ("item" not in kinds or "seller" not in kinds) %}
-<div class="notice notice--sun" style="margin-bottom:18px">{{ ui.icon("info") }}<div><p>{% if "item" not in kinds %}Price watches can't run in this copy of marktplaats-monitor right now.{% else %}Seller follows can't run in this copy of marktplaats-monitor right now.{% endif %} You can still add them; they start when it can.</p></div></div>
+<nav class="tabs mt-6">
+  <a href="?tab=listings"{% if tab != "sellers" %} aria-current="page"{% endif %}>{{ t("web.watch.tab_listings") }} <span class="t-3 num">{{ listings|length }}</span></a>
+  <a href="?tab=sellers"{% if tab == "sellers" %} aria-current="page"{% endif %}>{{ t("web.watch.tab_sellers") }} <span class="t-3 num">{{ sellers|length }}</span></a>
+</nav>
+{% if tab == "sellers" %}
+<div class="slist">
+  {% for s in sellers %}
+  <article class="srow">
+    <span class="srow__bar" aria-hidden="true"></span>
+    <div class="srow__main">
+      <a class="srow__name" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
+      <p class="srow__line"><span>{{ ui.icon("globe") }}{{ s.site_label }}</span><span>{{ ui.icon("clock") }}{{ t("web.watch.checked", ago=s.checked) }}</span></p>
+    </div>
+    <div class="srow__side">
+      <p class="srow__today"><b class="num">{{ s.new_today|num }}</b>{{ t("web.searches.today") }}</p>
+      <form method="post" action="/watchlist/{{ s.id }}/delete"><button class="btn btn--ghost btn--sm" type="submit">{{ t("web.watch.stop") }}</button></form>
+    </div>
+  </article>
+  {% else %}<p>{{ t("web.watch.no_sellers") }}</p>
+  {% endfor %}
+</div>
+{% else %}
+<div class="feed">
+  {% for w in listings %}
+  <article class="lst">
+    <a class="lst__photo" href="{{ w.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% if w.photo %}<img src="{{ w.photo }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph">{{ ui.icon("image", "i-lg") }}</span>{% endif %}</a>
+    <div class="lst__main">
+      <h3 class="lst__title"><a href="{{ w.url }}" target="_blank" rel="noopener">{{ w.title }}</a></h3>
+      <div class="lst__chips"><span class="status status--{{ {'active': 'watching', 'reserved': 'stuck', 'gone': 'paused'}[w.status] }}">{{ t("web.watch.status_" ~ w.status) }}</span><span class="t-sm">{{ t("web.watch.checked", ago=w.checked) }} · {{ t("web.watch.since", since=w.since) }}</span></div>
+    </div>
+    <div class="lst__side">
+      <p class="lst__price">{{ w.price_cents|price(w.price_type) }}</p>
+      {% if w.first_price_cents and w.first_price_cents != w.price_cents %}<p class="lst__was">{{ w.first_price_cents|money }}</p>{% endif %}
+      <div class="lst__actions"><form method="post" action="/watchlist/{{ w.id }}/delete"><button class="btn btn--ghost btn--sm" type="submit">{{ t("web.watch.stop") }}</button></form></div>
+    </div>
+  </article>
+  {% else %}
+  <section class="empty field-panel field-panel--blue">
+    <div class="empty__text"><h2 class="t-h2">{{ t("web.watch.none_title") }}</h2><p>{{ t("web.watch.none_body") }}</p></div>
+    {{ ui.rein("find") }}
+  </section>
+  {% endfor %}
+</div>
 {% endif %}
-
-<div class="tabs" role="tablist" aria-label="Watchlist">
-  <button class="tab" role="tab" id="tab-items" aria-controls="p-items" aria-selected="true">Listings <span class="badge">{{ items|length }}</span></button>
-  <button class="tab" role="tab" id="tab-sellers" aria-controls="p-sellers" aria-selected="false" tabindex="-1">Sellers <span class="badge">{{ sellers|length }}</span></button>
-</div>
-
-<div class="tabpanel" id="p-items" role="tabpanel" aria-labelledby="tab-items">
-  <p class="t-sm" style="margin-bottom:14px">We look at each listing about every 30 minutes and tell you when the price drops, or when it's reserved or sold.</p>
-  {% if items %}
-  <div class="card">
-    {% for w in items %}
-    <div class="wrow wrow--watch">
-      <div class="wrow__img">{% if w.photo %}<img src="{{ w.photo }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}</div>
-      <div class="wrow__main">
-        <a class="wrow__title" href="{{ w.url }}" target="_blank" rel="noopener">{{ w.title }}</a>
-        <span class="row" style="gap:8px">
-          {% if w.status == "reserved" %}<span class="badge badge--warn">{{ ui.icon("hourglass") }}{{ w.status_label }}</span>
-          {% elif w.status == "sold" %}<span class="badge">{{ ui.icon("package") }}{{ w.status_label }}</span>
-          {% else %}<span class="badge badge--ok">{{ ui.icon("eye") }}{{ w.status_label }}</span>{% endif %}
-          <span class="wrow__sub">{{ w.tld }} · checked {{ w.checked }}{% if not w.active %} · alerts off{% endif %}</span>
-        </span>
-        {% if w.error %}<span class="wrow__sub" style="color:var(--c-danger-ink)">Last look didn't work: {{ w.error }}</span>{% endif %}
-        {{ routes(w) }}
-      </div>
-      <div class="wrow__price"><b>{{ w.now }}</b>{% if w.price_note %}<s style="text-decoration:none">{{ w.price_note }}</s>{% endif %}</div>
-      <div class="wrow__act row" style="gap:2px;flex-wrap:nowrap">
-        <a class="btn btn--icon btn--sm" href="{{ w.url }}" target="_blank" rel="noopener" aria-label="Open on Vinted" title="Open on Vinted">{{ ui.icon("external-link", "i-sm") }}</a>
-        <form method="post" action="/watchlist/{{ w.id }}/delete"><button class="btn btn--icon btn--sm" type="submit" aria-label="Stop watching {{ w.title }}" title="Stop watching">{{ ui.icon("x", "i-sm") }}</button></form>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="card card--pad stack"><h2 class="t-h2">Nothing on your watchlist</h2><p>Watch a listing to hear when its price drops or it sells. Open any find's menu and choose "Watch the price", or paste a listing link above.</p><a class="btn btn--primary btn--sm" href="{{ url('home') }}" style="justify-self:start">Go to finds</a></div>
-  {% endif %}
-</div>
-
-<div class="tabpanel" id="p-sellers" role="tabpanel" aria-labelledby="tab-sellers" hidden>
-  <p class="t-sm" style="margin-bottom:14px">Get an alert when one of these sellers lists something new, whatever it is.</p>
-  {% if sellers %}
-  <div class="card">
-    {% for sl in sellers %}
-    <div class="wrow wrow--seller">
-      <span class="avatar" style="--sc: var(--s-{{ loop.index0 % 7 + 1 }})" aria-hidden="true">{{ sl.initial }}</span>
-      <div class="wrow__main">
-        <a class="wrow__title" href="{{ sl.url }}" target="_blank" rel="noopener">{{ sl.login }}</a>
-        <span class="wrow__sub">{{ sl.tld }} · checked {{ sl.checked }}</span>
-        {% if sl.error %}<span class="wrow__sub" style="color:var(--c-danger-ink)">Last look didn't work: {{ sl.error }}</span>{% endif %}
-        {{ routes(sl) }}
-      </div>
-      <form method="post" action="/watchlist/{{ sl.id }}/toggle"><button class="btn btn--ghost btn--sm" type="submit" aria-pressed="{{ 'true' if sl.on else 'false' }}">{{ ui.icon("bell" if sl.on else "bell-off", "i-sm") }}{{ "Alerts on" if sl.on else "Alerts off" }}</button></form>
-      <form method="post" action="/watchlist/{{ sl.id }}/delete"><button class="btn btn--icon btn--sm" type="submit" aria-label="Stop following {{ sl.login }}" title="Stop following">{{ ui.icon("x", "i-sm") }}</button></form>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="card card--pad stack"><h2 class="t-h2">No sellers followed</h2><p>Follow a seller from any find's menu, or paste their member page above, to hear about everything new they list.</p></div>
-  {% endif %}
-</div>
 {% endblock %}

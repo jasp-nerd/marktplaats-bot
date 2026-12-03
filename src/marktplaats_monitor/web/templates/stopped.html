@@ -1,12 +1,13 @@
 {% extends "bare.html" %}
-{% block title %}Stopped{% endblock %}
+{# Shown after Settings > Stop. Context: how_to_start (a sentence for this install). #}
+{% block title %}{{ t("web.stopped.title") }}{% endblock %}
 {% block content %}
-<section class="field-panel empty" aria-labelledby="stopped-title" style="margin-top:12px">
+<section class="empty field-panel field-panel--blue" aria-labelledby="stopped-title">
   <div class="empty__text">
-    <h1 class="t-h1" id="stopped-title">marktplaats-monitor has stopped</h1>
-    <p class="t-lead">No checks and no alerts for now. Your searches and finds are kept.</p>
+    <h1 class="t-h1" id="stopped-title">{{ t("web.stopped.h1") }}</h1>
+    <p class="t-lead">{{ t("web.stopped.lead") }}</p>
     <p>{{ how_to_start }}</p>
   </div>
-  {{ ui.mags("sleep", "empty__art") }}
+  {{ ui.rein("sleep", "rein--lg") }}
 </section>
 {% endblock %}

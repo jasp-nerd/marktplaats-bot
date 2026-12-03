@@ -1,0 +1,130 @@
+{% import "partials/macros.html" as ui with context %}
+{#
+  "Where do the alerts go": the channel choices, shared by setup step 2 and the Meldingen
+  page's "add a place" dialog. Import with context.
+
+  Context:
+    kind         the picked channel: telegram | ntfy | discord | apprise | skip
+    errors       {field: message} or None
+    telegram     {configured: bool (a bot token is saved), bot: "@name"|None,
+                  paired: bool, chat: str|None (the chat's title), dest_id: int|None,
+                  rejected: str|None (why Telegram refused the saved token)}
+    ntfy         {topic: str (a fresh random topic), server: "https://ntfy.sh",
+                  subscribe_url: str (what the QR opens)}
+    discord_saved, apprise_saved   a webhook / Apprise address is already kept (never shown)
+  Secrets are never put back into a field: a saved one shows as "saved" and can be replaced.
+#}
+
+{% macro choice(k, title, desc, icon_name, badge=None) -%}
+<div class="choice-group">
+  <label class="choice">
+    <input type="radio" name="kind" value="{{ k }}"{% if kind == k %} checked{% endif %}>
+    {% if k == "skip" %}<span class="choice__icon">{{ ui.icon("monitor") }}</span>{% else %}{{ ui.dest_logo(k) }}{% endif %}
+    <span class="choice__text"><span class="choice__title">{{ title }}{% if badge %}<span class="provider-badge provider-badge--rec">{{ badge }}</span>{% endif %}</span><span class="choice__desc">{{ desc }}</span></span>
+    <span class="choice__tick">{{ ui.icon("check") }}</span>
+  </label>
+  {% if caller is defined %}<div class="choice-panel">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro channels() -%}
+{% set E = errors or {} %}
+<fieldset class="choices">
+  <legend class="sr-only">{{ t("wizard.alerts.h1") }}</legend>
+
+  {% call choice("telegram", "Telegram", t("wizard.alerts.telegram_desc"), "send", t("wizard.alerts.recommended")) %}
+  <div class="stack-lg" data-tg{% if telegram.paired %} data-tg-start="test"{% elif telegram.configured %} data-tg-start="pair"{% endif %}>
+    <ol class="substeps" aria-label="{{ t('wizard.tg.stages') }}">
+      <li data-tg-stage="bot" class="{{ 'is-done' if telegram.configured else 'is-now' }}"><b>1</b>{{ t("wizard.tg.stage_bot") }}</li>
+      <li data-tg-stage="pair" class="{{ 'is-done' if telegram.paired else ('is-now' if telegram.configured) }}"><b>2</b>{{ t("wizard.tg.stage_pair") }}</li>
+      <li data-tg-stage="test" class="{{ 'is-now' if telegram.paired }}"><b>3</b>{{ t("wizard.tg.stage_test") }}</li>
+    </ol>
+    <p class="notice notice--info">{{ ui.icon("lock") }}<span>{{ t("wizard.tg.trust") }}</span></p>
+
+    <div class="stack" data-tg-step="bot"{% if telegram.configured %} hidden{% endif %}>
+      <div class="qr-row">
+        <div class="qr hide-sm" data-qr="https://t.me/BotFather" aria-hidden="true"></div>
+        <ol class="steps-list">
+          <li><span>{{ t("wizard.tg.step_open") }} <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a></span></li>
+          <li><span>{{ t("wizard.tg.step_newbot") }} <span class="code">/newbot</span></span></li>
+          <li><span>{{ t("wizard.tg.step_name") }}</span></li>
+          <li><span>{{ t("wizard.tg.step_username") }}</span></li>
+          <li><span>{{ t("wizard.tg.step_token") }}</span></li>
+        </ol>
+      </div>
+      <div class="field">
+        <label class="label" for="tg-token">{{ t("wizard.tg.token_label") }}</label>
+        <input class="input input--mono" id="tg-token" name="telegram_token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AAH..." data-tg-token{{ ui.invalid(E, 'telegram_token') }}>
+        {% if E.telegram_token %}{{ ui.field_error(E, "telegram_token") }}{% else %}<p class="help" data-tg-token-state aria-live="polite">{{ t("wizard.tg.token_help") }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="stack" data-tg-step="pair"{% if not telegram.configured or telegram.paired %} hidden{% endif %}>
+      {% if telegram.rejected %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ telegram.rejected }}</span></p>{% endif %}
+      <p class="found">{{ ui.icon("circle-check-big") }}<span>{{ t("wizard.tg.your_bot") }} <b data-tg-bot>{{ telegram.bot or "" }}</b></span></p>
+      <div class="qr-row">
+        <div class="qr" data-tg-qr aria-hidden="true"></div>
+        <div class="stack">
+          <p><b class="t-ink">{{ t("wizard.tg.scan") }}</b></p>
+          <p class="t-sm">{{ t("wizard.tg.scan_why") }}</p>
+          <div class="btn-row">
+            <a class="btn btn--secondary btn--sm" data-tg-link href="#" target="_blank" rel="noopener" hidden>{{ ui.icon("send", "i-sm") }}{{ t("wizard.tg.open_telegram") }}</a>
+            <a class="btn btn--ghost btn--sm" data-tg-group href="#" target="_blank" rel="noopener" hidden>{{ ui.icon("plus", "i-sm") }}{{ t("wizard.tg.add_group") }}</a>
+          </div>
+          <p class="t-sm">{{ t("wizard.tg.or_send") }} <span class="code" data-tg-command></span></p>
+          <p class="row t-sm" data-tg-wait aria-live="polite"><span class="spinner"></span>{{ t("wizard.tg.waiting") }}</p>
+        </div>
+      </div>
+      {% if telegram.configured %}<button class="btn btn--secondary btn--sm" type="button" data-tg-pair>{{ t("wizard.tg.new_code") }}</button>{% endif %}
+    </div>
+
+    <div class="stack" data-tg-step="test"{% if not telegram.paired %} hidden{% endif %}>
+      <p class="notice notice--ok">{{ ui.icon("circle-check-big") }}<span><b>{{ t("wizard.tg.paired") }}</b> <span data-tg-chat>{{ telegram.chat or "" }}</span></span></p>
+    </div>
+    <input type="hidden" name="telegram_id" value="{{ telegram.dest_id or '' }}" data-tg-id>
+    {{ ui.field_error(E, "telegram") }}
+  </div>
+  {% endcall %}
+
+  {% call choice("ntfy", t("wizard.alerts.ntfy"), t("wizard.alerts.ntfy_desc"), "smartphone") %}
+  <div class="stack">
+    <ol class="steps-list">
+      <li><span>{{ t("wizard.ntfy.install") }} <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Google Play</a></span></li>
+      <li><span>{{ t("wizard.ntfy.scan") }}</span></li>
+    </ol>
+    <div class="qr-row">
+      <div class="qr" data-qr="{{ ntfy.subscribe_url }}" aria-hidden="true"></div>
+      <p class="t-sm">{{ t("wizard.ntfy.topic") }} <span class="code">{{ ntfy.topic }}</span><br>{{ t("wizard.ntfy.topic_why") }}</p>
+    </div>
+    <input type="hidden" name="ntfy_topic" value="{{ ntfy.topic }}">
+  </div>
+  {% endcall %}
+
+  {% call choice("discord", "Discord", t("wizard.alerts.discord_desc"), "message-circle") %}
+  <div class="stack">
+    <ol class="steps-list">
+      <li><span>{{ t("wizard.discord.step1") }}</span></li>
+      <li><span>{{ t("wizard.discord.step2") }}</span></li>
+      <li><span>{{ t("wizard.discord.step3") }}</span></li>
+    </ol>
+    <div class="field">
+      <label class="label" for="discord-url">{{ t("wizard.discord.label") }}</label>
+      <input class="input input--mono" id="discord-url" name="discord_url" type="url" autocomplete="off" spellcheck="false" placeholder="{{ t('wizard.alerts.saved_placeholder') if discord_saved else 'https://discord.com/api/webhooks/...' }}"{{ ui.invalid(E, 'discord_url') }}>
+      {% if E.discord_url %}{{ ui.field_error(E, "discord_url") }}{% else %}<p class="help">{{ t("wizard.discord.help") }}</p>{% endif %}
+    </div>
+  </div>
+  {% endcall %}
+
+  {% call choice("apprise", t("wizard.alerts.other"), t("wizard.alerts.other_desc"), "mail") %}
+  <div class="stack">
+    <div class="field">
+      <label class="label" for="apprise-url">{{ t("wizard.apprise.label") }}</label>
+      <input class="input input--mono" id="apprise-url" name="apprise_url" type="text" autocomplete="off" spellcheck="false" placeholder="{{ t('wizard.alerts.saved_placeholder') if apprise_saved else 'mailtos://naam:app-wachtwoord@gmail.com' }}"{{ ui.invalid(E, 'apprise_url') }}>
+      {% if E.apprise_url %}{{ ui.field_error(E, "apprise_url") }}{% else %}<p class="help">{{ t("wizard.apprise.help") }} <a href="https://github.com/caronc/apprise/wiki" target="_blank" rel="noopener">{{ t("wizard.apprise.list") }}</a></p>{% endif %}
+    </div>
+  </div>
+  {% endcall %}
+
+  {{ choice("skip", t("wizard.alerts.skip"), t("wizard.alerts.skip_desc"), "monitor") }}
+</fieldset>
+{%- endmacro %}

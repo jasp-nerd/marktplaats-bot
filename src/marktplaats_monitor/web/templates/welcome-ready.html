@@ -1,0 +1,36 @@
+{% extends "ob_base.html" %}
+{#
+  Step 6: done. Context (besides ob_base.html's):
+    summary    {search: str|None, place: str|None, ai: str|None (provider label)}
+    machine    {login: bool|None, keep_awake: bool|None} (None hides a switch: no installer
+               service, not a Mac, or a container; see core.machine_switches)
+    telemetry  the "share anonymous counts" switch, as it stands
+    telegram_bot  "@name" when Telegram is connected (the bot can add searches too), or None
+#}
+{% block title %}{{ t("wizard.ready.title") }}{% endblock %}
+{% block action %}/welcome/finish{% endblock %}
+{% block question %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.ready.h1") }}</h1>
+<ul class="chips" aria-label="{{ t('wizard.ready.summary') }}">
+  {% if summary.search %}<li class="chip">{{ ui.icon("search") }}{{ summary.search }}</li>{% endif %}
+  <li class="chip">{{ ui.icon("bell") }}{{ summary.place or t("wizard.ready.browser_only") }}</li>
+  {% if summary.ai %}<li class="chip">{{ ui.icon("sparkles") }}{{ summary.ai }}</li>{% endif %}
+</ul>
+<p class="notice notice--warn">{{ ui.icon("laptop") }}<span>{{ t("wizard.ready.keep_on") }}</span></p>
+<div class="card card--pad">
+  {% if machine.login is not none %}
+  <label class="setting"><span class="setting__text"><b>{{ t("wizard.ready.login") }}</b><span>{{ t("wizard.ready.login_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="start_at_login"{% if machine.login %} checked{% endif %}></label>
+  {% endif %}
+  {% if machine.keep_awake is not none %}
+  <label class="setting"><span class="setting__text"><b>{{ t("wizard.ready.awake") }}</b><span>{{ t("wizard.ready.awake_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="keep_awake"{% if machine.keep_awake %} checked{% endif %}></label>
+  {% endif %}
+  <label class="setting"><span class="setting__text"><b>{{ t("wizard.ready.telemetry") }}</b><span>{{ t("wizard.ready.telemetry_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="telemetry"{% if telemetry %} checked{% endif %}></label>
+</div>
+{% if telegram_bot %}<p>{{ t("wizard.ready.bot_tip", bot=telegram_bot) }}</p>{% endif %}
+{% endblock %}
+{% block cta %}{{ t("wizard.ready.cta") }}{% endblock %}
+{% block field_class %}field-panel--orange{% endblock %}
+{% block field %}
+<p class="ob__say"><b>{{ t("wizard.ready.say_title") }}</b>{{ t("wizard.ready.say") }}</p>
+{{ ui.rein("point") }}
+{% endblock %}

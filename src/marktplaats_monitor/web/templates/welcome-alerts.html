@@ -1,0 +1,34 @@
+{% extends "ob_base.html" %}
+{#
+  Step 2: where the alerts go. Context: what partials/channels.html takes
+  (kind, telegram, ntfy, discord_saved, apprise_saved), plus ob_base.html's.
+  Posting saves the picked place as a draft destination; Telegram pairs itself on this page.
+#}
+{% import "partials/channels.html" as ch with context %}
+{% block title %}{{ t("wizard.alerts.title") }}{% endblock %}
+{% block action %}{{ url("welcome_alerts") }}{% endblock %}
+{% block question %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.alerts.h1") }}</h1>
+<p class="t-lead">{{ t("wizard.alerts.lead") }}</p>
+{{ ch.channels() }}
+{% endblock %}
+{% block back %}<a class="btn btn--ghost" href="{{ url('welcome') }}">{{ t("web.common.back") }}</a>{% endblock %}
+{% block field_class %}field-panel--blue{% endblock %}
+{% block field %}
+<p class="ob__say"><b>{{ t("wizard.alerts.say_title") }}</b>{{ t("wizard.alerts.say") }}</p>
+<div class="notif" data-preview-for="ntfy apprise" aria-hidden="true">
+  <img src="{{ static('img/rein/rein-head.webp') }}" alt="">
+  <span><b>{{ t("wizard.sample.title") }}</b>{{ 27500|money }} · {{ t("wizard.sample.meta", km=4200|km) }}</span>
+</div>
+<div class="chatmock" data-preview-for="telegram discord" aria-hidden="true">
+  <img src="{{ static('img/demo/demo-racefiets.webp') }}" alt="">
+  <div class="chatmock__body">
+    <b>{{ 27500|money }} · {{ t("wizard.sample.title") }}</b>
+    <span>{{ t("wizard.sample.meta", km=4200|km) }}</span>
+    <span>{{ t("wizard.sample.search") }}</span>
+  </div>
+  <div class="chatmock__btns"><span>{{ t("wizard.sample.open") }}</span><span>{{ t("wizard.sample.watch") }}</span></div>
+</div>
+{{ ui.rein("alert") }}
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/qrcode.js') }}"></script>{% endblock %}

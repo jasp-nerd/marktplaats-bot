@@ -1,184 +1,104 @@
 {% extends "base.html" %}
-{% block title %}Alerts{% endblock %}
+{#
+  Meldingen: where alerts go. One card per place, a test button on each, a way to pause
+  everything for a while, and the alerts that could not be sent.
+
+  Context (besides base.html's):
+    destinations [{id, kind, name, target: str (masked, never a whole secret: "@mijn_bot in
+                  Rein-chat", "ntfy.sh/mm-7f3a...", "Discord-webhook ...4f2a"), active: bool,
+                  paused_until: str|None ("tot 15:30"), problem: str|None (plain words, names
+                  the fix), last_ok: str|None ("2 min geleden"), routes: str ("Alle
+                  zoekopdrachten" or names), silent: bool, notify_status: bool}]
+    quiet_until  str|None: everything is quiet until this time ("tot morgen 08:00")
+    unsent       [{when, title, place, reason}] alerts that could not be delivered (last 7 days)
+    plus what partials/channels.html takes for the add dialog (kind, telegram, ntfy,
+    discord_saved=False, apprise_saved=False, errors)
+#}
+{% import "partials/channels.html" as ch with context %}
+{% block title %}{{ t("web.nav.alerts") }}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1 class="t-h1">Where alerts go</h1>
-    <p>Each search sends to one or more of these. Choose which on the search itself; a search with none picked sends to all of them.</p>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.nav.alerts") }}</h1>
+    <p>{{ t("web.alerts.lead") }}</p>
   </div>
-  <div class="page-head__actions">
-    <button class="btn btn--primary" type="button" data-open="add-dest">{{ ui.icon("plus") }}Add a place</button>
-  </div>
+  <button class="btn btn--primary" type="button" data-open="add-place">{{ ui.icon("plus") }}{{ t("web.alerts.add") }}</button>
 </div>
 
-<div class="dests">
-  {% for dd in dests|sort(attribute="status") %}
-  <article class="card dest{% if dd.status == 'failing' %} dest--failing{% endif %}" aria-labelledby="dest-{{ dd.id }}">
+<section class="card card--pad row row--between">
+  <div class="stack-sm">
+    <h2 class="t-h3">{{ t("web.alerts.quiet_title") }}</h2>
+    <p class="t-sm">{% if quiet_until %}{{ t("web.alerts.quiet_on", until=quiet_until) }}{% else %}{{ t("web.alerts.quiet_off") }}{% endif %}</p>
+  </div>
+  <form class="btn-row" method="post" action="/alerts/quiet">
+    {% if quiet_until %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="off">{{ t("web.alerts.quiet_end") }}</button>
+    {% else %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button><button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ t("web.alerts.quiet_morning") }}</button>{% endif %}
+  </form>
+</section>
+
+<div class="dests mt-4">
+  {% for d in destinations %}
+  <article class="dest card card--pad">
     <div class="dest__head">
-      <span class="dest__logo dest__logo--{{ dd.kind }}">{{ ui.dest_icon(dd.kind) }}</span>
-      <div class="dest__name"><b id="dest-{{ dd.id }}">{{ dd.name }}</b><small>{{ dd.label }}</small></div>
-      {# Green only when something actually arrived through it. #}
-      {% if dd.status == "failing" %}<span class="badge badge--bad">{{ ui.icon("circle-alert") }}{{ dd.status_label }}</span>
-      {% elif dd.status in ("waiting", "warn", "paused") %}<span class="badge badge--warn">{{ ui.icon("triangle-alert" if dd.status == "warn" else "hourglass") }}{{ dd.status_label }}</span>
-      {% elif dd.status == "untested" %}<span class="badge">{{ ui.icon("send") }}{{ dd.status_label }}</span>
-      {% else %}<span class="badge badge--ok">{{ ui.icon("check") }}{{ dd.status_label }}</span>{% endif %}
-    </div>
-    <form class="dest__body" data-autosave="/destinations/{{ dd.id }}/options">
-      {% if dd.status == "failing" %}
-      <div class="notice notice--danger" style="margin-bottom:6px">{{ ui.icon("circle-alert") }}<div><p><strong>{{ dd.detail }}</strong></p><p>Send a test to see what's wrong. If it keeps failing, remove it and add it again, or use a notification on your phone instead.</p></div></div>
-      {% elif dd.status == "paused" %}
-      <div class="notice notice--sun" style="margin-bottom:6px">{{ ui.icon("hourglass") }}<div><p><strong>{{ dd.detail }}</strong></p></div></div>
-      {% elif dd.status == "warn" %}
-      <div class="notice notice--sun" style="margin-bottom:6px">{{ ui.icon("triangle-alert") }}<div><p><strong>{{ dd.detail }}</strong></p><p><a href="#telegram-bot" style="color:inherit">Add the token</a>, then send a test.</p></div></div>
-      {% else %}
-      <p class="t-sm" style="padding-bottom:4px">{{ dd.detail }}</p>
-      {% endif %}
-      <details class="dest__opts" data-collapse-sm open>
-      <summary>{{ ui.icon("chevron-right", "i-sm") }}<span>Options</span><small class="t-sm">Name, what to send, sound{% if dd.kind == "discord" %}, look and pings{% elif dd.kind == "telegram" %}, look{% elif dd.kind == "ntfy" %}, priority and server{% elif dd.kind == "webhook" %}, headers{% endif %}</small></summary>
-      <div class="rows">
-        <div class="field"><label class="label" for="nm-{{ dd.id }}">Name <small>so you recognise it</small></label><input class="input" id="nm-{{ dd.id }}" name="name" type="text" maxlength="80" required value="{{ dd.name }}" style="max-width:320px;min-height:38px"><p class="help help--error" data-error-for="name" hidden></p></div>
-        <div class="set"><div class="set__text"><span class="t-h3" id="ns-{{ dd.id }}">Tell me when something stops working</span><span class="t-sm">A message here when a search has been stuck for a while, when Vinted keeps turning checks away, when a new version is out, and when marktplaats-monitor updated itself. Without one, nobody hears about it until they look at this page.</span></div><label class="switch"><input type="checkbox" name="notify_status" value="1"{% if dd.notify_status %} checked{% endif %} aria-labelledby="ns-{{ dd.id }}"></label></div>
-        {% set tier_names = [("steal", "Big bargains", "40% or more under the typical price"), ("deal", "Bargains", "20% or more under"), ("normal", "Everything else", "")] %}
-        <fieldset class="set set--stack" style="border:0;margin:0"><legend class="set__text"><span class="t-h3">Send these</span><span class="t-sm">Compared with the search's typical price. New searches count as "everything else" until they know it.</span></legend>
-          <div class="chips">{% for key, label, hint in tier_names %}<label class="chip chip--sm chip--check" title="{{ hint }}"><input type="checkbox" name="tiers" value="{{ key }}"{% if key in dd.opts.tiers %} checked{% endif %}>{{ ui.icon("check", "chip__tick") }}{{ label }}{% if hint %} <small class="t-sm">{{ hint }}</small>{% endif %}</label>{% endfor %}</div>
-          <p class="help help--error" data-error-for="tiers" hidden></p>
-          {% if dd.opts.legacy_pct %}<p class="help">Set up before 2.2 to take listings {{ dd.opts.legacy_pct }}% or more under the typical price, shown here as the closest choice. Changing anything here keeps these choices instead.</p>{% endif %}
-        </fieldset>
-        <div class="set"><div class="set__text"><span class="t-h3" id="wa-{{ dd.id }}">Watchlist alerts</span><span class="t-sm">Price drops and sales of listings you watch, and new uploads from sellers you follow. These come whatever the choice above.</span></div><label class="switch"><input type="checkbox" name="watch_alerts" value="1"{% if dd.opts.watch_alerts %} checked{% endif %} aria-labelledby="wa-{{ dd.id }}"></label></div>
-        <fieldset class="set set--stack" style="border:0;margin:0"><legend class="set__text"><span class="t-h3">Without sound</span><span class="t-sm">These arrive quietly, no buzz</span></legend>
-          <div class="chips">{% for key, label, hint in tier_names %}<label class="chip chip--sm chip--check"><input type="checkbox" name="silent_tiers" value="{{ key }}"{% if key in dd.opts.silent_tiers %} checked{% endif %}>{{ ui.icon("check", "chip__tick") }}{{ label }}</label>{% endfor %}</div>
-        </fieldset>
-        {% if dd.kind == "discord" %}
-        <div class="set"><div class="set__text"><span class="t-h3">Look</span><span class="t-sm">Big card with photos, or one line</span></div><div class="seg" role="radiogroup" aria-label="Discord look"><label><input type="radio" name="style" value="card"{% if dd.opts.style != "compact" %} checked{% endif %}>Card</label><label><input type="radio" name="style" value="compact"{% if dd.opts.style == "compact" %} checked{% endif %}>Compact</label></div></div>
-        <fieldset class="set set--stack" style="border:0;margin:0"><legend class="set__text"><span class="t-h3">Ping for</span><span class="t-sm">Which listings mention the person or role below</span></legend>
-          <div class="chips">{% for key, label, hint in tier_names %}<label class="chip chip--sm chip--check"><input type="checkbox" name="ping_tiers" value="{{ key }}"{% if key in dd.opts.ping_tiers %} checked{% endif %}>{{ ui.icon("check", "chip__tick") }}{{ label }}</label>{% endfor %}</div>
-        </fieldset>
-        <div class="set set--stack"><div class="set__text"><span class="t-h3">Ping someone</span><span class="t-sm">Type @everyone to buzz phones even when the server is muted, a role's ID number, or user: and a person's ID number for just them (Discord can't look names up for webhooks). Copy an ID by turning on Developer Mode, then right-clicking the role or person.</span></div><div class="field"><input class="input" style="max-width:260px;min-height:38px" type="text" name="mention" value="{% if dd.opts.mention.startswith('<@&') %}{{ dd.opts.mention[3:-1] }}{% elif dd.opts.mention.startswith('<@') %}user:{{ dd.opts.mention[2:-1]|replace('!', '') }}{% else %}{{ dd.opts.mention }}{% endif %}" placeholder="@everyone, 1234567890 or user:1234567890" aria-label="Who to ping"><p class="help help--error" data-error-for="mention" hidden></p></div></div>
-        <div class="set"><div class="set__text"><span class="t-h3" id="sl-{{ dd.id }}">Never buzz</span><span class="t-sm">Every alert arrives without a notification sound, pings included.</span></div><label class="switch"><input type="checkbox" name="silent" value="1"{% if dd.opts.silent %} checked{% endif %} aria-labelledby="sl-{{ dd.id }}"></label></div>
-        <details class="adv"><summary>{{ ui.icon("chevron-right") }}Thread, name and picture</summary><div class="stack">
-          <div class="field"><label class="label" for="th-{{ dd.id }}">Thread ID <small>optional, to post inside a thread or forum post</small></label><input class="input num" id="th-{{ dd.id }}" name="thread_id" type="text" inputmode="numeric" value="{{ dd.opts.thread_id }}" style="max-width:260px;min-height:38px"><p class="help help--error" data-error-for="thread_id" hidden></p></div>
-          <div class="field"><label class="label" for="un-{{ dd.id }}">Name it posts as <small>optional</small></label><input class="input" id="un-{{ dd.id }}" name="username" type="text" maxlength="80" value="{{ dd.opts.username }}" placeholder="marktplaats-monitor" style="max-width:260px;min-height:38px"></div>
-          <div class="field"><label class="label" for="av-{{ dd.id }}">Picture <small>optional, an https:// image address</small></label><input class="input" id="av-{{ dd.id }}" name="avatar_url" type="text" inputmode="url" value="{{ dd.opts.avatar_url }}" placeholder="https://" style="min-height:38px"><p class="help help--error" data-error-for="avatar_url" hidden></p></div>
-        </div></details>
-        {% elif dd.kind == "telegram" %}
-        <div class="set"><div class="set__text"><span class="t-h3">Look</span><span class="t-sm">One photo with buttons, or all photos. All photos is new: it opens each listing on Vinted first, so its alerts can take a moment longer.</span></div><div class="seg" role="radiogroup" aria-label="Telegram look"><label><input type="radio" name="style" value="photo"{% if dd.opts.style != "gallery" %} checked{% endif %}>Photo</label><label><input type="radio" name="style" value="gallery"{% if dd.opts.style == "gallery" %} checked{% endif %}>All photos</label></div></div>
-        <div class="set"><div class="set__text"><span class="t-h3" id="sl-{{ dd.id }}">Never buzz</span><span class="t-sm">Every alert arrives without a notification sound.</span></div><label class="switch"><input type="checkbox" name="silent" value="1"{% if dd.opts.silent %} checked{% endif %} aria-labelledby="sl-{{ dd.id }}"></label></div>
-        <div class="field"><label class="label" for="th-{{ dd.id }}">Topic ID <small>optional, for a group with topics</small></label><input class="input num" id="th-{{ dd.id }}" name="thread_id" type="text" inputmode="numeric" value="{{ dd.opts.thread_id }}" style="max-width:260px;min-height:38px"><p class="help help--error" data-error-for="thread_id" hidden></p></div>
-        {% elif dd.kind == "ntfy" %}
-        <div class="set"><div class="set__text"><span class="t-h3">Priority</span><span class="t-sm">High can break through Do Not Disturb</span></div><select class="select" name="priority" style="width:130px;min-height:38px;font-size:14px" aria-label="Priority">{% for v, l in [("1", "Lowest"), ("2", "Low"), ("3", "Normal"), ("4", "High"), ("5", "Urgent")] %}<option value="{{ v }}"{% if dd.opts.priority == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-        <details class="adv"><summary>{{ ui.icon("chevron-right") }}Your own ntfy server</summary><div class="stack">
-          <div class="field"><label class="label" for="sv-{{ dd.id }}">Server</label><input class="input" id="sv-{{ dd.id }}" name="server" type="text" inputmode="url" value="{{ dd.opts.server }}" style="min-height:38px"><p class="help">ntfy.sh unless you run your own. The phone app must use the same server.</p><p class="help help--error" data-error-for="server" hidden></p></div>
-          <div class="field"><label class="label" for="tk-{{ dd.id }}">Access token <small>optional, for a protected topic</small></label><input class="input" id="tk-{{ dd.id }}" name="ntfy_token" type="password" autocomplete="off" placeholder="{{ 'Set. Type a new one to replace it' if dd.opts.token_set else 'tk_...' }}" style="min-height:38px">{% if dd.opts.token_set %}<label class="row t-sm" style="gap:6px;margin-top:6px"><input type="checkbox" name="clear_ntfy_token" value="1">Remove the token</label>{% endif %}</div>
-        </div></details>
-        {% elif dd.kind == "webhook" %}
-        <div class="field"><label class="label" for="hd-{{ dd.id }}">Extra headers <small>one per line, like Authorization: Bearer ...</small></label><textarea class="textarea" id="hd-{{ dd.id }}" name="headers" rows="2" spellcheck="false" placeholder="{{ 'Sends ' ~ dd.opts.headers|join(', ') ~ '. Type new lines to replace them' if dd.opts.headers else 'X-Api-Key: ...' }}"></textarea>{% if dd.opts.headers %}<label class="row t-sm" style="gap:6px;margin-top:6px"><input type="checkbox" name="clear_headers" value="1">Remove the headers</label>{% endif %}<p class="help help--error" data-error-for="headers" hidden></p></div>
-        {% endif %}
-        <div class="set set--stack"><div class="set__text"><span class="t-h3">Used by</span></div>
-          <div class="chips">
-            {% for sr in dd.searches %}<a class="tag" href="{{ url('search_edit', id=sr.id) }}#where"><i class="sdot" style="--sc: {{ sr.color }}"></i>{{ sr.name }}</a>{% else %}<span class="t-sm">No searches send here. Tick it in a search's "Where alerts go".</span>{% endfor %}
-          </div>
-        </div>
+      {{ ui.dest_logo(d.kind) }}
+      <div class="grow">
+        <h2 class="t-h3">{{ d.name }}</h2>
+        <p class="t-sm">{{ t("web.alerts.kind." ~ d.kind) }} · {{ d.target }}</p>
       </div>
-      </details>
-      {% if dd.kind in ("discord", "telegram") and dd.can_test %}
-      <details class="dest__opts" data-sample="/destinations/{{ dd.id }}/preview">
-        <summary>{{ ui.icon("chevron-right", "i-sm") }}<span>What it looks like</span><small class="t-sm">A made-up listing, with these options</small></summary>
-        <div data-sample-box><p class="t-sm">Loading…</p></div>
-      </details>
-      {% endif %}
+      {% if d.problem %}<span class="status status--blocked">{{ t("web.alerts.state_broken") }}</span>
+      {% elif d.paused_until %}<span class="status status--paused">{{ t("web.alerts.state_paused") }}</span>
+      {% else %}<span class="status status--watching">{{ t("web.alerts.state_ok") }}</span>{% endif %}
+    </div>
+    {% if d.problem %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ d.problem }}</span></p>
+    {% elif d.paused_until %}<p class="notice notice--warn">{{ ui.icon("pause") }}<span>{{ t("web.alerts.paused_until", until=d.paused_until) }}</span></p>{% endif %}
+    <dl class="kv">
+      <dt>{{ t("web.alerts.routes") }}</dt><dd>{{ d.routes }}</dd>
+      <dt>{{ t("web.alerts.last_ok") }}</dt><dd>{{ d.last_ok or t("web.alerts.never") }}</dd>
+    </dl>
+    <form class="stack" method="post" action="/destinations/{{ d.id }}/options" data-autosave>
+      <label class="setting"><span class="setting__text"><b>{{ t("web.alerts.silent") }}</b><span>{{ t("web.alerts.silent_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="silent"{% if d.silent %} checked{% endif %}></label>
+      <label class="setting"><span class="setting__text"><b>{{ t("web.alerts.notify_status") }}</b><span>{{ t("web.alerts.notify_status_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="notify_status"{% if d.notify_status %} checked{% endif %}></label>
     </form>
-    <div class="dest__foot">
-      {% if dd.can_test %}<button class="btn btn--secondary btn--sm" type="button" data-test-dest="{{ dd.id }}">{{ ui.icon("send", "i-sm") }}Send a test</button>{% endif %}
-      <span class="grow"></span>
-      <button class="btn btn--ghost btn--sm" type="button" data-confirm="delete-dest" data-name="{{ dd.name }}" data-action="/destinations/{{ dd.id }}/delete">{{ ui.icon("trash-2", "i-sm") }}Remove</button>
+    <div class="btn-row">
+      <form method="post" action="/destinations/{{ d.id }}/test" data-json="1"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("send", "i-sm") }}{{ t("web.alerts.test") }}</button></form>
+      <form method="post" action="/destinations/{{ d.id }}/delete" data-confirm="dest-delete"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("trash-2", "i-sm") }}{{ t("web.common.delete") }}</button></form>
     </div>
   </article>
   {% endfor %}
-
-  {% if telegram.configured or dests|selectattr("kind", "equalto", "telegram")|list %}
-  <article class="card dest" id="telegram-bot" aria-labelledby="dest-tg-bot">
-    <div class="dest__head">
-      <span class="dest__logo dest__logo--telegram">{{ ui.icon("send") }}</span>
-      <div class="dest__name"><b id="dest-tg-bot">Telegram bot</b><small>{% if telegram.configured %}{% if telegram.bot %}@{{ telegram.bot }}{% else %}Bot{% endif %} · {{ telegram.masked }}{% else %}No bot yet{% endif %}</small></div>
-      {% if telegram.configured and telegram.bot %}<span class="badge badge--ok">{{ ui.icon("check") }}Ready</span>{% elif telegram.rejected %}<span class="badge badge--bad">{{ ui.icon("circle-alert") }}Not running</span>{% elif telegram.configured %}<span class="badge badge--warn">{{ ui.icon("triangle-alert") }}Not recognised</span>{% else %}<span class="badge badge--warn">{{ ui.icon("triangle-alert") }}Needs a token</span>{% endif %}
+  {% if not destinations %}
+  <section class="empty field-panel field-panel--blue">
+    <div class="empty__text">
+      <h2 class="t-h2">{{ t("web.alerts.none_title") }}</h2>
+      <p>{{ t("web.alerts.none_body") }}</p>
+      <div class="btn-row"><button class="btn btn--primary" type="button" data-open="add-place">{{ ui.icon("plus") }}{{ t("web.alerts.add") }}</button></div>
     </div>
-    <div class="dest__body">
-      {% if telegram.rejected %}<div class="notice notice--danger">{{ ui.icon("circle-alert") }}<div><p><strong>{{ telegram.rejected }}</strong></p></div></div>{% elif telegram.configured and not telegram.bot %}<p class="t-sm">Telegram couldn't be reached just now to check this bot. If alerts don't arrive, {% if telegram.from_env %}make a new token with BotFather and put it in MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN.{% else %}make a new token with BotFather and paste it below.{% endif %}</p>{% endif %}
-      {% if telegram.from_env %}
-      <p class="t-sm">Its token comes from <span class="code">MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN</span> in this copy's environment, so it's changed there, not here. With Docker that's the <span class="code">environment:</span> section of docker-compose.yml (then <span class="code">docker compose up -d</span>), or the app's settings in a NAS app store.</p>
-      {% else %}
-      <p class="t-sm">Every Telegram place sends through this bot. {% if telegram.configured %}To use another bot, paste its token from BotFather.{% else %}Paste the token BotFather gave you: open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send <span class="code">/mybots</span>, pick your bot, then <b>API Token</b>.{% endif %}</p>
-      <div class="field" data-tg-token>
-        <label class="label" for="tg-token-card">{{ "New bot token" if telegram.configured else "Bot token" }}</label>
-        <div class="row token-row">
-          <input class="input grow" id="tg-token-card" name="telegram_token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AAH4k…">
-          <button class="btn btn--secondary" type="button" data-tg-token-save>Check and save</button>
-        </div>
-        <p class="help" data-tg-token-help>We check it with Telegram, then keep it on this computer.</p>
-      </div>
-      {% endif %}
-    </div>
-    {% if telegram.configured and not telegram.from_env %}
-    <div class="dest__foot">
-      <span class="grow"></span>
-      <button class="btn btn--ghost btn--sm" type="button" data-confirm="remove-bot" data-action="/destinations/telegram/token/remove">{{ ui.icon("trash-2", "i-sm") }}Remove the bot</button>
-    </div>
-    {% endif %}
-  </article>
+    {{ ui.rein("alert") }}
+  </section>
   {% endif %}
-
-  <article class="card dest" aria-labelledby="dest-browser" data-browser-card>
-    <div class="dest__head">
-      <span class="dest__logo dest__logo--browser">{{ ui.icon("monitor") }}</span>
-      <div class="dest__name"><b id="dest-browser">This browser</b><small>Only while this page is open</small></div>
-      <span class="badge">{{ ui.icon("clock") }}While open</span>
-    </div>
-    <div class="dest__body">
-      <p class="t-sm">A chime and a pop-up when a find arrives, while a marktplaats-monitor tab is open on this device. Nothing to set up, but you'll miss finds while it's closed.</p>
-      <div class="rows">
-        <div class="set"><div class="set__text"><span class="t-h3">Play a sound</span><span class="t-sm">A short chime per new find</span></div><label class="switch"><input type="checkbox" data-sound-switch aria-label="Play a sound"></label></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Pop-up notifications</span><span class="t-sm" data-notify-state>Your browser asks once for permission</span></div><button class="btn btn--secondary btn--sm" type="button" data-notify-allow>Allow</button></div>
-      </div>
-    </div>
-  </article>
-
-  <button class="card" type="button" data-open="add-dest" style="border:0;cursor:pointer;display:grid;place-items:center;align-content:center;gap:10px;padding:32px;background:var(--c-surface-2);color:var(--c-text-2);font:inherit;box-shadow:inset 0 0 0 1.5px var(--c-line)">
-    <span class="choice__icon" style="background:var(--c-surface)">{{ ui.icon("plus") }}</span>
-    <span class="t-h3">Add a place</span>
-    <span class="t-sm">Telegram, Discord, email and more</span>
-  </button>
 </div>
-{% endblock %}
 
+<section class="mt-6">
+  <h2 class="t-h2">{{ t("web.alerts.unsent_title") }}</h2>
+  {% if unsent %}
+  <table class="table mt-4">
+    <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th>{{ t("web.alerts.place") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
+    <tbody>{% for u in unsent %}<tr><td class="num">{{ u.when }}</td><td>{{ u.title }}</td><td>{{ u.place }}</td><td>{{ u.reason }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="mt-4">{{ t("web.alerts.unsent_none") }}</p>{% endif %}
+</section>
+{% endblock %}
 {% block modals %}
-<dialog class="modal modal--wide" id="add-dest" aria-labelledby="ad-title">
-  <form data-add-dest novalidate>
-    <div class="modal__head"><h2 class="t-h2" id="ad-title">Add a place for alerts</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body">
-      <fieldset class="choices" style="border:0;padding:0;margin:0">
-        <legend class="sr-only">Where alerts go</legend>
-        {% with kind="", errors={}, form={}, webhook=True %}{% include "partials/dest_forms.html" %}{% endwith %}
-      </fieldset>
-      <div class="field" style="margin-top:14px"><label class="label" for="ad-name">Name <small>so you recognise it</small></label><input class="input" id="ad-name" name="name" type="text" placeholder="My alerts"></div>
-      {# Errors without a field of their own (the kind, a sender's own refusal) show here. #}
-      <p class="help help--error" data-add-error hidden></p>
-    </div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--primary" type="submit">Save and send a test</button></div>
+<dialog class="modal modal--wide" id="add-place" aria-labelledby="ap-title">
+  <form method="post" action="/destinations" novalidate>
+    <div class="modal__head"><h2 class="t-h2" id="ap-title">{{ t("web.alerts.add") }}</h2><button class="btn btn--icon" type="button" data-close aria-label="{{ t('web.common.close') }}">{{ ui.icon("x") }}</button></div>
+    <div class="modal__body">{{ ch.channels() }}</div>
+    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--primary" type="submit">{{ t("web.common.save") }}</button></div>
   </form>
 </dialog>
-<dialog class="modal" id="remove-bot" aria-labelledby="rb-title">
-  <form method="post" data-confirm-form>
-    <div class="modal__head"><h2 class="t-h2" id="rb-title">Remove the Telegram bot?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body"><p>marktplaats-monitor forgets its token. Telegram places stop getting alerts until you add a bot again. The bot itself stays in Telegram; BotFather can delete it.</p></div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep it</button><button class="btn btn--danger" type="submit">Remove</button></div>
-  </form>
-</dialog>
-<dialog class="modal" id="delete-dest" aria-labelledby="dd-title">
-  <form method="post" data-confirm-form>
-    <div class="modal__head"><h2 class="t-h2" id="dd-title">Remove <span data-fill="name"></span>?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body"><p>Searches stop sending here. If a search sends nowhere else, its finds still show on your Finds page.</p></div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep it</button><button class="btn btn--danger" type="submit">Remove</button></div>
-  </form>
+<dialog class="modal" id="dest-delete" aria-labelledby="dd-title">
+  <div class="modal__head"><h2 class="t-h2" id="dd-title">{{ t("web.alerts.delete_title") }}</h2></div>
+  <div class="modal__body"><p>{{ t("web.alerts.delete_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--danger" type="button" data-confirm-go>{{ t("web.common.delete") }}</button></div>
 </dialog>
 {% endblock %}
-{% block scripts %}<script src="{{ static('js/qrcode.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ static('js/qrcode.js') }}"></script>{% endblock %}

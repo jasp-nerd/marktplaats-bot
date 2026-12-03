@@ -1,0 +1,36 @@
+{% extends "ob_base.html" %}
+{# Step 1, hello. Context: only what ob_base.html takes. #}
+{% block title %}{{ t("wizard.hello.title") }}{% endblock %}
+{% block action %}{{ url("welcome") }}{% endblock %}
+{% block question %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.hello.h1") }}</h1>
+<p class="t-lead">{{ t("wizard.hello.lead") }}</p>
+<ul class="promises">
+  {% for key in ["account", "computer", "free"] %}
+  <li>{{ ui.icon("circle-check-big") }}<span><b>{{ t("wizard.hello.promise_" ~ key) }}</b><small>{{ t("wizard.hello.promise_" ~ key ~ "_why") }}</small></span></li>
+  {% endfor %}
+</ul>
+<details class="more">
+  <summary>{{ t("wizard.hello.faq_q") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+  <div class="stack t-sm">
+    <p>{{ t("wizard.hello.faq_a1") }}</p>
+    <p>{{ t("wizard.hello.faq_a2") }}</p>
+  </div>
+</details>
+{% endblock %}
+{% block cta %}{{ t("wizard.hello.cta") }}{% endblock %}
+{% block hint %}{{ t("wizard.hello.hint") }}{% endblock %}
+{% block field %}
+<p class="ob__say"><b>{{ t("wizard.hello.say_title") }}</b>{{ t("wizard.hello.say") }}</p>
+<div class="chatmock" aria-hidden="true">
+  <img src="{{ static('img/demo/demo-racefiets.webp') }}" alt="">
+  <div class="chatmock__body">
+    <b>{{ 27500|money }} · {{ t("wizard.sample.title") }}</b>
+    <span>{{ t("wizard.sample.meta", km=4200|km) }}</span>
+    <span>{{ t("wizard.sample.search") }}</span>
+    <span class="chatmock__ai">{{ t("wizard.sample.ai") }}</span>
+  </div>
+  <div class="chatmock__btns"><span>{{ t("wizard.sample.open") }}</span><span>{{ t("wizard.sample.watch") }}</span></div>
+</div>
+{{ ui.rein("wave") }}
+{% endblock %}

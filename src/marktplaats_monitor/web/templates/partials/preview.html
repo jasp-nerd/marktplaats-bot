@@ -1,0 +1,19 @@
+{#
+  The live "what would this find" panel, filled by pages/editor.js from POST /api/preview.
+  /api/preview answers {count_text: "37 te koop nu", line: "nieuwste 4 min geleden",
+  items: [{title, price, photo, when}] (at most 3), removed: ["12 van bedrijven", ...],
+  backtest: int|None (how many alerts the last 24 h would have given), error: str|None}.
+  Context: preview (the same shape, rendered on load) or None.
+#}
+{% set pv = preview or {} %}
+<div class="stack" aria-live="polite">
+  <p class="t-sm t-ink" data-pv-state>{% if not pv %}{{ t("web.preview.idle") }}{% endif %}</p>
+  <p class="preview__count num" data-pv-count>{{ pv.count_text or "" }}</p>
+  <p class="t-sm" data-pv-line>{{ pv.line or "" }}</p>
+  <ul class="preview__list" data-pv-list>
+    {% for it in pv.get("items", []) %}<li class="preview__item">{% if it.photo %}<img src="{{ it.photo }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}<span><b>{{ it.title }}</b><span class="t-3">{{ it.when }}</span></span><b class="num">{{ it.price }}</b></li>{% endfor %}
+  </ul>
+  <div class="removed" data-pv-removed>{% for r in pv.get("removed", []) %}<span>{{ r }}</span>{% endfor %}</div>
+  <p class="t-sm t-ink" data-pv-backtest>{% if pv.backtest is not none and pv.backtest is defined %}{{ tn("web.js.backtest", pv.backtest) }}{% endif %}</p>
+  <p class="t-sm">{{ t("web.preview.not_sent") }}</p>
+</div>
