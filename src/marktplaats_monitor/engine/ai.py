@@ -13,6 +13,7 @@ method. A protocol rather than an import, so the engine runs, and is tested, wit
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -109,6 +110,15 @@ class AiRunner:
             job = await self._queue.get()
             try:
                 await self.handle(job.search, job.listing, job.detail)
+            except sqlite3.Error as exc:
+                # A locked or failing database costs this verdict, not the app: the alert
+                # is already queued, and a gated one goes out when its hold runs out.
+                log.warning(
+                    "ai.db_error",
+                    search_id=job.search.id,
+                    dedup_key=job.listing.dedup_key,
+                    error=str(exc),
+                )
             finally:
                 self._queue.task_done()
 

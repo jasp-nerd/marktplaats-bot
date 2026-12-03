@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -162,3 +163,23 @@ async def test_photos_are_read_from_the_listing_page_when_the_search_wants_them(
     await setup.runner.handle(search, listing(1), None)
 
     assert (setup.client.detail_reads, setup.judge.asked) == (["m1"], [("nl:m1", True)])
+
+
+async def test_a_database_error_costs_one_verdict_not_the_workers(repo: Repo, hook: int) -> None:
+    """The workers run in the app's task group: one escaping error would stop the app."""
+    setup = Setup(repo, Judge(Verdict("alert")))
+    search = await setup.search("annotate")
+    await setup.find(search)
+    stop = asyncio.Event()
+    workers = asyncio.create_task(setup.runner.run(stop))
+    await repo.db.execute("ALTER TABLE ai_verdicts RENAME TO ai_verdicts_away")
+    await setup.runner.submit(search, listing(1), None)
+    await asyncio.wait_for(setup.runner.drain(), timeout=5)
+    await repo.db.execute("ALTER TABLE ai_verdicts_away RENAME TO ai_verdicts")
+
+    await setup.runner.submit(search, listing(1), None)
+    await asyncio.wait_for(setup.runner.drain(), timeout=5)
+    stop.set()
+    await asyncio.wait_for(workers, timeout=5)
+
+    assert await repo.ai.cached("nl:m1", search.wish_hash or "") is not None
