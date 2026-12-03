@@ -288,6 +288,19 @@ async def test_pruning_keeps_saved_listings_and_numbering_never_goes_back(repo: 
     assert new.seq > before
 
 
+async def test_a_short_retention_keeps_what_a_daily_search_window_still_reaches(
+    repo: Repo,
+) -> None:
+    """A daily search asks for three days back: forgetting a listing it saw two days ago
+    would announce it again."""
+    found = await search(repo)
+    await find(repo, found, 1)
+
+    await repo.housekeeping.prune(retention_days=1, at=NOW + 2 * 86_400)
+
+    assert await repo.listings.seen(found.id, ["nl:m1"]) == {"nl:m1"}
+
+
 async def test_money_comes_back_as_the_cents_that_went_in(repo: Repo) -> None:
     found = await search(repo)
     await repo.listings.record_check(

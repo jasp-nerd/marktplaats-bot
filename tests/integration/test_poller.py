@@ -44,6 +44,13 @@ def test_the_window_never_reaches_back_more_than_a_day() -> None:
     assert window_start(NOW, interval_s=5, last_success_at=int(NOW) - 5 * 86_400) == NOW - 86_400
 
 
+def test_a_daily_search_looks_back_over_its_whole_late_interval() -> None:
+    """Checked a little later than a day after the last (the scheduler's jitter), a daily
+    search must still ask for everything since then, or the extra minutes go unjudged."""
+    late = int(86_400 * 1.05)
+    assert window_start(NOW, interval_s=86_400, last_success_at=int(NOW) - late) <= NOW - late
+
+
 # --- Checks --------------------------------------------------------------------------
 
 
@@ -153,6 +160,20 @@ async def test_a_check_after_a_long_gap_records_without_announcing(setup: Setup)
     assert (await setup.check(search)).queued == 0
     assert setup.client.searches[-1].since_ms is not None
     assert setup.client.searches[-1].since_ms <= int((setup.clock.now - 5 - 3600) * 1000)
+
+
+@pytest.mark.parametrize("interval_s", [3600, 86_400])
+async def test_a_slow_search_announces_what_its_next_check_finds(
+    setup: Setup, interval_s: int
+) -> None:
+    """An hourly or daily search's ordinary check, a little late as the scheduler's jitter
+    makes it, is not a gap after which listings are only recorded."""
+    search = await setup.search(interval_s=interval_s)
+    await setup.check(search)
+    setup.clock.advance(interval_s * 1.05)
+    setup.client.add(listing(9))
+
+    assert (await setup.check(search)).queued == 1
 
 
 async def test_pages_are_followed_while_they_hold_unseen_listings(setup: Setup) -> None:

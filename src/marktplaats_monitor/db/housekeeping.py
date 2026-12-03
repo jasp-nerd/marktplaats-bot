@@ -20,6 +20,10 @@ REJECTIONS_PER_SEARCH = 200
 REJECTIONS_MAX_AGE_S = 7 * 86_400
 STATUS_NOTICE_MAX_AGE_S = 86_400
 SEARCH_DAILY_KEEP_DAYS = 400
+# The furthest back a check's offeredSince window reaches: three intervals of a search
+# checked once a day (engine/poller.py). A seen-set entry younger than that is kept
+# whatever the retention, or a listing could come back as new.
+SEEN_MIN_KEEP_S = 3 * 86_400
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,8 +43,8 @@ class Housekeeping:
 
         Kept: saved listings, watched listings, and listings an alert is still waiting to
         go out for (vinted-bot deleted those, and the alert could never render). A search's
-        seen-set is safe to forget after the retention: the offeredSince window never
-        reaches further back than a day, so an old listing cannot come back as new.
+        seen-set is safe to forget once it is older than the furthest the offeredSince
+        window reaches back (`SEEN_MIN_KEEP_S`), so an old listing cannot come back as new.
         """
         moment = at if at is not None else now()
         cutoff = moment - retention_days * 86_400
@@ -50,7 +54,10 @@ class Housekeeping:
                 "AND created_at < ?",
                 (moment - OUTBOX_HISTORY_S,),
             )
-            seen = await conn.execute("DELETE FROM search_listings WHERE created_at < ?", (cutoff,))
+            seen = await conn.execute(
+                "DELETE FROM search_listings WHERE created_at < ?",
+                (min(cutoff, moment - SEEN_MIN_KEEP_S),),
+            )
             # The highest seq, kept so numbering never restarts below an open feed's cursor.
             await conn.execute(
                 "INSERT INTO state (key, value) SELECT ?, CAST(MAX(seq) AS TEXT) FROM listings "

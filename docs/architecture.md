@@ -120,7 +120,8 @@ whose sort date is pushed days into the future, and Marktplaats never returns mo
 30 rows per page once a sort is given. Polling page one would see nothing but
 advertisements. So every check asks for `sortBy=SORT_INDEX&sortOrder=DECREASING`, 30 rows,
 and `offeredSince` set to a window that starts at the later of 10 minutes ago, three
-intervals ago, or the last successful check (never more than 24 hours back). Marktplaats
+intervals ago, or the last successful check (never more than 24 hours back, or three
+intervals for a search checked less often than every eight hours). Marktplaats
 filters that on the real placement time, so the answer holds only ads placed inside the
 window: usually a handful, often none. If more than 30 come back, the next pages are
 fetched until a page holds nothing unseen. A promoted ad inside the window was bought at
