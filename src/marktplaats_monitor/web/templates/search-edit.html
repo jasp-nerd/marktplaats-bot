@@ -148,6 +148,7 @@
     <details class="esec" open>
       <summary><span class="esec__icon">{{ ui.icon("sliders-horizontal") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_listing") }}</b><span>{{ t("web.editor.sec_listing_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
       <div class="esec__body">
+        {% if facets %}<input type="hidden" name="facets_shown" value="1">{% endif %}
         {% for facet in facets %}
         <fieldset class="field">
           <legend class="label">{{ facet.label }}</legend>

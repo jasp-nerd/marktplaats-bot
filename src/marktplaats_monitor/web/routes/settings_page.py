@@ -1,205 +1,150 @@
 """Settings: preferences that save as you change them, and the honest status of the rest.
 
-The password and phone access are changed here too (routes/access.py). What is left in
-the environment (how long finds are kept, ports, logging) is listed read-only under
-Advanced with where each value came from, so nothing that shapes the app is hidden.
+Every simple choice posts one field to POST /settings as it changes (data-autosave in
+ui/forms.js: switches send "on" or "off") and gets {ok, message} back. The password and
+phone access are changed here too (routes/access.py), the AI connection in routes/ai.py.
+What is fixed by the environment, the request budget among it, is shown read-only with
+the variable that sets it.
 """
 
 from __future__ import annotations
 
 import asyncio
-import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any
-from zoneinfo import ZoneInfo, available_timezones
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 
-from marktplaats_monitor import control, instance
-from marktplaats_monitor.config import DASHBOARD_MANAGED, Settings, in_container
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine import awake, health, self_update
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor import __version__, control, instance, validation
+from marktplaats_monitor.config import in_container
+from marktplaats_monitor.db.models import Market
+from marktplaats_monitor.engine import awake
+from marktplaats_monitor.engine.update import releases
+from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.telemetry import service as telemetry
-from marktplaats_monitor.web import core, security, views
-from marktplaats_monitor.web.routes.searches import bookmarklet
+from marktplaats_monitor.web import ai_forms, core, payload, security
 
 router = APIRouter()
 
-_COMMON_ZONES = (
+COMMON_ZONES = (
     "Europe/Amsterdam",
     "Europe/Brussels",
     "Europe/Paris",
     "Europe/Berlin",
-    "Europe/Madrid",
-    "Europe/Rome",
+    "Europe/Luxembourg",
     "Europe/London",
     "Europe/Dublin",
+    "Europe/Madrid",
     "Europe/Lisbon",
-    "Europe/Warsaw",
-    "Europe/Prague",
+    "Europe/Rome",
     "Europe/Vienna",
+    "Europe/Warsaw",
     "Europe/Stockholm",
     "Europe/Helsinki",
     "Europe/Athens",
     "America/New_York",
     "UTC",
 )
+_MARKET_LABELS: dict[Market, str] = {"nl": "marktplaats.nl", "be": "2dehands.be / 2ememain.be"}
+_BUDGET_VAR = "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"
+_TELEMETRY_VAR = "MARKTPLAATS_MONITOR_TELEMETRY"
+
+
+def _day_month(timestamp: int, zone: ZoneInfo, lang: Language) -> str:
+    moment = datetime.fromtimestamp(timestamp, zone)
+    return f"{moment.day} {t(f'web.month.{moment.month}', lang)} {moment.year}"
+
+
+async def _ai_budget(context: core.WebContext, lang: Language) -> tuple[int | None, str | None]:
+    """The AI's daily limit in cents (of a dollar, as the providers bill) and today's spend."""
+    hub = context.ai
+    if hub is None:
+        return None, None
+    cfg = await hub.config()
+    limit = cfg.daily_budget_usd if cfg is not None else None
+    spent = None
+    if hub.service is not None:
+        dollars = await hub.service.budget.spent_today()
+        spent = t("web.settings.ai_spent", lang, amount=f"$ {dollars:.2f}")
+    return (round(limit * 100) if limit is not None else None), spent
 
 
 @router.get("/settings")
 async def settings_page(request: Request) -> Response:
     context = core.ctx(request)
-    repo = context.repo
-    prefs = await repo.app_settings(default_timezone=context.settings.timezone)
-    tz = ZoneInfo(prefs.timezone)
-    snapshot = await health.snapshot(repo)
-    now = int(time.time())
-    queries = await repo.list_queries()
-    sites: dict[str, dict[str, Any]] = {}
-    for search in snapshot.searches:
-        if search.paused:
-            continue
-        site = sites.setdefault(
-            search.tld, {"tld": search.tld, "ok": True, "last": None, "same_results": 0}
-        )
-        if search.last_status == "http_403":
-            site["ok"] = False
-        # The watchdog's "same results lately": Vinted answers, one search just isn't moving.
-        if search.checks_without_new_listings >= context.settings.watchdog_stale_cycles:
-            site["same_results"] += 1
-        if search.last_success_at:
-            site["last"] = max(site["last"] or 0, search.last_success_at)
-    totals = await repo.totals(tz)
-    base = context.settings.web_public_url or str(request.base_url).rstrip("/")
-    zones = list(_COMMON_ZONES)
-    if prefs.timezone not in zones:
-        zones.insert(0, prefs.timezone)
-    blocked = await repo.list_blocked_sellers()
-    last_update = await self_update.last_outcome(repo)
-    access = await security.access(context.settings, repo)
+    repo, settings = context.repo, context.settings
+    lang = await core.language(request)
+    zone = await core.zone(context)
+    prefs = await core.prefs(context)
+    timezone = prefs.timezone or settings.timezone
+    zones = list(COMMON_ZONES)
+    if timezone not in zones:
+        zones.insert(0, timezone)
+    telemetry_from_env = telemetry.from_environment(settings)
+    locked = {"request_budget": _BUDGET_VAR}
+    if telemetry_from_env:
+        locked["telemetry"] = _TELEMETRY_VAR
+    budget_cents, spent_today = await _ai_budget(context, lang)
+    access = await security.access(settings, repo)
+    checking = prefs.update_check or prefs.auto_update
+    latest = await releases.latest_version(repo) if checking else None
     return await core.render(
         request,
         "settings.html",
         {
             "nav": "settings",
-            "prefs": prefs,
-            "zones": zones,
-            "all_zones": sorted(available_timezones()),
-            "local_time": datetime.now(tz).strftime("%H:%M"),
-            "sites": [
-                {
-                    **site,
-                    "name": f"vinted.{site['tld']}",
-                    "last": views.ago(now - site["last"]) if site["last"] else "not yet",
-                }
-                for site in sites.values()
-            ],
-            "main_tld": queries[0].tld
-            if queries
-            else views.guess_tld(request.headers.get("accept-language")),
-            "can_diagnose": context.client is not None,
-            "finds": totals.listings_found,
+            "prefs": {
+                "language": prefs.language or lang,
+                "theme": prefs.theme,
+                "timezone": timezone,
+                "deal_badges": prefs.deal_badges,
+                "update_check": prefs.update_check,
+                "auto_update": prefs.auto_update,
+                "telemetry": await telemetry.switched_on(settings, repo),
+                "healthcheck_url": prefs.healthcheck_url,
+                "request_budget": f"{settings.max_requests_per_s:g}",
+                "ai_daily_budget_cents": budget_cents,
+            },
+            "locked": locked,
+            "timezones": zones,
+            **await ai_forms.providers(context, next_url="/settings#ai"),
+            "ai_spent_today": spent_today,
+            "access": {
+                "password": access.password,
+                "phone": not access.loopback,
+                "container": access.container,
+                "from_env": access.password_from_env,
+                "host_from_env": access.host_from_env,
+            },
+            "phone": core.phone_addresses(settings, access),
+            "listen_error": context.listen_error,
+            "password_min": security.MIN_PASSWORD_LENGTH,
+            "suggested_password": security.suggest_password(),
+            "machine": await core.machine_switches(context),
+            "update": core.update_offer(context.updater, latest),
+            "can_auto_update": context.updater.install.can_update_automatically,
+            "version": __version__,
             "blocked": [
                 {
-                    "id": b.seller_id,
-                    "login": b.login or f"Seller {b.seller_id}",
-                    "tld": f"vinted.{b.tld}" if b.tld else "",
-                    "reason": b.reason,
-                    "when": views.day_month(datetime.fromtimestamp(b.created_at, tz)),
+                    "seller_id": b.seller_id,
+                    "market": b.market,
+                    "name": b.name or t("web.watch.seller_n", lang, id=b.seller_id),
+                    "site_label": _MARKET_LABELS[b.market],
+                    "since": _day_month(b.created_at, zone, lang),
                 }
-                for b in blocked
+                for b in await repo.sellers.all()
             ],
-            "db_path": str(context.settings.db_path.resolve().parent),
-            "retention": context.settings.item_retention_days,
-            "access": access,
-            "phone": core.phone_addresses(context.settings, access),
-            "listen_error": context.listen_error,
-            # A ready-made password to paste, so nobody has to invent one on the spot.
-            "suggested_password": security.suggest_password(),
-            "bookmarklet": bookmarklet(base),
-            "self_hosting": core.SELF_HOSTING_URL,
-            "install": context.updater.install,
-            "update_last": last_update,
-            "update_last_when": _when(last_update, tz),
-            "environment": environment_settings(context.settings),
+            "data_dir": str(settings.db_path.resolve().parent),
             "can_stop": not in_container(),
-            "machine": await core.machine_switches(context),
-            "how_to_start": control.how_to_start(context.settings),
-            "telemetry": {
-                "on": await telemetry.switched_on(context.settings, repo),
-                "from_env": telemetry.from_environment(context.settings),
-            },
         },
-        snapshot=snapshot,
     )
 
 
-_SOURCES = {
-    "environment": "From the environment",
-    "TZ": "From TZ",
-    "env file": "From the .env file",
-    "system": "This computer's time zone",
-    "default": "Default",
-}
-
-
-def environment_settings(settings: Settings) -> list[dict[str, str]]:
-    """Every setting the dashboard has no control for, with its value and where it's from.
-
-    Read-only on purpose: these shape the process (where the database is, ports, logging)
-    and take effect at a restart, so a switch here would promise more than it can do.
-    The rest (the password, phone access, the Telegram bot) have controls of their own.
-    """
-    rows = []
-    for name, field in Settings.model_fields.items():
-        if name in DASHBOARD_MANAGED:
-            continue
-        rows.append(
-            {
-                "name": f"MARKTPLAATS_MONITOR_{name.upper()}",
-                "value": _shown(getattr(settings, name)),
-                "source": _SOURCES[settings.source(name)],
-                "about": field.description or "",
-            }
-        )
-    return rows
-
-
-def _shown(value: object) -> str:
-    if value is None:
-        return "not set"
-    if isinstance(value, bool):
-        return "on" if value else "off"
-    return str(value)
-
-
-def _when(outcome: self_update.Outcome | None, tz: ZoneInfo) -> str | None:
-    if outcome is None or not outcome.at:
-        return None
-    moment = datetime.fromtimestamp(outcome.at, tz)
-    return f"{views.day_month(moment)}, {moment:%H:%M}"
-
-
-# On-off preferences that need nothing but the database.
-_SWITCHES: dict[str, Callable[[Repo, bool], Awaitable[None]]] = {
-    "update_check": Repo.set_update_check,
-    "deal_badges": Repo.set_deal_badges,
-    "telemetry": telemetry.set_switch,
-}
-
-
-async def _set_machine(context: core.WebContext, key: str, *, on: bool) -> None:
-    """Starting at login, or keeping the Mac awake: the installers' old questions."""
-    if key == "keep_awake":
-        await awake.set_wanted(context.repo, on)
-        return
-    try:
-        await asyncio.to_thread(control.set_starts_at_login, context.settings, on)
-    except control.ControlError as exc:
-        raise InvalidInputError(key, str(exc)) from exc
+def _switch(value: str) -> bool:
+    """A switch as ui/forms.js sends it ("on"/"off"), or as a script might ("1", "true")."""
+    return value.lower() in {"on", "1", "true", "yes"}
 
 
 def _with_scheme(url: str) -> str:
@@ -209,62 +154,149 @@ def _with_scheme(url: str) -> str:
     return url
 
 
-async def _set_auto_update(context: core.WebContext, enabled: bool) -> None:
-    if enabled and not context.updater.install.can_update_automatically:
-        raise InvalidInputError(
-            "auto_update",
-            "This copy can't update itself unattended. The Updates section says how to update it.",
-        )
-    await context.repo.set_auto_update(enabled)
+async def _set_machine(context: core.WebContext, key: str, *, on: bool, lang: Language) -> None:
+    """Starting at login, or keeping the Mac awake: the installers' old questions."""
+    if key == "keep_awake":
+        await awake.set_wanted(context.repo, on)
+        return
+    try:
+        await asyncio.to_thread(control.set_starts_at_login, context.settings, on)
+    except control.ControlError as exc:
+        raise validation.InvalidInputError(key, t("web.settings.login_failed", lang)) from exc
+
+
+_BAD_VALUE = {
+    "timezone": "web.settings.timezone_bad",
+    "healthcheck_url": "web.settings.healthcheck_bad",
+}
+
+
+async def _update(context: core.WebContext, key: str, value: object, lang: Language) -> None:
+    """One dashboard preference. Its own checks speak English, so a refusal is reworded."""
+    try:
+        await context.repo.settings.update(**{key: value})
+    except validation.InvalidInputError as exc:
+        message = t(_BAD_VALUE.get(key, "web.settings.bad_value"), lang)
+        raise validation.InvalidInputError(key, message) from exc
+
+
+# Preferences that need nothing but the database: a choice as sent, or a switch.
+_CHOICES = frozenset({"language", "theme", "timezone"})
+_SWITCHES = frozenset({"deal_badges", "update_check"})
+
+
+async def _timezone_guess(context: core.WebContext, value: str, lang: Language) -> None:
+    """The browser's own zone, sent once by ui/shell.js when none could be read here: never
+    in place of one that was chosen or set."""
+    if await core.needs_timezone(context):
+        await _update(context, "timezone", value, lang)
+
+
+async def _auto_update(context: core.WebContext, value: str, lang: Language) -> None:
+    on = _switch(value)
+    if on and not context.updater.install.can_update_automatically:
+        message = t("web.settings.auto_update_cannot", lang)
+        raise validation.InvalidInputError("auto_update", message)
+    await _update(context, "auto_update", on, lang)
+
+
+async def _healthcheck(context: core.WebContext, value: str, lang: Language) -> None:
+    await _update(context, "healthcheck_url", _with_scheme(value.strip()) or None, lang)
+
+
+async def _telemetry(context: core.WebContext, value: str, lang: Language) -> None:
+    if telemetry.from_environment(context.settings):
+        message = t("web.settings.locked", lang, var=_TELEMETRY_VAR)
+        raise validation.InvalidInputError("telemetry", message)
+    await telemetry.set_switch(context.repo, _switch(value))
+
+
+async def _login(context: core.WebContext, value: str, lang: Language) -> None:
+    await _set_machine(context, "start_at_login", on=_switch(value), lang=lang)
+
+
+async def _awake(context: core.WebContext, value: str, lang: Language) -> None:
+    await _set_machine(context, "keep_awake", on=_switch(value), lang=lang)
+
+
+async def _request_budget(context: core.WebContext, value: str, lang: Language) -> None:
+    del context, value
+    message = t("web.settings.locked", lang, var=_BUDGET_VAR)
+    raise validation.InvalidInputError("request_budget", message)
+
+
+_Saver = Callable[[core.WebContext, str, Language], Awaitable[None]]
+
+
+async def _save(context: core.WebContext, key: str, value: str, lang: Language) -> None:
+    """Save one preference. Raises InvalidInputError, in the reader's words."""
+    if key in _CHOICES or key in _SWITCHES:
+        await _update(context, key, value if key in _CHOICES else _switch(value), lang)
+        return
+    saver = _SAVERS.get(key)
+    if saver is None:
+        raise validation.InvalidInputError(key, t("web.settings.unknown", lang))
+    await saver(context, value, lang)
+
+
+async def _save_ai_budget(context: core.WebContext, value: str, lang: Language) -> None:
+    hub = context.ai
+    cfg = await hub.config() if hub is not None else None
+    if hub is None or cfg is None:
+        raise validation.InvalidInputError("ai_daily_budget", t("web.settings.ai_first", lang))
+    try:
+        cents = validation.parse_price_cents(value, field="ai_daily_budget")
+    except validation.InvalidInputError as exc:
+        message = t("web.settings.ai_budget_bad", lang)
+        raise validation.InvalidInputError("ai_daily_budget", message) from exc
+    budget = cents / 100 if cents is not None else None
+    await hub.save(cfg.model_copy(update={"daily_budget_usd": budget}), preset=hub.preset)
+
+
+_SAVERS: dict[str, _Saver] = {
+    "timezone_guess": _timezone_guess,
+    "auto_update": _auto_update,
+    "healthcheck_url": _healthcheck,
+    "telemetry": _telemetry,
+    "start_at_login": _login,
+    "keep_awake": _awake,
+    "ai_daily_budget": _save_ai_budget,
+    "request_budget": _request_budget,
+}
 
 
 @router.post("/settings")
 async def save_setting(request: Request) -> Response:
-    """Save one preference. The page sends each change as it happens."""
+    """Save one preference: the page sends each change as it happens, one field a post."""
     context = core.ctx(request)
-    repo = context.repo
-    form = await request.form()
-    key = str(form.get("key") or "")
-    value = str(form.get("value") or "")
+    lang = await core.language(request)
+    fields = await payload.fields(request)
+    if len(fields) != 1:
+        return core.refuse(t("web.settings.unknown", lang))
+    key, value = next(iter(fields.items()))
     try:
-        match key:
-            case "timezone":
-                await repo.set_timezone(value)
-            case "timezone_guess":
-                # Sent once by a browser when the computer's own zone couldn't be read.
-                if await core.needs_timezone(core.ctx(request)):
-                    await repo.set_timezone(value)
-            case "theme":
-                await repo.set_theme(value)
-            case "update_check" | "deal_badges" | "telemetry":
-                await _SWITCHES[key](repo, value == "1")
-            case "start_at_login" | "keep_awake":
-                await _set_machine(context, key, on=value == "1")
-            case "auto_update":
-                await _set_auto_update(context, value == "1")
-            case "healthcheck_url":
-                await repo.set_healthcheck_url(_with_scheme(value.strip()) or None)
-            case _:
-                return JSONResponse({"ok": False, "error": "Unknown setting."}, status_code=400)
-    except InvalidInputError as exc:
-        return JSONResponse({"ok": False, "field": key, "error": exc.message}, status_code=400)
-    return JSONResponse({"ok": True})
+        await _save(context, key, value, lang)
+    except validation.InvalidInputError as exc:
+        return core.refuse(exc.message, field=key)
+    return core.answer(t("web.common.saved", lang))
 
 
 @router.post("/settings/stop")
 async def stop_app(request: Request) -> Response:
-    """Settings, Stop marktplaats-monitor: the app notices within a second and shuts down cleanly,
-    and stays stopped, even at the next login, until it is opened again (instance.py)."""
+    """Settings, Stop marktplaats-monitor: the app notices within a second and shuts down
+    cleanly, and stays stopped, even at the next login, until it is opened again."""
     settings = core.ctx(request).settings
+    lang = await core.language(request)
     if in_container():
-        return core.redirect("/settings#general", "In Docker, stop it with: docker compose stop")
+        return core.redirect("/settings#about", t("web.settings.stop_docker", lang))
     instance.mark_stopped(settings)
-    return await core.render(
+    return await core.render_bare(
         request, "stopped.html", {"how_to_start": control.how_to_start(settings)}
     )
 
 
-@router.post("/settings/blocked/{seller_id}/unblock")
-async def unblock(request: Request, seller_id: int) -> Response:
-    await core.ctx(request).repo.unblock_seller(seller_id)
-    return core.redirect("/settings#blocked", "Unblocked. Their listings can alert you again.")
+@router.post("/sellers/{market}/{seller_id}/unblock")
+async def unblock(request: Request, market: Market, seller_id: int) -> Response:
+    await core.ctx(request).repo.sellers.unblock(market, seller_id)
+    lang = await core.language(request)
+    return core.redirect("/settings#data", t("web.settings.unblocked", lang))

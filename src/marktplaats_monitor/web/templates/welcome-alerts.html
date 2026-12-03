@@ -2,7 +2,8 @@
 {#
   Step 2: where the alerts go. Context: what partials/channels.html takes
   (kind, telegram, ntfy, discord_saved, apprise_saved), plus ob_base.html's.
-  Posting saves the picked place as a draft destination; Telegram pairs itself on this page.
+  Posting stores the picked place (choosing again later replaces it); Telegram pairs itself
+  on this page. errors may hold `kind` (nothing picked).
 #}
 {% import "partials/channels.html" as ch with context %}
 {% block title %}{{ t("wizard.alerts.title") }}{% endblock %}
@@ -21,7 +22,7 @@
   <span><b>{{ t("wizard.sample.title") }}</b>{{ 27500|money }} · {{ t("wizard.sample.meta", km=4200|km) }}</span>
 </div>
 <div class="chatmock" data-preview-for="telegram discord" aria-hidden="true">
-  <img src="{{ static('img/demo/demo-racefiets.webp') }}" alt="">
+  <img src="{{ static('img/demo/racefiets.webp') }}" alt="">
   <div class="chatmock__body">
     <b>{{ 27500|money }} · {{ t("wizard.sample.title") }}</b>
     <span>{{ t("wizard.sample.meta", km=4200|km) }}</span>

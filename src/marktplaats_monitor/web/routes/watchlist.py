@@ -1,51 +1,104 @@
-"""Watchlist: listings watched for a price drop or a sale, and sellers whose uploads you follow."""
+"""Volgen: single listings watched for a price drop, reservation or sale, and sellers
+followed for new listings (engine/watcher.py checks them on a slow budget).
+
+A watch is added from a find's menu (routes/finds.py) or by pasting a link here: a link
+to one listing watches it, a link to a seller's page follows the seller.
+"""
 
 from __future__ import annotations
 
-import re
 import time
-from typing import Any, Literal
+from datetime import datetime
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
-from marktplaats_monitor.db.repo import Destination, Watch
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor import validation
+from marktplaats_monitor.db.models import Watch, market_of
+from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.marktplaats import urls
-from marktplaats_monitor.marktplaats.models import Item
-from marktplaats_monitor.web import core, data, views
+from marktplaats_monitor.marktplaats.errors import InvalidSearchError
+from marktplaats_monitor.marktplaats.models import SiteKey
+from marktplaats_monitor.web import core, i18n, payload, views
 
 router = APIRouter()
 
-_ITEM = re.compile(r"/items/(\d+)")
-_MEMBER = re.compile(r"/member/(\d+)(?:-([^/?#]+))?")
-
-_STATUS_WORDS = {
-    "available": ("ok", "Available"),
-    "reserved": ("reserved", "Reserved"),
-    "sold": ("sold", "Sold"),
-    "gone": ("sold", "Removed by the seller"),
-}
+_STATUSES = frozenset({"active", "reserved", "gone"})
 
 
-def parse_watch_link(text: str) -> tuple[Literal["item", "seller"], str, int, str]:
-    """A pasted listing or member link as (kind, site, id, label). Raises InvalidInputError."""
-    raw = text.strip()
-    if not raw:
-        raise InvalidInputError("url", "Paste a link to a Vinted listing or a member's page.")
-    link = raw if re.match(r"(?i)^https?://", raw) else f"https://{raw}"
-    try:
-        tld = urls.extract_tld(link)
-    except urls.InvalidSearchURLError as exc:
-        raise InvalidInputError("url", "That isn't a Vinted link.") from exc
-    if item := _ITEM.search(link):
-        return "item", tld, int(item.group(1)), f"Listing {item.group(1)}"
-    if member := _MEMBER.search(link):
-        return "seller", tld, int(member.group(1)), member.group(2) or f"Seller {member.group(1)}"
-    raise InvalidInputError(
-        "url",
-        "That's a Vinted link, but not to a listing or a member. Open the listing (or the "
-        "seller's page) and copy its address.",
+def seller_url(site: SiteKey, seller_id: str) -> str:
+    """A seller's page. Any name works in the path: the site redirects to their own."""
+    return f"{urls.site_root(site)}/u/verkoper/{seller_id}/"
+
+
+def _checked(watch: Watch, lang: Language, now: int) -> str | None:
+    if watch.last_checked_at is None:
+        return None
+    return i18n.ago(now - watch.last_checked_at, lang)
+
+
+async def _page(
+    request: Request, *, errors: dict[str, str] | None = None, status_code: int = 200
+) -> Response:
+    context = core.ctx(request)
+    repo = context.repo
+    lang = await core.language(request)
+    zone = await core.zone(context)
+    now = int(time.time())
+    watches = await repo.watches.all()
+    midnight = int(datetime.now(zone).replace(hour=0, minute=0, second=0).timestamp())
+    today = await repo.feed.items(mark="all", since=midnight, limit=500, without_blocked=False)
+    per_watch: dict[int, int] = {}
+    for entry in today:
+        if entry.watch_id is not None:
+            per_watch[entry.watch_id] = per_watch.get(entry.watch_id, 0) + 1
+    listings: list[dict[str, Any]] = []
+    sellers: list[dict[str, Any]] = []
+    for watch in watches:
+        if watch.kind == "seller":
+            sellers.append(
+                {
+                    "id": watch.id,
+                    "name": watch.label,
+                    "url": seller_url(watch.site, watch.target_id),
+                    "site_label": views.site_label(watch.site),
+                    "checked": _checked(watch, lang, now),
+                    "new_today": per_watch.get(watch.id, 0),
+                }
+            )
+            continue
+        found = await repo.feed.get(f"{market_of(watch.site)}:{watch.target_id}")
+        status = watch.last_status if watch.last_status in _STATUSES else "active"
+        first_price = found.listing.price_cents if found is not None else None
+        listings.append(
+            {
+                "id": watch.id,
+                "title": watch.label,
+                "url": urls.listing_url(watch.site, watch.target_id),
+                "photo": found.listing.photo_url if found is not None else None,
+                "price_cents": watch.last_price_cents,
+                "price_type": watch.last_price_type or "FIXED",
+                "first_price_cents": first_price,
+                "status": status,
+                "checked": _checked(watch, lang, now),
+                "since": i18n.when(watch.created_at, lang, zone, now),
+            }
+        )
+    tab = request.query_params.get("tab")
+    if tab not in ("listings", "sellers"):
+        tab = "sellers" if sellers and not listings else "listings"
+    return await core.render(
+        request,
+        "watchlist.html",
+        {
+            "nav": "watchlist",
+            "tab": tab,
+            "listings": listings,
+            "sellers": sellers,
+            "errors": errors,
+        },
+        status_code=status_code,
     )
 
 
@@ -54,158 +107,64 @@ async def watchlist(request: Request) -> Response:
     return await _page(request)
 
 
-async def _page(request: Request, *, error: str = "", link: str = "") -> Response:
-    context = core.ctx(request)
-    now = int(time.time())
-    items: list[dict[str, Any]] = []
-    sellers: list[dict[str, Any]] = []
-    places = [d for d in await context.repo.list_destinations() if data.can_send(d)]
-    for watch in await context.repo.list_watches():
-        checked = views.ago(now - watch.last_checked_at) if watch.last_checked_at else "not yet"
-        sends_to = await _sends_to(context, watch.id, places)
-        if watch.kind == "item":
-            stored = await context.repo.feed_item(watch.target_id)
-            status, label = _STATUS_WORDS.get(
-                watch.last_status or "", ("ok", "Waiting for a first look")
-            )
-            price, price_note = watch_price(watch, stored.item if stored else None)
-            items.append(
-                {
-                    "id": watch.id,
-                    "title": stored.item.title if stored else watch.label,
-                    "photo": stored.item.photo_url if stored else None,
-                    "tld": f"vinted.{watch.tld}",
-                    "now": price,
-                    "price_note": price_note,
-                    "status": status,
-                    "status_label": label,
-                    "checked": checked,
-                    "error": watch.last_error,
-                    "url": urls.item_url(watch.tld, watch.target_id),
-                    "active": watch.active,
-                    **sends_to,
-                }
-            )
-        else:
-            sellers.append(
-                {
-                    "id": watch.id,
-                    "login": watch.label,
-                    "initial": (watch.label[:1] or "?").upper(),
-                    "tld": f"vinted.{watch.tld}",
-                    "checked": checked,
-                    "error": watch.last_error,
-                    "url": urls.member_url(watch.tld, watch.target_id),
-                    "on": watch.active,
-                    **sends_to,
-                }
-            )
-    return await core.render(
-        request,
-        "watchlist.html",
-        {
-            "nav": "watchlist",
-            "items": items,
-            "sellers": sellers,
-            "kinds": context.watch_kinds,
-            "error": error,
-            "link": link,
-            "places": [{"id": d.id, "name": d.name, "kind": d.kind} for d in places],
-        },
-    )
+def _target(link: str, lang: Language) -> tuple[str, SiteKey, str, str]:
+    """(kind, site, target id, placeholder label) for a pasted link, or InvalidInputError.
 
-
-async def _sends_to(
-    context: core.WebContext, watch_id: int, places: list[Destination]
-) -> dict[str, Any]:
-    """Where a watch's alerts go, for its row: its own picks, or every place."""
-    routes = await context.repo.watch_routes(watch_id)
-    picked = [d.name for d in places if d.id in routes]
-    return {
-        "sends_to": ", ".join(picked) if routes else "every place for alerts",
-        "routes": routes,
-    }
-
-
-def watch_price(watch: Watch, found: Item | None) -> tuple[str, str]:
-    """The price to show and what it is, so a watch reads like a find: with fees.
-
-    A listing's own page has no buyer protection fee on it, so a watch's checked price is
-    the asking price. Where the find is stored and its price hasn't moved, its total
-    (which has the fee) is shown instead; otherwise the asking price, said to be one.
+    The placeholder label is replaced by the real title or name after the first check.
     """
-    if watch.last_price is None:
-        if found is not None and found.total_price is not None:
-            return views.money(found.total_price, found.currency), "incl. fees, when found"
-        return "Not checked yet", ""
-    if found is not None and found.total_price is not None and found.price == watch.last_price:
-        return views.money(found.total_price, found.currency), "incl. fees"
-    return views.money(watch.last_price, watch.currency), "asking price, before fees"
+    if not link:
+        raise validation.InvalidInputError("url", t("web.watch.link_empty", lang))
+    try:
+        site = urls.site_of_url(link)
+    except InvalidSearchError as exc:
+        raise validation.InvalidInputError("url", t("web.watch.link_other_site", lang)) from exc
+    item_id = urls.listing_id_of_url(link)
+    if item_id is not None:
+        return "listing", site, item_id, t("web.watch.listing_n", lang, id=item_id)
+    try:
+        spec = urls.parse_search_url(link)
+    except InvalidSearchError as exc:
+        raise validation.InvalidInputError("url", t("web.watch.link_unknown", lang)) from exc
+    if len(spec.seller_ids) == 1:
+        seller_id = str(spec.seller_ids[0])
+        return "seller", site, seller_id, t("web.watch.seller_n", lang, id=seller_id)
+    raise validation.InvalidInputError("url", t("web.watch.link_unknown", lang))
 
 
 @router.post("/watchlist")
-async def add(request: Request) -> Response:
-    context = core.ctx(request)
-    form = await request.form()
-    text = str(form.get("url") or "")
-    destination_ids = [int(str(v)) for v in form.getlist("dest") if str(v).isdigit()]
+async def add_watch(request: Request) -> Response:
+    """Watch the listing, or follow the seller, a pasted link points at."""
+    lang = await core.language(request)
+    link = (await payload.fields(request)).get("url", "").strip()
     try:
-        kind, tld, target_id, label = parse_watch_link(text)
-        if context.watch_kinds and kind not in context.watch_kinds:
-            raise InvalidInputError("url", "This copy of marktplaats-monitor can't run that kind of watch.")
-        if kind == "item":
-            label = await _listing_title(context, target_id) or label
-        await context.repo.add_watch(
-            kind=kind,
-            tld=tld,
+        kind, site, target_id, label = _target(link, lang)
+        if kind == "listing":
+            found = await core.ctx(request).repo.feed.get(f"{market_of(site)}:{target_id}")
+            label = found.listing.title if found is not None else label
+        await core.ctx(request).repo.watches.add(
+            kind="listing" if kind == "listing" else "seller",
+            site=site,
             target_id=target_id,
             label=label,
-            destination_ids=destination_ids,
         )
-    except InvalidInputError as exc:
-        page = await _page(request, error=exc.message, link=text)
-        page.status_code = 400
-        return page
-    noun = "listing" if kind == "item" else "seller"
-    return core.redirect(
-        core.url("watchlist"), f"Watching this {noun} now. First look within a minute."
-    )
-
-
-async def _listing_title(context: core.WebContext, item_id: int) -> str | None:
-    """A pasted listing's title when it is one of the finds, so the watch is named after
-    it from the start. Otherwise the watcher names it at its first look."""
-    stored = await context.repo.feed_item(item_id)
-    return stored.item.title if stored is not None else None
-
-
-@router.post("/watchlist/{watch_id}/routes")
-async def set_routes(request: Request, watch_id: int) -> Response:
-    """Where one watch's alerts go. None ticked means every place, like a search."""
-    context = core.ctx(request)
-    await _watch_or_404(request, watch_id)
-    form = await request.form()
-    wanted = [int(str(v)) for v in form.getlist("dest") if str(v).isdigit()]
-    await context.repo.set_watch_routes(watch_id, wanted)
-    return core.redirect(core.url("watchlist"), "Saved where its alerts go.")
-
-
-async def _watch_or_404(request: Request, watch_id: int) -> Any:
-    watch = await core.ctx(request).repo.get_watch(watch_id)
-    if watch is None:
-        raise HTTPException(status_code=404, detail="No such watch.")
-    return watch
-
-
-@router.post("/watchlist/{watch_id}/toggle")
-async def toggle(request: Request, watch_id: int) -> Response:
-    watch = await _watch_or_404(request, watch_id)
-    await core.ctx(request).repo.update_watch(watch_id, label=watch.label, active=not watch.active)
-    return core.redirect(core.url("watchlist"), "Alerts on." if not watch.active else "Alerts off.")
+    except validation.InvalidInputError as exc:
+        # The repository's "already watched" is in English: say it in the reader's words.
+        message = exc.message if exc.field == "url" else t("web.watch.already", lang)
+        return await _page(request, errors={"url": message}, status_code=400)
+    tab = "sellers" if kind == "seller" else "listings"
+    flash = t("web.js.follow_ok" if kind == "seller" else "web.js.watch_ok", lang)
+    return core.redirect(f"{core.url('watchlist')}?tab={tab}", flash)
 
 
 @router.post("/watchlist/{watch_id}/delete")
-async def delete(request: Request, watch_id: int) -> Response:
-    watch = await _watch_or_404(request, watch_id)
-    await core.ctx(request).repo.delete_watch(watch_id)
-    return core.redirect(core.url("watchlist"), f"Stopped watching {watch.label}.")
+async def stop_following(request: Request, watch_id: int) -> Response:
+    repo = core.ctx(request).repo
+    watch = await repo.watches.get(watch_id)
+    lang = await core.language(request)
+    if watch is None:
+        return core.redirect(core.url("watchlist"))
+    await repo.watches.delete(watch_id)
+    tab = "sellers" if watch.kind == "seller" else "listings"
+    return core.redirect(
+        f"{core.url('watchlist')}?tab={tab}", t("web.watch.stopped", lang, name=watch.label)
+    )

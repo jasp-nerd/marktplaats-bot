@@ -95,11 +95,12 @@ function initSmall() {
   });
 }
 
-/* Told once by the browser when the computer's own time zone could not be read. */
+/* Told once by the browser when the computer's own time zone could not be read. Sent as
+ * {timezone_guess}: the server only takes it while no zone was chosen or set. */
 function initTimezone() {
   if (!document.body.hasAttribute("data-guess-tz")) return;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (zone) send("/settings", { timezone: zone });
+  if (zone) send("/settings", { timezone_guess: zone });
 }
 
 /* Shown when the live stream (feed.js) loses the app; hidden when it is back. */

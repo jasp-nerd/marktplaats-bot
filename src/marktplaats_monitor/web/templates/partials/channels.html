@@ -5,7 +5,7 @@
 
   Context:
     kind         the picked channel: telegram | ntfy | discord | apprise | skip
-    errors       {field: message} or None
+    errors       {field: message} or None (`kind` when nothing was picked)
     telegram     {configured: bool (a bot token is saved), bot: "@name"|None,
                   paired: bool, chat: str|None (the chat's title), dest_id: int|None,
                   rejected: str|None (why Telegram refused the saved token)}
@@ -126,5 +126,6 @@
   {% endcall %}
 
   {{ choice("skip", t("wizard.alerts.skip"), t("wizard.alerts.skip_desc"), "monitor") }}
+  {{ ui.field_error(E, "kind") }}
 </fieldset>
 {%- endmacro %}

@@ -82,10 +82,10 @@
   /* ── Colour fields: the 28px-radius stages behind Rein and live previews.
        orange = money and searches, blue = watching, mint = it worked,
        rose = something needs you, navy = the one dark moment on a page. ── */
-  --field-orange: light-dark(#fdebd8, #3a2a1b);
+  --field-orange: light-dark(#fdebd8, #33291f);
   --field-blue: light-dark(#e0f3fd, #142e44);
   --field-mint: light-dark(#e1f3ee, #16352b);
-  --field-rose: light-dark(#fbe3e6, #3a1f25);
+  --field-rose: light-dark(#fbe3e6, #352027);
   --field-navy: #2d3c4d;
   --field-ink: var(--c-ink);
 
@@ -95,13 +95,13 @@
   --c-deal-tint: light-dark(#fdf6f0, #33261a);
 
   /* ── Search colours: categorical, none of them the action blue. Fixed order. ── */
-  --s-1: light-dark(#0f8b8d, #3cc2c4);
-  --s-2: light-dark(#d26a33, #f09460);
-  --s-3: light-dark(#7a5cc7, #a78bf0);
-  --s-4: light-dark(#c2477a, #ec7eab);
-  --s-5: light-dark(#3d8b3d, #73c273);
-  --s-6: light-dark(#a07800, #e0b53a);
-  --s-7: light-dark(#5b7fa8, #94b4d8);
+  --s-1: light-dark(#116db4, #5aa9e6);
+  --s-2: light-dark(#c97a35, #eda566);
+  --s-3: light-dark(#2e8b57, #5cc08a);
+  --s-4: light-dark(#c2410c, #f08a5d);
+  --s-5: light-dark(#6c5dd3, #a89cf0);
+  --s-6: light-dark(#b5487f, #e584b5);
+  --s-7: light-dark(#0e7c86, #4cc3cc);
 
   /* ── Search health ── */
   --st-watching: var(--c-success);

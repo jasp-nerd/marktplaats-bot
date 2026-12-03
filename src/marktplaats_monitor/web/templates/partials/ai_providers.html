@@ -6,14 +6,17 @@
   Ollama or LM Studio answers), a pasted API key, and a custom command under Advanced.
 
   Context:
-    ai           {connected: bool, preset: str|None (ai.config.PRESETS id), label: str|None,
-                  model: str|None, key_hint: "sk-or-...a1f2"|None (never the whole key)}
+    ai           {connected: bool, preset: str|None (ai.config.PRESETS id, or "key" for a
+                  pasted key other than OpenRouter's), key_preset: str|None (the real id
+                  behind "key"), label: str|None, model: str|None,
+                  key_hint: "sk-or-...a1f2"|None (never the whole key)}
     detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None}
     key_presets  [{id, label, key_url, default_model}] the presets that take a key
                  (openrouter, openai, gemini, groq)
     openrouter_url  where "Verbinden" goes (GET /ai/openrouter/start?next=<this page>)
     command_example the example line for the custom command (ai.config.COMMAND_EXAMPLES)
-    form         {preset, key_preset, model, command} from the last submit, or None
+    form         {preset, local_model, key_preset, model, command} from the last submit
+                 (never the key), or None
     errors       {field: message} or None
 #}
 {% macro providers() -%}
@@ -65,7 +68,7 @@
       <div class="field">
         <label class="label" for="ai-local-model">{{ t("web.ai.model") }}</label>
         <select class="select" id="ai-local-model" name="local_model">
-          {% for m in models %}<option value="{{ m }}"{% if F.model == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
+          {% for m in models %}<option value="{{ m }}"{% if (F.local_model or ai.model) == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
         </select>
         {% if not models %}<p class="help">{{ t("web.ai.no_models") }}</p>{% endif %}
       </div>
@@ -85,12 +88,12 @@
         <div class="field">
           <label class="label" for="ai-key-preset">{{ t("web.ai.service") }}</label>
           <select class="select" id="ai-key-preset" name="key_preset">
-            {% for p in key_presets %}<option value="{{ p.id }}"{% if F.key_preset == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
+            {% for p in key_presets %}<option value="{{ p.id }}"{% if (F.key_preset or ai.key_preset) == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
           </select>
         </div>
         <div class="field">
           <label class="label" for="ai-model">{{ t("web.ai.model") }} <small>{{ t("web.common.optional") }}</small></label>
-          <input class="input input--mono" id="ai-model" name="model" type="text" autocomplete="off" spellcheck="false" value="{{ F.model or '' }}" placeholder="{{ key_presets[0].default_model if key_presets else '' }}">
+          <input class="input input--mono" id="ai-model" name="model" type="text" autocomplete="off" spellcheck="false" value="{{ F.model or (ai.model if ai.preset == 'key' else '') or '' }}" placeholder="{{ key_presets[0].default_model if key_presets else '' }}">
         </div>
       </div>
       <div class="field">

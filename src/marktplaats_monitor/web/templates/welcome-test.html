@@ -4,8 +4,9 @@
   Context (besides ob_base.html's):
     dest     {kind: "telegram"|"ntfy"|"discord"|"apprise", name: str} or None (browser only)
     sent     a test was already sent from this page before (the question shows at once)
-  The button posts to /welcome/test, which answers {ok, message} in plain words that name
-  the fix ("Telegram zegt dat je nog niet op Start hebt getikt").
+  The button posts to /welcome/test/send, which answers {ok, message} in plain words that
+  name the fix ("Telegram zegt dat je nog niet op Start hebt getikt"). The main button
+  posts to /welcome/test and goes on to the last step.
 #}
 {% block title %}{{ t("wizard.test.title") }}{% endblock %}
 {% block action %}{{ url("welcome_test") }}{% endblock %}

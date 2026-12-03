@@ -88,7 +88,7 @@ function livePreview(form) {
         photo(it.photo), el("span", {}, el("b", { text: it.title }), el("span", { class: "t-3", text: it.when || "" })), el("b", { class: "num", text: it.price }))));
     }
     if (parts.removed) parts.removed.replaceChildren(...(data.removed || []).map((r) => el("span", { text: r })));
-    if (parts.backtest) parts.backtest.textContent = data.backtest == null ? "" : strn("backtest", data.backtest);
+    if (parts.backtest) parts.backtest.textContent = data.backtest == null ? "" : strn(data.backtest_about ? "backtest_about" : "backtest", data.backtest);
   }, 700);
   form.addEventListener("input", (event) => { if (!event.target.closest("[data-no-preview]")) run(); });
   form.addEventListener("change", run);

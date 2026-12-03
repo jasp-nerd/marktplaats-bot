@@ -137,10 +137,18 @@ function initLive() {
   const stream = new EventSource(`/api/live?after=${encodeURIComponent(list.dataset.live)}`);
   stream.addEventListener("open", () => setOffline(false));
   stream.addEventListener("error", () => setOffline(stream.readyState !== EventSource.OPEN));
+  const counts = $("[data-counts]");
+  const number = new Intl.NumberFormat(document.documentElement.lang || "nl");
   stream.addEventListener("find", (event) => {
     const data = JSON.parse(event.data);
     list.hidden = false;
     append(list, data.html, true);
+    if (counts) {
+      const [total, today] = counts.dataset.counts.split(" ").map((n) => (parseInt(n, 10) || 0) + 1);
+      counts.dataset.counts = `${total} ${today}`;
+      $("[data-total]", counts).textContent = strn("total", total).replace(String(total), number.format(total));
+      $("[data-today]", counts).textContent = str("today_n", { n: number.format(today) });
+    }
     if (!atTop() && pill) {
       unseen += 1;
       pill.hidden = false;

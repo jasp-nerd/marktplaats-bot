@@ -128,7 +128,7 @@
   {% if filtered %}
   <span>{% if more %}{{ t("web.feed.showing_newest", n=items|length) }}{% else %}<span data-count>{{ tn("web.feed.match_count", items|length) }}</span>{% endif %}</span>
   {% else %}
-  <span>{{ tn("web.feed.total", found_total) }} · <span data-today>{{ t("web.feed.today_n", n=found_today) }}</span></span>
+  <span data-counts="{{ found_total }} {{ found_today }}"><span data-total>{{ tn("web.feed.total", found_total) }}</span> · <span data-today>{{ t("web.feed.today_n", n=found_today) }}</span></span>
   {% endif %}
   {% if show == "hidden" %}<span>{{ t("web.feed.hidden_hint") }}</span>
   {% elif app.searches_active %}<span class="row"><i class="pulse" aria-hidden="true"></i>{{ t("web.feed.live_hint") }}</span>

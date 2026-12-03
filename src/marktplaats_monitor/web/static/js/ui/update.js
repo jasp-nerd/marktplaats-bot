@@ -1,6 +1,7 @@
 /* The update banner. The upgrade runs in the app; this only shows its progress and
- * reloads once the new version answers. */
-import { $, $$, send, str } from "../lib/dom.js";
+ * reloads once the new version answers. Hiding the banner is remembered in this browser
+ * (localStorage) until a newer version is out; the Settings row stays. */
+import { $, $$, send, store, str } from "../lib/dom.js";
 
 function paint(banner, status) {
   const text = $("[data-update-text]", banner);
@@ -23,6 +24,8 @@ function watch(banner, boot) {
   }, 1500);
 }
 
+const DISMISSED = "mm-update-dismissed";
+
 function bind(box) {
   if (box.dataset.updateBusy) watch(box, box.dataset.updateBusy);
   $("[data-update-now]", box)?.addEventListener("click", async () => {
@@ -30,9 +33,12 @@ function bind(box) {
     paint(box, data);
     watch(box, data.boot);
   });
-  $("[data-dismiss-update]", box)?.addEventListener("click", () => {
+  const dismiss = $("[data-dismiss-update]", box);
+  if (!dismiss) return;
+  if (!box.dataset.updateBusy && store.get(DISMISSED) === box.dataset.update) box.hidden = true;
+  dismiss.addEventListener("click", () => {
     box.hidden = true;
-    send("/settings", { dismissed_version: box.dataset.update });
+    store.set(DISMISSED, box.dataset.update);
   });
 }
 

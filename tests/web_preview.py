@@ -118,7 +118,7 @@ SEARCHES: list[Context] = [
 
 
 def _demo(name: str) -> str:
-    return f"/static/img/demo/demo-{name}.webp"
+    return f"/static/img/demo/{name}.webp"
 
 
 ITEMS: list[Context] = [
@@ -295,6 +295,7 @@ PREVIEW: Context = {
     ],
     "removed": ["12 van bedrijven", "3 gereserveerd"],
     "backtest": 5,
+    "backtest_about": False,
     "error": None,
 }
 
@@ -713,15 +714,23 @@ def settings(**overrides: Any) -> Context:
             "auto_update": False,
             "telemetry": True,
             "healthcheck_url": None,
-            "request_budget": 3,
+            "request_budget": "4",
             "ai_daily_budget_cents": 50,
         },
-        locked={},
+        locked={"request_budget": "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"},
         timezones=["Europe/Amsterdam", "Europe/Brussels", "UTC"],
-        ai_spent_today="€ 0,12 vandaag",
-        access={"password": True, "phone": True, "container": False, "from_env": False},
+        ai_spent_today="Vandaag: $ 0.12.",
+        access={
+            "password": True,
+            "phone": True,
+            "container": False,
+            "from_env": False,
+            "host_from_env": False,
+        },
         phone=["http://192.168.1.20:8686", "http://rein.local:8686"],
+        listen_error=None,
         password_min=10,
+        suggested_password="k7qm-4tzr-p9xe",
         machine={"login": True, "keep_awake": False},
         update={
             "version": "2.1.0",
@@ -736,12 +745,15 @@ def settings(**overrides: Any) -> Context:
         blocked=[
             {
                 "seller_id": 9,
+                "market": "nl",
                 "name": "Fietsen Outlet BV",
                 "site_label": "marktplaats.nl",
                 "since": "2 dec",
             }
         ],
         data_dir="~/Library/Application Support/marktplaats-monitor",
+        can_stop=True,
+        can_auto_update=True,
     )
     page.update(overrides)
     return page
@@ -935,8 +947,15 @@ PAGES: dict[str, tuple[str, Callable[[], Context]]] = {
         "settings.html",
         lambda: settings(
             ai={"connected": False, "preset": None, "label": None, "model": None, "key_hint": None},
-            access={"password": False, "phone": False, "container": True, "from_env": False},
-            locked={"request_budget": "MARKTPLAATS_MONITOR_REQUEST_BUDGET"},
+            access={
+                "password": False,
+                "phone": False,
+                "container": True,
+                "from_env": False,
+                "host_from_env": False,
+            },
+            locked={"request_budget": "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"},
+            can_stop=False,
             phone=[],
             update=None,
             blocked=[],

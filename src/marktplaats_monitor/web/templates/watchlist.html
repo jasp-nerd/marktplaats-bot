@@ -6,8 +6,9 @@
   Context (besides base.html's):
     tab       "listings" | "sellers"
     listings  [{id, title, url, photo|None, price_cents|None, price_type, first_price_cents|None,
-               status: "active"|"reserved"|"gone", checked: str ("4 min geleden"), since: str}]
-    sellers   [{id, name, url, site_label, checked: str, new_today: int}]
+               status: "active"|"reserved"|"gone", checked: str|None ("4 min geleden"; None before
+               the first check), since: str}]
+    sellers   [{id, name, url, site_label, checked: str|None, new_today: int}]
     errors    {url: message} or None (from the add form)
 #}
 {% block title %}{{ t("web.nav.watchlist") }}{% endblock %}
@@ -37,7 +38,7 @@
     <span class="srow__bar" aria-hidden="true"></span>
     <div class="srow__main">
       <a class="srow__name" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
-      <p class="srow__line"><span>{{ ui.icon("globe") }}{{ s.site_label }}</span><span>{{ ui.icon("clock") }}{{ t("web.watch.checked", ago=s.checked) }}</span></p>
+      <p class="srow__line"><span>{{ ui.icon("globe") }}{{ s.site_label }}</span><span>{{ ui.icon("clock") }}{{ t("web.watch.checked", ago=s.checked) if s.checked else t("web.watch.not_checked") }}</span></p>
     </div>
     <div class="srow__side">
       <p class="srow__today"><b class="num">{{ s.new_today|num }}</b>{{ t("web.searches.today") }}</p>
@@ -54,7 +55,7 @@
     <a class="lst__photo" href="{{ w.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% if w.photo %}<img src="{{ w.photo }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph">{{ ui.icon("image", "i-lg") }}</span>{% endif %}</a>
     <div class="lst__main">
       <h3 class="lst__title"><a href="{{ w.url }}" target="_blank" rel="noopener">{{ w.title }}</a></h3>
-      <div class="lst__chips"><span class="status status--{{ {'active': 'watching', 'reserved': 'stuck', 'gone': 'paused'}[w.status] }}">{{ t("web.watch.status_" ~ w.status) }}</span><span class="t-sm">{{ t("web.watch.checked", ago=w.checked) }} · {{ t("web.watch.since", since=w.since) }}</span></div>
+      <div class="lst__chips"><span class="status status--{{ {'active': 'watching', 'reserved': 'stuck', 'gone': 'paused'}[w.status] }}">{{ t("web.watch.status_" ~ w.status) }}</span><span class="t-sm">{{ t("web.watch.checked", ago=w.checked) if w.checked else t("web.watch.not_checked") }} · {{ t("web.watch.since", since=w.since) }}</span></div>
     </div>
     <div class="lst__side">
       <p class="lst__price">{{ w.price_cents|price(w.price_type) }}</p>
