@@ -1,0 +1,5 @@
+{
+  "status": 404,
+  "headers": {"content-type": "text/html"},
+  "body": "<!doctype html><title>Niet gevonden</title>"
+}
