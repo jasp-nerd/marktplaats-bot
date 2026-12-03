@@ -31,6 +31,17 @@ def test_keys_are_dotted_lowercase_names() -> None:
         assert re.fullmatch(r"[a-z0-9_]+(\.[a-z0-9_]+)+", key), key
 
 
+def test_every_language_has_the_same_files() -> None:
+    from importlib import resources
+
+    root = resources.files("marktplaats_monitor.i18n")
+    names = {
+        lang: sorted(e.name for e in root.joinpath(lang).iterdir() if e.name.endswith(".json"))
+        for lang in LANGUAGES
+    }
+    assert names["en"] == names["nl"] == names["fr"]
+
+
 def test_missing_key_falls_back_to_the_key() -> None:
     assert t("no.such.key", "fr") == "no.such.key"
 

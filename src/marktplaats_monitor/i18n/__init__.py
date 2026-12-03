@@ -4,8 +4,9 @@ Dutch is the first language: most people who use Marktplaats read Dutch, and the
 2ememain site is French. English is the fallback for a key a catalog lacks, so a missing
 translation shows readable text instead of a key.
 
-Catalogs are flat JSON files (`nl.json`, `en.json`, `fr.json`) keyed by dotted names such as
-`alert.price.free`. Values use `str.format` placeholders: `t("alert.found_after", "nl", s=6)`.
+Each language is a folder of flat JSON files (`nl/app.json`, `nl/alert.json`, `nl/web.json`
+...), one per area of the app so parallel work never edits the same file. Keys are dotted
+names such as `alert.price.free` and must be unique across a language's files. Values use `str.format` placeholders: `t("alert.found_after", "nl", s=6)`.
 A test keeps the three catalogs in step, so adding a key means adding it everywhere.
 """
 
@@ -28,11 +29,19 @@ LANGUAGE_NAMES: Final[dict[Language, str]] = {"nl": "Nederlands", "en": "English
 @cache
 def catalog(language: Language) -> dict[str, str]:
     """One language's strings. Cached: the files ship inside the package and never change."""
-    text = resources.files(__name__).joinpath(f"{language}.json").read_text(encoding="utf-8")
-    data = json.loads(text)
-    if not isinstance(data, dict):
-        raise ValueError(f"i18n/{language}.json must be a JSON object")
-    return {str(key): str(value) for key, value in data.items()}
+    merged: dict[str, str] = {}
+    folder = resources.files(__name__).joinpath(language)
+    for entry in sorted(folder.iterdir(), key=lambda e: e.name):
+        if not entry.name.endswith(".json"):
+            continue
+        data = json.loads(entry.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError(f"i18n/{language}/{entry.name} must be a JSON object")
+        for key, value in data.items():
+            if key in merged:
+                raise ValueError(f"i18n/{language}: key {key!r} is defined twice")
+            merged[str(key)] = str(value)
+    return merged
 
 
 def normalise(value: str | None) -> Language:
