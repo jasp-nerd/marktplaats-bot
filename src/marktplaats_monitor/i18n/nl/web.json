@@ -355,6 +355,7 @@
   "web.feed.empty_paused": "Alle zoekopdrachten staan op pauze, dus er komt niets nieuws binnen.",
   "web.feed.empty_running": "Ze verschijnen hier vanzelf, meestal binnen een halve minuut nadat de verkoper ze plaatst.",
   "web.feed.empty_title": "Nog niks nieuws",
+  "web.feed.follow_done": "Je volgt nu {name}. Je hoort het als die iets nieuws plaatst.",
   "web.feed.gone": "Deze vondst bestaat niet meer. Oude vondsten worden na een tijd opgeruimd.",
   "web.feed.hidden_hint": "Advertenties die je verborg. Via het menu zet je er een terug.",
   "web.feed.hide": "Verbergen",

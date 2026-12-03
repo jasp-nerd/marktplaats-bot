@@ -355,6 +355,7 @@
   "web.feed.empty_paused": "Every search is paused, so nothing new comes in.",
   "web.feed.empty_running": "They show up here on their own, usually within half a minute of the seller placing them.",
   "web.feed.empty_title": "Nothing new yet",
+  "web.feed.follow_done": "You now follow {name}. You'll hear when they list something new.",
   "web.feed.gone": "This find doesn't exist any more. Old finds are cleared after a while.",
   "web.feed.hidden_hint": "Listings you hid. Use a listing's menu to put it back.",
   "web.feed.hide": "Hide",

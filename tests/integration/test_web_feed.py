@@ -344,6 +344,14 @@ async def test_following_a_seller_adds_a_seller_watch(web: TestClient, repo: Rep
     assert (watch.kind, watch.target_id, watch.label) == ("seller", "42", "Anna")
 
 
+async def test_following_a_seller_names_them_in_the_reply(web: TestClient, repo: Repo) -> None:
+    await seeded(repo, listing("m1", seller_id=42, seller_name="Anna"))
+
+    answer = web.post("/api/items/nl:m1/follow-seller", headers=JSON).json()
+
+    assert answer["message"].startswith("Je volgt nu Anna.")
+
+
 async def test_asking_the_ai_without_one_says_how(web: TestClient, repo: Repo) -> None:
     await seeded(repo)
 

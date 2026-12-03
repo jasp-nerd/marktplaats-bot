@@ -355,6 +355,7 @@
   "web.feed.empty_paused": "Toutes les recherches sont en pause, rien de nouveau n'arrive.",
   "web.feed.empty_running": "Elles apparaissent ici toutes seules, en général moins d'une demi-minute après leur publication.",
   "web.feed.empty_title": "Rien de nouveau pour l'instant",
+  "web.feed.follow_done": "Vous suivez maintenant {name}. Vous serez prévenu de ses nouvelles annonces.",
   "web.feed.gone": "Cette trouvaille n'existe plus. Les anciennes trouvailles sont effacées après un temps.",
   "web.feed.hidden_hint": "Les annonces masquées. Le menu d'une annonce la remet.",
   "web.feed.hide": "Masquer",

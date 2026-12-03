@@ -45,7 +45,8 @@ async function act(row, action) {
   } else if (action === "watch" || action === "follow" || action === "ai") {
     const path = { watch: "watch", follow: "follow-seller", ai: "ai" }[action];
     const { ok, data } = await send(`/api/items/${id}/${path}`);
-    toast(ok ? str(`${action}_ok`) : (data.message || str("failed")));
+    // The server's own words: "already on your watchlist", "the verdict is already in".
+    toast(data?.message || str(ok ? `${action}_ok` : "failed"));
   } else if (action === "copy") {
     try { await navigator.clipboard.writeText(row.dataset.url); toast(str("copied")); } catch { toast(str("copy_failed")); }
   } else if (action === "open") {
