@@ -22,6 +22,10 @@ search's settings. For example:
 - **Red flags** in the listing itself, such as a new account with a bargain price or a
   request to pay outside Marktplaats (up to three).
 - **One question to ask the seller**, for what the listing leaves out.
+- **A checklist of your wish's hard requirements** (framemaat, maximum price, no ladies'
+  bike), each marked as met, not met, or not in the listing, with the model's reasons. The
+  dashboard shows it under **Waarom?** on each find ("2 van 3 eisen"), and webhooks get it
+  as `requirements` and `reasons`. Alerts on your phone stay short and leave it out.
 
 **When the AI joins in** is a per-search choice next to the wish. It starts at Off, so pick
 one of the first two:

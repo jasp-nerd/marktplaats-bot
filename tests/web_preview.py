@@ -154,6 +154,15 @@ ITEMS: list[Context] = [
             "summary": "58 cm past bij 1,80 m, 105-groep zoals gevraagd, prijs aan de lage kant.",
             "fair_low_cents": 25000,
             "fair_high_cents": 35000,
+            "requirements": [
+                {"text": "Framemaat 55 tot 58", "status": "met"},
+                {"text": "Maximaal € 300", "status": "met"},
+                {"text": "Geen damesfiets", "status": "met"},
+                {"text": "Recent onderhouden", "status": "unknown"},
+            ],
+            "reasons": ["Shimano 105, zoals je het liefst wilt."],
+            "red_flags": [],
+            "ask_seller": "Wanneer is hij voor het laatst onderhouden?",
         },
     },
     {
@@ -187,6 +196,10 @@ ITEMS: list[Context] = [
             "summary": None,
             "fair_low_cents": None,
             "fair_high_cents": None,
+            "requirements": [],
+            "reasons": [],
+            "red_flags": [],
+            "ask_seller": None,
         },
     },
     {
@@ -220,6 +233,10 @@ ITEMS: list[Context] = [
             "summary": "Geen prijs, alleen bieden. Vraag of de bon op naam staat.",
             "fair_low_cents": 30000,
             "fair_high_cents": 38000,
+            "requirements": [{"text": "Met twee controllers", "status": "met"}],
+            "reasons": [],
+            "red_flags": ["Geen prijs genoemd"],
+            "ask_seller": None,
         },
     },
     {

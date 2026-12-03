@@ -29,6 +29,7 @@ from marktplaats_monitor.marktplaats.errors import (
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.web import core, forms, i18n, payload, security, views
+from marktplaats_monitor.web.routes import finds
 from marktplaats_monitor.web.routes.alerts import morning_label, quiet_end, until
 
 router = APIRouter()
@@ -56,7 +57,7 @@ async def searches_page(request: Request) -> Response:
     rows = []
     for entry in snapshot.searches:
         search = entry.search
-        finds = today.get(search.id, {}).get(datetime.now(zone).date(), 0)
+        found_today = today.get(search.id, {}).get(datetime.now(zone).date(), 0)
         thumbs = [
             item.listing.photo_url
             for item in await context.repo.feed.items(search_id=search.id, limit=_THUMBS)
@@ -64,7 +65,7 @@ async def searches_page(request: Request) -> Response:
         ]
         rows.append(
             {
-                **views.search_line(entry, lang, finds_today=finds, alive=snapshot.alive),
+                **views.search_line(entry, lang, finds_today=found_today, alive=snapshot.alive),
                 "summary": views.summary(search, lang),
                 "site_label": views.site_label(search.site),
                 "interval_s": round(entry.interval_s),
@@ -158,9 +159,18 @@ async def search_page(request: Request, search_id: int, tab: str = "finds") -> R
     }
     if tab == "finds":
         prefs = await core.prefs(context)
+        entries = await context.repo.feed.items(search_id=search_id, limit=_FINDS_SHOWN)
+        verdicts = await finds.ai_views(context.repo, entries)
         page["items"] = [
-            views.item(item, lang, zone, now=now, deal_badges=prefs.deal_badges)
-            for item in await context.repo.feed.items(search_id=search_id, limit=_FINDS_SHOWN)
+            views.item(
+                item,
+                lang,
+                zone,
+                now=now,
+                deal_badges=prefs.deal_badges,
+                ai=verdicts.get(item.listing.dedup_key),
+            )
+            for item in entries
         ]
     elif tab == "skipped":
         since = now - _SKIPPED_WINDOW_S
