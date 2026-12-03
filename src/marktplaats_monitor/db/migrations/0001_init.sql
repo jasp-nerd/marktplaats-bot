@@ -82,6 +82,8 @@ CREATE TABLE destinations (
     deactivated_reason TEXT,
     paused_until INTEGER,
     paused_reason TEXT,
+    -- When an alert or a test last got through, for "Laatst gelukt" on the Meldingen page.
+    last_success_at INTEGER,
     created_at INTEGER NOT NULL
 );
 

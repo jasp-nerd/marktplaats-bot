@@ -322,7 +322,7 @@ async def follow_seller(request: Request, item_id: str) -> JSONResponse:
         )
     except validation.InvalidInputError:
         return core.refuse(t("web.watch.already", lang), status_code=409)
-    return core.answer(t("web.js.follow_ok", lang))
+    return core.answer(t("web.feed.follow_done", lang, name=label))
 
 
 def _ai_backend(request: Request) -> RepoBackend:

@@ -8,16 +8,18 @@ to come back into a page.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.web import ai_forms
-from tests.integration.web_kit import Outgoing
+from tests.integration.web_kit import BASE, Outgoing
 
 KEY = "sk-test-0123456789abcdef"
 JSON = {"Accept": "application/json"}
@@ -109,6 +111,42 @@ async def test_a_custom_command_is_saved(web: TestClient) -> None:
     web.post("/settings/ai", data={"preset": "command", "command": "my-ai --json"})
 
     cfg = await _hub(web).config()
+    assert cfg is not None and cfg.command == "my-ai --json"
+
+
+def _from_the_network(web: TestClient) -> TestClient:
+    """The same dashboard, opened from another device on the home network."""
+    return TestClient(web.app, base_url=BASE, client=("192.168.1.30", 50000))
+
+
+async def test_a_custom_command_from_another_device_is_refused(web: TestClient) -> None:
+    answer = _from_the_network(web).post(
+        "/settings/ai", data={"preset": "command", "command": "rm -rf ~"}, headers=JSON
+    )
+
+    assert (answer.status_code, await _hub(web).config()) == (400, None)
+    assert "password" in answer.json()["message"]
+
+
+async def test_a_custom_command_is_not_even_tried_from_another_device(web: TestClient) -> None:
+    answer = _from_the_network(web).post(
+        "/api/ai/test", data={"preset": "command", "command": "touch /tmp/x"}, headers=JSON
+    )
+
+    assert answer.json()["ok"] is False
+    assert "password" in answer.json()["message"]
+
+
+async def test_with_a_password_another_device_may_set_a_command(
+    make_web: Callable[..., TestClient],
+) -> None:
+    signed_in = make_web(web_auth_token=SecretStr("a-long-password"))
+    phone = _from_the_network(signed_in)
+    phone.cookies = signed_in.cookies
+
+    phone.post("/settings/ai", data={"preset": "command", "command": "my-ai --json"})
+
+    cfg = await _hub(signed_in).config()
     assert cfg is not None and cfg.command == "my-ai --json"
 
 

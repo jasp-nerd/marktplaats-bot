@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Decision
 from marktplaats_monitor.marktplaats import taxonomy
 from marktplaats_monitor.marktplaats.errors import BlockedError
 from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.web import preview
+from marktplaats_monitor.web import preview, security
 from tests.fakes import listing
 from tests.integration.web_kit import MarketFake, add_search, text_of
 
@@ -84,6 +86,34 @@ async def test_the_list_shows_each_search_with_its_line(web: TestClient, repo: R
     assert "https://images.marktplaats.com/m1.jpg" in page.text
 
 
+async def test_the_top_bar_says_everything_is_paused_not_zero_searches(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await repo.searches.set_paused(search_id, True)
+
+    words = text_of(web.get("/searches").text)
+
+    assert ("Alles staat op pauze" in words, "0 zoekopdrachten" in words) == (True, False)
+
+
+async def test_a_paused_feed_does_not_promise_new_listings_within_seconds(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await with_find(repo, search_id)
+    await repo.searches.set_paused(search_id, True)
+
+    assert "4 tot 8 seconden" not in text_of(web.get("/").text)
+
+
+async def test_the_list_names_a_searchs_category(web: TestClient, repo: Repo) -> None:
+    spec = SearchSpec(site="nl", l1_category_id=445, l2_category_ids=(464,))
+    await add_search(repo, "Fietsen", spec=spec)
+
+    assert "Racefietsen" in text_of(web.get("/searches").text)
+
+
 async def test_the_list_says_where_a_search_sends(web: TestClient, repo: Repo) -> None:
     search_id = await add_search(repo, "Racefiets")
     telegram = await repo.destinations.add(kind="telegram", name="Mijn telefoon", config={})
@@ -135,6 +165,14 @@ async def test_a_pasted_link_prefills_the_editor(web: TestClient, market: Market
     assert page.status_code == 200
     assert 'value="iphone 15 pro"' in page.text
     assert market.resolved == [LINK]
+
+
+def test_a_category_link_is_named_after_its_subcategory(web: TestClient) -> None:
+    link = "https://www.marktplaats.nl/l/fietsen-en-brommers/fietsen-racefietsen/"
+
+    page = web.get("/searches/new", params={"url": link})
+
+    assert 'value="Racefietsen"' in page.text
 
 
 def test_words_prefill_the_editor(web: TestClient) -> None:
@@ -225,7 +263,15 @@ async def test_editing_keeps_what_the_link_asked(web: TestClient, repo: Repo) ->
 
     answer = web.post(
         f"/searches/{search.id}",
-        data=form(url=LINK, name="Nieuwe telefoon", query="iphone 15 pro", interval_s="10"),
+        data=form(
+            url=LINK,
+            name="Nieuwe telefoon",
+            query="iphone 15 pro",
+            interval_s="10",
+            # The price the link asked for, as the edit page shows it.
+            min_price_cents="300",
+            max_price_cents="700",
+        ),
         follow_redirects=False,
     )
 
@@ -237,6 +283,31 @@ async def test_editing_keeps_what_the_link_asked(web: TestClient, repo: Repo) ->
     assert saved.spec == search.spec
     assert saved.source_url == LINK
     assert changed(web)
+
+
+async def test_the_editor_shows_the_price_a_link_asked_for(web: TestClient, repo: Repo) -> None:
+    web.post("/searches", data=form(url=LINK, name="Telefoon"))
+    (search,) = await repo.searches.all()
+
+    page = web.get(f"/searches/{search.id}/edit").text
+
+    assert ('value="700"' in page, 'value="300"' in page) == (True, True)
+
+
+async def test_raising_a_links_maximum_in_the_editor_asks_marktplaats_for_it(
+    web: TestClient, repo: Repo
+) -> None:
+    web.post("/searches", data=form(url=LINK, name="Telefoon"))
+    (search,) = await repo.searches.all()
+
+    web.post(
+        f"/searches/{search.id}",
+        data=form(url=LINK, query="iphone 15 pro", min_price_cents="300", max_price_cents="900"),
+    )
+
+    saved = await repo.searches.get(search.id)
+    assert saved is not None
+    assert saved.spec.ranges == ("PriceCents:30000:90000",)
 
 
 async def test_editing_the_words_makes_a_new_link(web: TestClient, repo: Repo) -> None:
@@ -296,6 +367,14 @@ async def test_the_switch_pauses_and_resumes_with_json(web: TestClient, repo: Re
     web.post(f"/searches/{search_id}/pause", json={"paused": False})
     search = await repo.searches.get(search_id)
     assert search is not None and not search.paused
+
+
+async def test_the_switch_answers_with_the_rows_new_status(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    answer = web.post(f"/searches/{search_id}/pause", json={"paused": True}).json()
+
+    assert (answer["status"], answer["status_text"]) == ("paused", "Gepauzeerd")
 
 
 async def test_the_page_pauses_with_a_form(web: TestClient, repo: Repo) -> None:
@@ -367,6 +446,67 @@ async def test_the_health_tab_tells_the_story(web: TestClient, repo: Repo) -> No
     words = text_of(web.get(f"/searches/{search_id}", params={"tab": "health"}).text)
 
     assert "Zoekopdracht aangemaakt" in words
+
+
+@pytest.mark.parametrize(("choice", "at_least_s"), [("1h", 3500), ("morning", 60)])
+async def test_the_page_mutes_a_search_for_a_while(
+    web: TestClient, repo: Repo, choice: str, at_least_s: int
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    answer = web.post(f"/searches/{search_id}/mute", data={"for": choice}, follow_redirects=False)
+
+    search = await repo.searches.get(search_id)
+    assert search is not None and search.muted_until is not None
+    assert (answer.status_code, search.muted_until > time.time() + at_least_s) == (303, True)
+
+
+async def test_a_muted_search_says_until_when_and_can_be_unmuted(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    web.post(f"/searches/{search_id}/mute", data={"for": "1h"})
+    assert "Stil tot" in text_of(web.get(f"/searches/{search_id}").text)
+
+    web.post(f"/searches/{search_id}/mute", data={"for": "off"})
+
+    search = await repo.searches.get(search_id)
+    assert search is not None and search.muted_until is None
+
+
+async def test_an_unknown_mute_choice_is_refused(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    assert web.post(f"/searches/{search_id}/mute", data={"for": "forever"}).status_code == 400
+
+
+async def test_the_health_tab_gives_the_feed_address(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    words = text_of(web.get(f"/searches/{search_id}", params={"tab": "health"}).text)
+
+    assert f"/rss/{search_id}.xml" in words
+
+
+async def test_with_a_password_the_feed_address_carries_its_key(
+    make_web: Callable[..., TestClient], repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    signed_in = make_web(web_auth_token=SecretStr("a-long-password"))
+    key = await security.feed_key(repo)
+
+    page = signed_in.get(f"/searches/{search_id}", params={"tab": "health"})
+
+    assert f"/rss/{search_id}.xml?key={key}" in page.text
+
+
+async def test_the_skipped_tab_says_how_much_got_through(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await with_find(repo, search_id)
+
+    words = text_of(web.get(f"/searches/{search_id}", params={"tab": "skipped"}).text)
+
+    assert "50% van de nieuwe advertenties kwam door je filters" in words
 
 
 # --- The live preview ---------------------------------------------------------------------

@@ -145,7 +145,7 @@ def search_name(spec: SearchSpec) -> str:
         return spec.query
     for category_id in (*spec.l2_category_ids[:1], spec.l1_category_id):
         if category_id is not None and (found := taxonomy.category(spec.site, category_id)):
-            return found.name
+            return found.short_name
     return SITE_NAMES[spec.site]
 
 
@@ -278,8 +278,10 @@ class TelegramBot:
         self._clock = clock
         self._username: str | None = None
         self._proposals = Proposals(clock)
-        # Chats where the bot asked for a maximum price, and for which proposal.
-        self._awaiting_price: dict[int, str] = {}
+        # Who the bot asked for a maximum price, by chat and person, and for which proposal.
+        # Only the person who tapped "Max prijs" answers: in a group, anyone else typing a
+        # number must not change the owner's proposal.
+        self._awaiting_price: dict[tuple[int, int | None], str] = {}
 
     async def setup(self) -> None:
         """Learn the bot's name (to tell `/lijst@thisbot` from another bot's) and set the
@@ -389,7 +391,7 @@ class TelegramBot:
             if ctx.private:
                 await self._say(ctx, ctx.text("bot.unknown_command"))
             return
-        if chat_id in self._awaiting_price and await self._price_answer(ctx, text):
+        if (chat_id, user_id) in self._awaiting_price and await self._price_answer(ctx, text):
             return
         if link := find_link(text):
             await self._link(ctx, link)
@@ -596,7 +598,7 @@ class TelegramBot:
         amount = parse_amount(text)
         if amount is None:
             return False
-        token = self._awaiting_price.pop(ctx.chat_id)
+        token = self._awaiting_price.pop((ctx.chat_id, ctx.user_id))
         proposal = self._proposals.get(token, ctx.chat_id)
         if proposal is None:
             await self._say(ctx, ctx.text("bot.proposal.expired"))
@@ -735,7 +737,7 @@ class TelegramBot:
             await self._edit_text(message, ctx.text(key, name=html.escape(added.name), id=added.id))
             return
         if choice == "p":
-            self._awaiting_price[ctx.chat_id] = token
+            self._awaiting_price[ctx.chat_id, ctx.user_id] = token
             await self._answer(query, "")
             await self._say(ctx, ctx.text("bot.proposal.ask_price"), force_reply=True)
             return

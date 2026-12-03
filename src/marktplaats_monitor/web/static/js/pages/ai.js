@@ -17,5 +17,7 @@ export function init() {
       result.className = ok ? "help help--ok" : "help help--error";
       result.textContent = data.message || str(ok ? "ai_ok" : "failed");
     });
+    // A test's answer is about the choice it tested: another choice clears it.
+    box.addEventListener("change", () => { result.className = "help"; result.textContent = ""; });
   });
 }

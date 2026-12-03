@@ -126,6 +126,20 @@ def _is_public_name(name: str) -> bool:
     return not _is_local_name(name)
 
 
+async def may_set_command(request: Request, settings: Settings, repo: Repo) -> bool:
+    """Whether this request may save an AI "custom command", which the app then runs.
+
+    Only from this computer, or behind the dashboard's password: anyone else who can reach
+    an open dashboard on the network would otherwise be able to run anything on it.
+    """
+    client = request.client.host if request.client else ""
+    try:
+        here = ipaddress.ip_address(client.split("%", 1)[0].strip("[]")).is_loopback
+    except ValueError:
+        here = False
+    return here or await password_required(settings, repo)
+
+
 def client_allowed(settings: Settings, listening_beyond_loopback: bool, client: str) -> bool:
     """Whether a request from `client` may be served at all (see "Devices" above)."""
     if not listening_beyond_loopback:

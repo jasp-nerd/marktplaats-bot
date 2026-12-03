@@ -37,6 +37,7 @@ def _destination(row: aiosqlite.Row) -> Destination:
         deactivated_reason=row["deactivated_reason"],
         paused_until=row["paused_until"],
         paused_reason=row["paused_reason"],
+        last_success_at=row["last_success_at"],
     )
 
 
@@ -151,11 +152,11 @@ class Destinations:
         return int(row[0]) if row else 0
 
     async def note_success(self, destination_id: int) -> None:
-        """A delivery got through: the failure count and any pause are over."""
+        """A delivery or a test got through: the failure count and any pause are over."""
         await self._db.execute(
             "UPDATE destinations SET failure_count = 0, paused_until = NULL, "
-            "paused_reason = NULL WHERE id = ?",
-            (destination_id,),
+            "paused_reason = NULL, last_success_at = ? WHERE id = ?",
+            (now(), destination_id),
         )
 
     async def pause(self, destination_id: int, *, until: int, reason: str) -> None:

@@ -127,10 +127,24 @@ def from_spec(spec: SearchSpec, values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_PRICE_RANGE: Final = "PriceCents:"
+
+
+def _link_price(spec: SearchSpec) -> tuple[int | None, int | None]:
+    """The price range a pasted link asked Marktplaats for, in cents."""
+    for entry in spec.ranges:
+        if entry.startswith(_PRICE_RANGE):
+            low, _, high = entry.removeprefix(_PRICE_RANGE).partition(":")
+            return (int(low) if low.isdigit() else None, int(high) if high.isdigit() else None)
+    return None, None
+
+
 def from_search(search: Search, dest_ids: list[int]) -> dict[str, Any]:
-    """The fields of a stored search, as the editor shows them."""
+    """The fields of a stored search, as the editor shows them. A price the link asked for
+    shows in the price fields, so changing it there changes what Marktplaats is asked."""
     filters = search.filters
     values = from_spec(search.spec, blank(search.site))
+    link_low, link_high = _link_price(search.spec)
     values.update(
         {
             "name": search.name,
@@ -140,8 +154,12 @@ def from_search(search: Search, dest_ids: list[int]) -> dict[str, Any]:
             "exclude_terms": ", ".join(filters.exclude_terms),
             "exclude_scope": filters.exclude_scope,
             "regex": filters.regex or "",
-            "min_price_cents": filters.min_price_cents,
-            "max_price_cents": filters.max_price_cents,
+            "min_price_cents": filters.min_price_cents
+            if filters.min_price_cents is not None
+            else link_low,
+            "max_price_cents": filters.max_price_cents
+            if filters.max_price_cents is not None
+            else link_high,
             "price_types": list(filters.price_types),
             **{key: getattr(filters, key) for key in _SWITCHES},
             "seller_min_age_days": filters.seller_min_age_days,
@@ -263,7 +281,24 @@ def spec_from_fields(values: Mapping[str, Any], base: SearchSpec | None = None) 
     # them on the page, nothing was unticked.
     if not values.get("facets_shown"):
         fields["attributes_by_id"] = base.attributes_by_id
+    # A price the link asked for shows in the price fields (from_search), so those fields
+    # now say what to ask: raising the maximum there must reach Marktplaats too.
+    if any(entry.startswith(_PRICE_RANGE) for entry in base.ranges):
+        fields["ranges"] = _with_price(
+            base.ranges, values.get("min_price_cents"), values.get("max_price_cents")
+        )
     return base.model_copy(update=fields)
+
+
+def _with_price(ranges: tuple[str, ...], low: int | None, high: int | None) -> tuple[str, ...]:
+    """`ranges` with the price range in its place set to low..high, or dropped for none."""
+    price = (
+        f"{_PRICE_RANGE}{'null' if low is None else low}:{'null' if high is None else high}"
+        if low is not None or high is not None
+        else None
+    )
+    changed = [price if entry.startswith(_PRICE_RANGE) else entry for entry in ranges]
+    return tuple(entry for entry in changed if entry is not None)
 
 
 def require_something(spec: SearchSpec) -> None:
@@ -329,7 +364,7 @@ def default_name(spec: SearchSpec) -> str:
         return spec.query[:1].upper() + spec.query[1:]
     for category_id in (*spec.l2_category_ids, spec.l1_category_id):
         if category_id is not None and (found := taxonomy.category(spec.site, category_id)):
-            return found.name
+            return found.short_name
     return "Marktplaats"
 
 

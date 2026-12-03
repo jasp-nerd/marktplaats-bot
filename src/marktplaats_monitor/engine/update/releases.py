@@ -19,6 +19,7 @@ import httpx
 from marktplaats_monitor import __version__
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.engine.update.detect import Install, how_to_update
+from marktplaats_monitor.i18n import DEFAULT_LANGUAGE, t
 from marktplaats_monitor.log import get_logger
 
 log = get_logger(__name__)
@@ -113,7 +114,8 @@ async def update_facts(repo: Repo, install: Install) -> dict[str, Any]:
         "version": __version__,
         "latest_version": latest,
         "update_available": available,
-        "how_to_update": how_to_update(install, auto_update=prefs.auto_update)
+        # Read by scripts and agents, so in one language whatever the dashboard's is.
+        "how_to_update": how_to_update(install, auto_update=prefs.auto_update, language="en")
         if available
         else None,
     }
@@ -134,8 +136,8 @@ async def announce_new_version(
         return
     await repo.state.set(_ANNOUNCED_KEY, latest)
     prefs = await repo.settings.get()
+    language = prefs.language or DEFAULT_LANGUAGE
+    how = how_to_update(install, auto_update=prefs.auto_update, language=language)
     await notify(
-        f"marktplaats-monitor {latest} is out. "
-        f"{how_to_update(install, auto_update=prefs.auto_update)} "
-        f"What's new: {release_notes_url(latest)}"
+        t("update.out", language, version=latest, how=how, notes=release_notes_url(latest))
     )

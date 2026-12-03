@@ -38,7 +38,16 @@ from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.rules import SearchDraft, SearchFilters
 from marktplaats_monitor.telemetry import service as telemetry
-from marktplaats_monitor.web import ai_forms, channels, core, forms, payload, support, views
+from marktplaats_monitor.web import (
+    ai_forms,
+    channels,
+    core,
+    forms,
+    payload,
+    security,
+    support,
+    views,
+)
 
 router = APIRouter()
 log = structlog.get_logger(__name__)
@@ -400,7 +409,8 @@ async def ai_done(request: Request) -> Response:
     choice = _text(form, "preset")
     # "Continue" with the default OpenRouter choice and nothing connected: nothing to save.
     if choice and not (choice == "openrouter" and not connected):
-        errors = await ai_forms.save(context, form, language)
+        allowed = await security.may_set_command(request, context.settings, context.repo)
+        errors = await ai_forms.save(context, form, language, commands_allowed=allowed)
         if errors:
             return await _ai_page(
                 request, wish=_text(form, "wish"), form=form, errors=errors, status_code=400

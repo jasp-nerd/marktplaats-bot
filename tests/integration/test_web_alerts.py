@@ -224,6 +224,14 @@ async def test_a_test_that_arrives_switches_a_stopped_place_back_on(
     assert place is not None and place.active
 
 
+async def test_a_test_that_arrives_counts_as_the_last_success(web: TestClient, repo: Repo) -> None:
+    hook = await _discord(repo)
+
+    web.post(f"/destinations/{hook}/test", headers=JSON)
+
+    assert "Never" not in text_of(web.get("/alerts").text)
+
+
 async def test_without_a_sound_is_kept_for_every_kind_of_find(web: TestClient, repo: Repo) -> None:
     hook = await _discord(repo)
 
@@ -363,14 +371,7 @@ async def test_an_alert_given_up_on_is_listed_with_why(web: TestClient, repo: Re
 
 async def test_a_place_says_when_it_last_took_an_alert(web: TestClient, repo: Repo) -> None:
     hook = await _discord(repo)
-    search = await repo.searches.get(await add_search(repo, "Fiets"))
-    assert search is not None
-    at = int(time.time())
-    await repo.listings.record_check(
-        search, [Decision(listing=listing(8), verdict="sent")], at=at, window_from_ms=None
-    )
-    [claimed] = await repo.outbox.claim(hook, 10, at=at)
-    await repo.outbox.mark_sent([claimed.outbox_id])
+    await repo.destinations.note_success(hook)
 
     assert "<dd>Not yet</dd>" not in web.get("/alerts").text
 

@@ -31,6 +31,7 @@ import httpx
 
 from marktplaats_monitor import instance, shortcuts
 from marktplaats_monitor.config import Settings, in_container
+from marktplaats_monitor.i18n import Language, t
 
 LAUNCHD_LABEL = "io.github.jasp-nerd.marktplaats-monitor"
 SYSTEMD_UNIT = "marktplaats-monitor.service"
@@ -461,29 +462,14 @@ def leave_stopped(settings: Settings) -> None:
 # --- Telling someone who clicked an icon -------------------------------------------------
 
 
-def how_to_open(settings: Settings, platform: str = sys.platform) -> str:
-    """How this person opens marktplaats-monitor, in their computer's words, as the end of a
-    sentence ("…, open marktplaats-monitor from Applications…")."""
+def how_to_start(settings: Settings, language: Language, platform: str = sys.platform) -> str:
+    """How this person starts marktplaats-monitor again, in their computer's words: from
+    its icon when the installer made one, otherwise by typing its name."""
     if in_container():
-        return "start the container (docker compose up -d) and open its address"
-    if shortcuts.made(settings):
-        if platform == "darwin":
-            return (
-                "open marktplaats-monitor from Applications or Launchpad, or search for it with "
-                "Spotlight (⌘ Space)"
-            )
-        if platform == "win32":
-            return "open marktplaats-monitor from the Start menu or your desktop"
-        return (
-            "open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a "
-            "terminal"
-        )
-    terminal = {"darwin": "Terminal", "win32": "PowerShell"}.get(platform, "a terminal")
-    return f"type marktplaats-monitor in {terminal}"
-
-
-def how_to_start(settings: Settings, platform: str = sys.platform) -> str:
-    return f"To start it again, {how_to_open(settings, platform)}."
+        return t("app.start.container", language)
+    system = platform if platform in {"darwin", "win32"} else "other"
+    way = "app" if shortcuts.made(settings) else "type"
+    return t(f"app.start.{way}_{system}", language)
 
 
 def notify(title: str, text: str) -> None:

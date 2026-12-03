@@ -1,5 +1,12 @@
 {
   "app.name": "marktplaats-monitor",
   "app.tagline": "Be first to the good deals: a message as soon as something new is on Marktplaats.",
-  "app.disclaimer": "Independent open-source tool. Not affiliated with Marktplaats or Adevinta."
+  "app.disclaimer": "Independent open-source tool. Not affiliated with Marktplaats or Adevinta.",
+  "app.start.container": "To start it again, start the container (docker compose up -d) and open its address.",
+  "app.start.app_darwin": "To start it again, open marktplaats-monitor from Applications or Launchpad, or search for it with Spotlight (⌘ Space).",
+  "app.start.app_win32": "To start it again, open marktplaats-monitor from the Start menu or your desktop.",
+  "app.start.app_other": "To start it again, open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a terminal.",
+  "app.start.type_darwin": "To start it again, type marktplaats-monitor in Terminal.",
+  "app.start.type_win32": "To start it again, type marktplaats-monitor in PowerShell.",
+  "app.start.type_other": "To start it again, type marktplaats-monitor in a terminal."
 }

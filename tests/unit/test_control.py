@@ -11,6 +11,7 @@ import pytest
 
 from marktplaats_monitor import cli, control, instance, shortcuts
 from marktplaats_monitor.config import Settings
+from marktplaats_monitor.i18n import Language
 
 
 @pytest.fixture
@@ -137,13 +138,27 @@ def test_with_an_icon_people_are_sent_to_it(settings: Settings) -> None:
     instance.folder(settings).mkdir(parents=True)
     (instance.folder(settings) / "marktplaats-monitor.shortcuts").write_text("{}")
 
-    assert "Applications" in control.how_to_open(settings, "darwin")
-    assert "Start menu" in control.how_to_open(settings, "win32")
+    assert "Applications" in control.how_to_start(settings, "en", "darwin")
+    assert "Start menu" in control.how_to_start(settings, "en", "win32")
 
 
 def test_without_an_icon_people_are_sent_to_the_terminal(settings: Settings) -> None:
-    assert control.how_to_open(settings, "darwin") == "type marktplaats-monitor in Terminal"
-    assert control.how_to_open(settings, "win32") == "type marktplaats-monitor in PowerShell"
+    assert control.how_to_start(settings, "en", "darwin") == (
+        "To start it again, type marktplaats-monitor in Terminal."
+    )
+    assert control.how_to_start(settings, "en", "win32") == (
+        "To start it again, type marktplaats-monitor in PowerShell."
+    )
+
+
+@pytest.mark.parametrize(
+    ("language", "words"),
+    [("nl", "Typ marktplaats-monitor in Terminal"), ("fr", "tapez marktplaats-monitor")],
+)
+def test_how_to_start_speaks_the_readers_language(
+    settings: Settings, language: Language, words: str
+) -> None:
+    assert words in control.how_to_start(settings, language, "darwin")
 
 
 # --- The icon ---------------------------------------------------------------------------

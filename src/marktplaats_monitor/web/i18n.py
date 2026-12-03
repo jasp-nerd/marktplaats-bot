@@ -163,6 +163,12 @@ def when(timestamp: int, language: Language, zone: tzinfo, now: int | None = Non
     return t("web.time.date_at", language, day=moment.day, month=month, time=clock)
 
 
+def day_month(timestamp: int, language: Language, zone: tzinfo) -> str:
+    """A calendar day that reads well inside a sentence: "3 dec 2026", never "Vandaag"."""
+    moment = datetime.fromtimestamp(timestamp, UTC).astimezone(zone)
+    return f"{moment.day} {t(f'web.month.{moment.month}', language)} {moment.year}"
+
+
 def js_strings(language: Language) -> dict[str, str]:
     """Every `web.js.*` string, keyed without the prefix, for the page scripts."""
     merged = {k: v for k, v in catalog("en").items() if k.startswith(JS_PREFIX)}

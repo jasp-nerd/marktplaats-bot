@@ -82,7 +82,7 @@ async def _page(
                 "first_price_cents": first_price,
                 "status": status,
                 "checked": _checked(watch, lang, now),
-                "since": i18n.when(watch.created_at, lang, zone, now),
+                "since": i18n.day_month(watch.created_at, lang, zone),
             }
         )
     tab = request.query_params.get("tab")

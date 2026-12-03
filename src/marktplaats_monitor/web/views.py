@@ -15,6 +15,7 @@ from marktplaats_monitor.db.searches import PALETTE
 from marktplaats_monitor.engine import watchdog
 from marktplaats_monitor.engine.health import SearchHealth
 from marktplaats_monitor.i18n import Language, t
+from marktplaats_monitor.marktplaats import taxonomy
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.web import i18n
 
@@ -102,15 +103,26 @@ def search_line(
 
 
 def summary(search: Search, language: Language) -> str:
-    """What a search asks, in one line: "racefiets · tot € 300 · 25 km van 1012AB"."""
+    """What a search asks, in one line: "racefiets · Racefietsen · tot € 300 · 25 km van
+    1012AB"."""
     spec, filters = search.spec, search.filters
     parts: list[str] = []
+    category = next(
+        (
+            found
+            for category_id in (*spec.l2_category_ids[:1], spec.l1_category_id)
+            if category_id is not None and (found := taxonomy.category(spec.site, category_id))
+        ),
+        None,
+    )
     if spec.query:
         parts.append(spec.query)
-    elif spec.seller_ids:
-        parts.append(t("web.summary.seller", language))
-    else:
-        parts.append(t("web.summary.everything", language))
+    if category is not None:
+        parts.append(category.short_name)
+    if not parts:
+        parts.append(
+            t("web.summary.seller" if spec.seller_ids else "web.summary.everything", language)
+        )
     low, high = filters.min_price_cents, filters.max_price_cents
     for raw in spec.ranges:
         key, _, ends = raw.partition(":")

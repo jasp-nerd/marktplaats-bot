@@ -28,7 +28,6 @@ from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.settings import AppSettings
 from marktplaats_monitor.engine import awake, health
 from marktplaats_monitor.engine.update import releases
-from marktplaats_monitor.engine.update.detect import InstallKind
 from marktplaats_monitor.engine.update.runner import Phase, Updater
 from marktplaats_monitor.i18n import Language
 from marktplaats_monitor.marktplaats.client import MarktplaatsClient
@@ -189,7 +188,7 @@ async def shell(
         "tick": round(1 - min(next_check / interval, 1), 3) if next_check is not None else 1,
         "alive": snapshot.alive,
         "blocked": blocked,
-        "new_version": update_offer(context.updater, latest),
+        "new_version": update_offer(context.updater, latest, lang),
         "theme": settings.theme,
         "deal_badges": settings.deal_badges,
         "auth": access.password,
@@ -198,7 +197,7 @@ async def shell(
     }
 
 
-def update_offer(updater: Updater, latest: str | None) -> dict[str, Any] | None:
+def update_offer(updater: Updater, latest: str | None, lang: Language) -> dict[str, Any] | None:
     """What the update banner and the settings page offer, or None for nothing to say.
 
     An update under way is shown even with the check switched off, since someone started it.
@@ -216,17 +215,9 @@ def update_offer(updater: Updater, latest: str | None) -> dict[str, Any] | None:
         "can_upgrade": install.can_upgrade,
         "restarts": install.restarts_itself,
         "command": install.manual_command,
-        "hint": _DOCKER_HINT if install.kind is InstallKind.DOCKER else install.manual_hint,
-        "status": updater.status(),
+        "hint": install.manual_hint(lang),
+        "status": updater.status(lang),
     }
-
-
-# A container may come from a NAS app store rather than a compose file, and the app cannot
-# tell which, so the hint names both.
-_DOCKER_HINT = (
-    "Uit de app-winkel van je NAS? Werk hem daar bij. Gestart met docker compose? "
-    "Voer in de map met docker-compose.yml uit:"
-)
 
 
 async def render(

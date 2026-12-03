@@ -147,7 +147,6 @@ async def _destinations_view(
     context = core.ctx(request)
     repo = context.repo
     found = await repo.destinations.all()
-    last_sent = await repo.outbox.last_sent_by_destination()
     searches = await repo.searches.all()
     chosen = {s.id: await repo.destinations.chosen("search", s.id) for s in searches}
     refused = (
@@ -159,7 +158,6 @@ async def _destinations_view(
     for d in found:
         if d.kind == "rss":
             continue  # a feed is read, not sent to; it has its own address in Settings
-        sent = last_sent.get(d.id)
         rows.append(
             {
                 "id": d.id,
@@ -171,7 +169,9 @@ async def _destinations_view(
                 if d.paused_until is not None and d.is_paused(at)
                 else None,
                 "problem": problem(d, language, token_refused=refused),
-                "last_ok": i18n.when(sent, language, zone, at) if sent is not None else None,
+                "last_ok": i18n.when(d.last_success_at, language, zone, at)
+                if d.last_success_at is not None
+                else None,
                 "routes": routes_text(d, searches, chosen, language),
                 "silent": is_silent(d.config),
                 "notify_status": d.notify_status,
@@ -368,8 +368,7 @@ async def test_destination(request: Request, destination_id: int) -> Response:
         return core.refuse(result.message)
     if not destination.active:
         await context.repo.destinations.set_active(destination_id, True)
-    elif destination.failure_count:
-        await context.repo.destinations.note_success(destination_id)
+    await context.repo.destinations.note_success(destination_id)
     return core.answer(result.message)
 
 

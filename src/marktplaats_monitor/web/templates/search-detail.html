@@ -6,7 +6,8 @@
     s          {id, name, color, status, why, summary, site_label, source_url (open on the
                site), interval_s, paused, muted_until|None, sends_to, ai_mode, ai_wish|None,
                rss_url|None}
-    numbers    {today, yesterday, week, typical_price_cents|None, sent_pct|None}
+    numbers    {today, yesterday, week, typical_price_cents|None, sent_pct|None (share of the
+               last 7 days' new listings that got through the filters)}
     days       [{label: "ma", count: int}] the last 14 days, oldest first
     tab        "finds" | "skipped" | "health"
     items      listings for the finds tab (macros.listing)
@@ -21,11 +22,23 @@
   <div>
     <h1 class="t-h1 row sc-{{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></h1>
     <p>{{ s.summary }} · {{ s.site_label }}</p>
-    <p class="row">{{ ui.status(s.status) }}<span class="t-sm">{{ s.why }}</span></p>
+    <p class="row">{{ ui.status(s.status) }}<span class="t-sm">{{ s.why }}{% if s.muted_until %} {{ t("web.searches.muted", until=s.muted_until) }}{% endif %}</span></p>
   </div>
   <div class="btn-row">
     <a class="btn btn--secondary btn--sm" href="{{ s.source_url }}" target="_blank" rel="noopener">{{ ui.icon("external-link", "i-sm") }}{{ t("web.detail.open_site") }}</a>
     <form method="post" action="/searches/{{ s.id }}/pause"><input type="hidden" name="paused" value="{{ 'false' if s.paused else 'true' }}"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("play" if s.paused else "pause", "i-sm") }}{{ t("web.detail.resume") if s.paused else t("web.detail.pause") }}</button></form>
+    {% if s.muted_until %}
+    <form method="post" action="/searches/{{ s.id }}/mute"><button class="btn btn--secondary btn--sm" type="submit" name="for" value="off">{{ ui.icon("bell", "i-sm") }}{{ t("web.detail.unmute") }}</button></form>
+    {% else %}
+    <details class="pop">
+      <summary class="btn btn--secondary btn--sm">{{ ui.icon("bell-off", "i-sm") }}{{ t("web.detail.mute") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+      <form class="pop__panel" method="post" action="/searches/{{ s.id }}/mute">
+        <p class="t-sm">{{ t("web.detail.mute_help") }}</p>
+        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button>
+        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ t("web.alerts.quiet_morning") }}</button>
+      </form>
+    </details>
+    {% endif %}
     <form method="post" action="/searches/{{ s.id }}/duplicate"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("copy", "i-sm") }}{{ t("web.detail.duplicate") }}</button></form>
     <form method="post" action="/searches/{{ s.id }}/delete" data-confirm="delete-confirm"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("trash-2", "i-sm") }}{{ t("web.common.delete") }}</button></form>
     <a class="btn btn--primary btn--sm" href="{{ url('search_edit', id=s.id) }}">{{ ui.icon("pencil", "i-sm") }}{{ t("web.common.edit") }}</a>
@@ -49,12 +62,14 @@
   {% for key in ["finds", "skipped", "health"] %}<a href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ t("web.detail.tab_" ~ key) }}</a>{% endfor %}
 </nav>
 {% if tab == "skipped" %}
+  {% if numbers.sent_pct is not none %}<p class="t-sm">{{ t("web.detail.sent_pct", pct=numbers.sent_pct) }}</p>{% endif %}
   {% if reason_counts %}<div class="chips">{% for reason, n in reason_counts %}<span class="chip">{{ reason }} <span class="t-3 num">{{ n|num }}</span></span>{% endfor %}</div>{% endif %}
+  {% if rejections %}
   <table class="table mt-4">
     <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th class="num">{{ t("web.feed.price") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
     <tbody>{% for r in rejections %}<tr><td class="num">{{ r.when }}</td><td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a></td><td class="num">{{ r.price_cents|price(r.price_type) }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
   </table>
-  {% if not rejections %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
+  {% else %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
 {% elif tab == "health" %}
   <ul class="timeline card card--pad">{% for e in timeline %}<li><time>{{ e.when }}</time><span class="status status--{{ {'ok': 'watching', 'warn': 'stuck', 'bad': 'blocked'}[e.kind] }}">{{ e.text }}</span></li>{% endfor %}</ul>
   {% if s.rss_url %}<p class="mt-4 t-sm">{{ ui.icon("rss", "i-sm") }} {{ t("web.detail.rss") }} <span class="code">{{ s.rss_url }}</span></p>{% endif %}

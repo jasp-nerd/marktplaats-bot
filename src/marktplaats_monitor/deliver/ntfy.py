@@ -104,7 +104,8 @@ def _ai_lines(listing: ListingView) -> list[str]:
     ai = listing.ai
     if ai is None:
         return [listing.ai_pending] if listing.ai_pending else []
-    first = f"{ai.headline}: {ai.summary}" if ai.summary else ai.headline
+    # The headline is a sentence of its own ("AI: past bij je wens."); the summary follows it.
+    first = f"{ai.headline} {ai.summary}" if ai.summary else ai.headline
     return [first, *(line for line in (ai.price, *ai.red_flags, ai.ask) if line)]
 
 

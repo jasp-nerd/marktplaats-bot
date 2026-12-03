@@ -243,6 +243,26 @@ def test_the_installed_app_has_a_name_an_offline_page_and_a_service_worker(
     assert "caches.match" in dashboard.get("/sw.js").text
 
 
+def test_a_page_script_without_a_version_is_checked_for_changes(dashboard: TestClient) -> None:
+    """main.js imports the page scripts by bare path; after an update they must not be
+    served from an old cache next to a new main.js."""
+    assert dashboard.get("/static/js/pages/searches.js").headers["cache-control"] == "no-cache"
+
+
+def test_a_versioned_file_is_kept(dashboard: TestClient) -> None:
+    answer = dashboard.get("/static/js/main.js?v=1")
+
+    assert "immutable" in answer.headers["cache-control"]
+
+
+def test_the_offline_page_says_how_to_start_in_the_readers_language(
+    dashboard: TestClient,
+) -> None:
+    page = html.unescape(dashboard.get("/offline", headers={"Accept-Language": "nl"}).text)
+
+    assert "Weer starten?" in page
+
+
 # --- The choices the installers used to ask --------------------------------------------------
 
 

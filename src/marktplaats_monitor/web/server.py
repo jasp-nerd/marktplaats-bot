@@ -177,6 +177,10 @@ def create_app(
         usage.record(request, response)
         if path.startswith("/static/") and "v" in request.query_params:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.startswith("/static/"):
+            # The page scripts main.js imports carry no version, so a browser must ask
+            # whether they changed; otherwise it can keep an old one after an update.
+            response.headers["Cache-Control"] = "no-cache"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")

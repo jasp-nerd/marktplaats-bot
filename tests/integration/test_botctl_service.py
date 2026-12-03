@@ -120,6 +120,14 @@ async def test_pause_resume_and_list(repo: Repo, settings: Settings) -> None:
     assert (await backend.list_searches(-200))[0].state == "ok"
 
 
+async def test_the_list_counts_todays_finds(repo: Repo, settings: Settings) -> None:
+    await search_with_find(repo)
+
+    [listed] = await RepoBackend(repo, settings).list_searches(-200)
+
+    assert listed.finds_today == 1
+
+
 async def test_hide_block_watch_and_mute_from_buttons(repo: Repo, settings: Settings) -> None:
     backend = RepoBackend(repo, settings)
     search_id = await search_with_find(repo)

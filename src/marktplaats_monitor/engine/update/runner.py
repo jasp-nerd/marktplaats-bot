@@ -33,7 +33,7 @@ import secrets
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -42,6 +42,7 @@ from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.engine.update.detect import PACKAGE, Install, InstallKind, detect
 from marktplaats_monitor.engine.update.releases import is_newer, latest_version, release_notes_url
+from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.log import get_logger
 
 log = get_logger(__name__)
@@ -74,18 +75,39 @@ class Phase(StrEnum):
     FAILED = "failed"
 
 
+@dataclass(frozen=True, slots=True)
+class Note:
+    """Something to tell the person, kept as a catalog key and its values so each page
+    shows it in its reader's language, however long ago it was written."""
+
+    key: str
+    values: dict[str, str | int] = field(default_factory=dict)
+
+    def text(self, language: Language) -> str:
+        return t(self.key, language, **self.values)
+
+
 class UpdateRefusedError(Exception):
-    """Why an update cannot start, in words for the person who asked."""
+    """Why an update cannot start or did not finish, for the person who asked."""
+
+    def __init__(self, key: str, **values: str | int) -> None:
+        super().__init__(key)
+        self.note = Note(key, values)
+
+
+def _still(**values: str | int) -> dict[str, str | int]:
+    """The values of a failure, plus the version that keeps running after it."""
+    return {**values, "running": __version__}
 
 
 @dataclass(frozen=True, slots=True)
 class Outcome:
     ok: bool
-    message: str
+    note: Note
     at: int
 
-    def as_dict(self) -> dict[str, Any]:
-        return {"ok": self.ok, "message": self.message, "at": self.at}
+    def as_dict(self, language: Language) -> dict[str, Any]:
+        return {"ok": self.ok, "message": self.note.text(language), "at": self.at}
 
 
 async def last_outcome(repo: Repo) -> Outcome | None:
@@ -94,17 +116,20 @@ async def last_outcome(repo: Repo) -> Outcome | None:
         saved = json.loads(raw) if raw else None
     except json.JSONDecodeError:
         return None
-    if not isinstance(saved, dict):
+    if not isinstance(saved, dict) or not isinstance(saved.get("values", {}), dict):
         return None
     return Outcome(
-        ok=bool(saved.get("ok")), message=str(saved.get("message", "")), at=int(saved.get("at", 0))
+        ok=bool(saved.get("ok")),
+        note=Note(str(saved.get("key", "")), saved.get("values", {})),
+        at=int(saved.get("at", 0)),
     )
 
 
-async def _record(repo: Repo, ok: bool, message: str) -> None:
-    outcome = Outcome(ok=ok, message=message, at=int(time.time()))
-    await repo.state.set(_RESULT_KEY, json.dumps(outcome.as_dict()))
-    log.info("update.finished", ok=ok, message=message)
+async def _record(repo: Repo, ok: bool, note: Note) -> None:
+    at = int(time.time())
+    saved = {"ok": ok, "key": note.key, "values": note.values, "at": at}
+    await repo.state.set(_RESULT_KEY, json.dumps(saved))
+    log.info("update.finished", ok=ok, message=note.text("en"))
 
 
 class Updater:
@@ -133,7 +158,7 @@ class Updater:
         self._lock = asyncio.Lock()
         self._task: asyncio.Task[None] | None = None
         self._phase = Phase.IDLE
-        self._message = ""
+        self._note: Note | None = None
         self._target: str | None = None
         self._output: deque[str] = deque(maxlen=_OUTPUT_LINES)
         # Tells an open dashboard that the process it polls is a new one.
@@ -148,11 +173,11 @@ class Updater:
     def target(self) -> str | None:
         return self._target
 
-    def status(self) -> dict[str, Any]:
+    def status(self, language: Language) -> dict[str, Any]:
         return {
             "phase": self._phase.value,
             "target": self._target,
-            "message": self._message,
+            "message": self._note.text(language) if self._note else "",
             "output": list(self._output),
             "running": __version__,
             "boot": self.boot,
@@ -165,20 +190,18 @@ class Updater:
         under way, or there is nothing newer to install.
         """
         if not self.install.can_upgrade:
-            raise UpdateRefusedError(
-                f"This copy can't update itself. To update it, run: {self.install.manual_command}"
-            )
+            raise UpdateRefusedError("update.cannot", command=self.install.manual_command)
         latest = await latest_version(self.repo)
         # From here to create_task nothing awaits, so two clicks cannot both get through.
         if self._phase in {Phase.UPGRADING, Phase.RESTARTING, Phase.INSTALLED}:
-            raise UpdateRefusedError("An update is already under way.")
+            raise UpdateRefusedError("update.busy")
         # latest_version only ever comes from GitHub's latest release, so this is also the
         # check that the version is a real release.
         target = latest
         if target is None or not is_newer(target):
-            raise UpdateRefusedError("There's no newer release to install.")
+            raise UpdateRefusedError("update.none_newer")
         self._phase, self._target = Phase.UPGRADING, target
-        self._message = f"Installing version {target}…"
+        self._note = Note("update.installing", {"version": target})
         self._output.clear()
         log.info("update.started", current=__version__, target=target, automatic=automatic)
         self._task = asyncio.create_task(self._run(target, automatic), name="update")
@@ -196,68 +219,50 @@ class Updater:
             # Whatever broke, the page must not say "installing" forever.
             log.exception("update.crashed", error=str(exc))
             self._phase = Phase.FAILED
-            self._message = (
-                f"The update stopped unexpectedly ({type(exc).__name__}). "
-                f"marktplaats-monitor keeps running version {__version__}."
-            )
+            self._note = Note("update.crashed", _still(error=type(exc).__name__))
 
     async def _install(self, target: str, automatic: bool) -> None:
         if self.install.upgrades_from_launcher:
-            await self._restart(
-                target,
-                automatic,
-                f"Closing so version {target} can install. This page reloads when "
-                "marktplaats-monitor is back, in about a minute.",
-            )
+            await self._restart(target, automatic, Note("update.closing", {"version": target}))
             return
         try:
             installed = await self._upgrade()
         except UpdateRefusedError as exc:
-            self._phase, self._message = Phase.FAILED, str(exc)
-            await _record(self.repo, False, self._message)
+            self._phase, self._note = Phase.FAILED, exc.note
+            await _record(self.repo, False, exc.note)
             return
         if self.install.restarts_itself:
             # The next start records how it went, from the note this leaves.
             await self._restart(
-                installed, automatic, f"Updated to version {installed}, restarting…"
+                installed, automatic, Note("update.restarting", {"version": installed})
             )
         else:
             await _record(
-                self.repo, True, f"Installed version {installed}; it starts at the next restart."
+                self.repo, True, Note("update.installed_next_start", {"version": installed})
             )
             self._phase = Phase.INSTALLED
-            self._message = (
-                f"Version {installed} is installed. To start using it, restart "
-                "marktplaats-monitor: stop it (Ctrl+C in its window, or "
-                'pkill -f "marktplaats-monitor run" if it runs in the background), then start '
-                f"it with: {RESTART_COMMAND}"
+            self._note = Note(
+                "update.installed_restart_yourself",
+                {"version": installed, "command": RESTART_COMMAND},
             )
 
     async def _upgrade(self) -> str:
         """Run uv or pipx; the newly installed version, or UpdateRefusedError saying why not."""
-        still = f"marktplaats-monitor keeps running version {__version__}."
         env = {**os.environ, **self.install.tool_env, "NO_COLOR": "1"}
         try:
             code = await self._command(self.install.upgrade_command(), env)
         except TimeoutError:
             raise UpdateRefusedError(
-                f"The update took longer than {int(self._command_timeout_s / 60)} minutes and "
-                f"was stopped. {still}"
+                "update.timeout", **_still(minutes=int(self._command_timeout_s / 60))
             ) from None
         except (OSError, RuntimeError) as exc:
-            raise UpdateRefusedError(f"The update couldn't start ({exc}). {still}") from None
+            raise UpdateRefusedError("update.could_not_start", **_still(error=str(exc))) from None
         if code != 0:
             tool = "pipx" if self.install.kind is InstallKind.PIPX else "uv"
-            raise UpdateRefusedError(
-                f"The update didn't install: {tool} stopped with an error (code {code}). "
-                f"What it said is below. {still}"
-            )
+            raise UpdateRefusedError("update.tool_failed", **_still(tool=tool, code=code))
         installed = await self._installed_version()
         if installed is None or not is_newer(installed):
-            raise UpdateRefusedError(
-                "Nothing newer was installed. A new release can take a few minutes to reach "
-                f"the package index; try again later. {still}"
-            )
+            raise UpdateRefusedError("update.nothing_installed", **_still())
         return installed
 
     async def _command(self, argv: list[str], env: Mapping[str, str]) -> int:
@@ -310,11 +315,11 @@ class Updater:
         version = out.decode(errors="replace").strip()
         return version if process.returncode == 0 and version else None
 
-    async def _restart(self, version: str, automatic: bool, message: str) -> None:
+    async def _restart(self, version: str, automatic: bool, message: Note) -> None:
         """Leave a note for the next start, then shut down for the supervisor to restart."""
         note = {"from": __version__, "to": version, "automatic": automatic, "at": int(time.time())}
         await self.repo.state.set(PENDING_KEY, json.dumps(note))
-        self._phase, self._message = Phase.RESTARTING, message
+        self._phase, self._note = Phase.RESTARTING, message
         log.info("update.restarting", current=__version__, target=version)
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(self._stop.wait(), timeout=self._restart_grace_s)
@@ -322,8 +327,10 @@ class Updater:
         self._stop.set()
 
 
-async def finish_pending(repo: Repo, announce: Callable[[str], Awaitable[None]]) -> None:
-    """At startup: say how the update that restarted the app went.
+async def finish_pending(
+    repo: Repo, announce: Callable[[str], Awaitable[None]], language: Language
+) -> None:
+    """At startup: say how the update that restarted the app went, in `language`.
 
     The note was left just before the previous process exited. If this process is newer
     than the one that left it, the update arrived.
@@ -339,16 +346,9 @@ async def finish_pending(repo: Repo, announce: Callable[[str], Awaitable[None]])
         log.warning("update.bad_note")
         return
     if not is_newer(__version__, before):
-        await _record(
-            repo,
-            False,
-            f"Version {wanted} didn't install, so this is still version {__version__}. "
-            "The log file says why.",
-        )
+        await _record(repo, False, Note("update.not_arrived", _still(version=wanted)))
         return
-    await _record(repo, True, f"Updated from {before} to {__version__}.")
+    await _record(repo, True, Note("update.updated", _still(before=before)))
     if automatic:
-        await announce(
-            f"marktplaats-monitor updated itself to version {__version__}. "
-            f"What's new: {release_notes_url(__version__)}"
-        )
+        notes = release_notes_url(__version__)
+        await announce(t("update.announce", language, running=__version__, notes=notes))

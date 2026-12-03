@@ -4,7 +4,7 @@
 
   Context (besides base.html's):
     ok          bool: nothing needs the reader (Rein watches; otherwise Rein worries)
-    headline    one sentence: "Alles werkt. De laatste check was 3 s geleden."
+    headline    one sentence: "De laatste check was 3 s geleden.", or the first problem
     checks      [{key: "market"|"delivery"|"errors"|"ai", state: "ok"|"warn"|"bad",
                   title: str, text: str, when: str|None}]  (the health cards)
     sites       [{key ("nl"|"be-nl"|"be-fr"), label, state: "ok"|"warn"|"bad", text}]

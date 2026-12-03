@@ -237,6 +237,19 @@ class Feed:
         )
         return {row["reason"]: row["n"] for row in rows}
 
+    async def sent_percent(self, search_id: int, *, since: int) -> int | None:
+        """Of the new listings a search judged since a moment, the share it announced rather
+        than filtered out, in whole percent. None before it has judged anything."""
+        row = await self._db.fetch_one(
+            f"SELECT SUM(verdict IN {_FOUND}) AS found, SUM(verdict = 'skipped') AS skipped "
+            "FROM search_listings WHERE search_id = ? AND created_at >= ?",
+            (search_id, since),
+        )
+        found, skipped = (row["found"] or 0, row["skipped"] or 0) if row else (0, 0)
+        if found + skipped == 0:
+            return None
+        return round(100 * found / (found + skipped))
+
     async def finds_count(self, search_id: int) -> int:
         value = await self._db.fetch_value(
             f"SELECT COUNT(*) FROM search_listings WHERE search_id = ? AND verdict IN {_FOUND}",

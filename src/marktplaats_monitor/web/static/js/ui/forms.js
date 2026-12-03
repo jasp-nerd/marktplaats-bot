@@ -1,7 +1,7 @@
 /* Forms: money fields that take "12,50", settings that save as you change them, and forms
  * that answer in JSON with errors under the field they are about. */
 import { $, $$, el, icon, send, str } from "../lib/dom.js";
-import { toast } from "../lib/toast.js";
+import { toast, toastAfterLoad } from "../lib/toast.js";
 
 /* "1.250", "1250,50" and "12.5" all become what the server reads: 1250 / 1250.50 / 12.50. */
 export function moneyValue(text) {
@@ -37,6 +37,15 @@ export function showErrors(form, errors) {
   first?.focus();
 }
 
+/* Follow a reply's `next`. One that differs only by its #section would just scroll, leaving
+ * the old form on screen, so that one reloads the page. */
+function go(next) {
+  const target = new URL(next, location.href);
+  const same = target.pathname === location.pathname && target.search === location.search;
+  location.assign(target);
+  if (same) location.reload();
+}
+
 /* data-json forms post with fetch: errors go under their fields, success follows `next`. */
 function initJsonForms() {
   document.addEventListener("submit", async (event) => {
@@ -46,7 +55,7 @@ function initJsonForms() {
     $$("input[data-money]", form).forEach((input) => { input.value = moneyValue(input.value); });
     const { ok, data } = await send(form.action, new FormData(form));
     if (!ok) { showErrors(form, data.errors || { "": data.message || str("failed") }); return; }
-    if (data.next) location.assign(data.next);
+    if (data.next) { if (data.message) toastAfterLoad(data.message); go(data.next); }
     else { toast(data.message || str("saved")); showErrors(form, {}); }
   });
 }
@@ -61,7 +70,7 @@ function initAutosave() {
       body.append(field.name, field.type === "checkbox" ? (field.checked ? "on" : "off") : field.value);
       const { ok, data } = await send(form.action, body);
       toast(ok ? str("saved") : (data.message || str("failed")));
-      if (ok && field.dataset.reloadOnSave) location.reload();
+      if (ok && "reloadOnSave" in field.dataset) location.reload();
     });
   });
 }
