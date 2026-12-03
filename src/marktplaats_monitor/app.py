@@ -31,6 +31,7 @@ from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database, Repo, apply_pending
 from marktplaats_monitor.deliver.dispatcher import Dispatcher
 from marktplaats_monitor.engine import awake, wakeups
+from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.engine.ai import AiJudge, AiRunner
 from marktplaats_monitor.engine.health import Heartbeat
 from marktplaats_monitor.engine.market import build_client
@@ -87,6 +88,8 @@ class Application:
         self._telegram_token_changed = asyncio.Event()
         # Set by anything that changed the searches, so the scheduler re-reads them now.
         self.searches_changed = asyncio.Event()
+        # Built in `run` once the database is open; the dashboard and bot reach AI through it.
+        self.ai: AiHub
 
     def request_stop(self) -> None:
         self._stop.set()
@@ -103,6 +106,10 @@ class Application:
             # For the health check ping, the daily update check and usage statistics,
             # never for Marktplaats.
             http = httpx.AsyncClient(timeout=10.0)
+            # The AI's own client: a model or a local runtime can take a minute to answer.
+            ai_http = httpx.AsyncClient(timeout=120.0)
+            self.ai = AiHub(repo, ai_http)
+            await self.ai.load()
             updater = runner.Updater(settings, repo, self._stop, self._install)
             usage = Telemetry(settings, repo, self._stop, http, updater.install)
             try:
@@ -114,6 +121,7 @@ class Application:
                 # Outside the task group, so a crash that ended it is still reported.
                 await usage.shutdown()
                 await http.aclose()
+                await ai_http.aclose()
                 if transport is not None:
                     await transport.aclose()
 
@@ -133,16 +141,14 @@ class Application:
     ) -> None:
         settings = self._settings
         pacer = Pacer(settings.max_requests_per_s, settings.detail_requests_per_s)
-        ai = (
-            AiRunner(
-                repo=repo,
-                judge=self._ai_judge,
-                client=client,
-                pacer=pacer,
-                work_available=self._work_available,
-            )
-            if self._ai_judge is not None
-            else None
+        # The hub answers None while no AI is connected, so the runner always runs; a test
+        # can hand in its own judge instead.
+        ai = AiRunner(
+            repo=repo,
+            judge=self._ai_judge or self.ai,
+            client=client,
+            pacer=pacer,
+            work_available=self._work_available,
         )
         poller = Poller(
             repo=repo,
@@ -178,8 +184,7 @@ class Application:
                 tg.create_task(watcher.run(self._stop), name="watcher")
                 tg.create_task(watchdog.run(self._stop), name="watchdog")
                 tg.create_task(Heartbeat(repo, http=http).run(self._stop), name="heartbeat")
-                if ai is not None:
-                    tg.create_task(ai.run(self._stop), name="ai")
+                tg.create_task(ai.run(self._stop), name="ai")
                 self._start_chores(tg, repo, http, updater=updater, dispatcher=dispatcher)
                 tg.create_task(usage.run(), name="telemetry")
                 tg.create_task(self._run_telegram_bot(repo), name="telegram-bot")
@@ -283,6 +288,8 @@ class Application:
                 client=client,
                 updater=updater,
                 telegram_token_changed=self._telegram_token_changed,
+                ai=self.ai,
+                searches_changed=self.searches_changed,
             )
         except Exception:
             log.exception("web.failed")
