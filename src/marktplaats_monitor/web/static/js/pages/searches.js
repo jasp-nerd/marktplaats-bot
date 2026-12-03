@@ -9,10 +9,14 @@ export function init() {
     const toggle = event.target.closest("[data-pause-toggle]");
     if (!toggle) return;
     const row = toggle.closest(".srow");
-    const { ok } = await send(`/searches/${row.dataset.id}/pause`, { paused: !toggle.checked });
-    if (!ok) { toggle.checked = !toggle.checked; toast(str("failed")); return; }
+    const { ok, data } = await send(`/searches/${row.dataset.id}/pause`, { paused: !toggle.checked });
+    if (!ok) { toggle.checked = !toggle.checked; toast(data.message || str("failed")); return; }
     row.classList.toggle("is-paused", !toggle.checked);
-    toast(str(toggle.checked ? "resumed" : "paused"));
+    const pill = $(".srow__main .status", row);
+    if (pill && data.status) { pill.className = `status status--${data.status}`; pill.textContent = data.status_text; }
+    const why = $(".srow__why", row);
+    if (why && data.why) why.textContent = data.why;
+    toast(data.message || str(toggle.checked ? "resumed" : "paused"));
   });
   const filter = $("[data-search-filter]");
   filter?.addEventListener("input", () => {

@@ -216,7 +216,17 @@ async def pause_search(request: Request, search_id: int) -> Response:
     core.searches_changed(context)
     message = t("web.searches.paused" if paused else "web.searches.resumed", lang, name=search.name)
     if wants_json:
-        return core.answer(message, paused=paused)
+        # The list repaints the row's status and its line from these, as a reload would.
+        snapshot = await health.snapshot(context.repo)
+        entry = next(h for h in snapshot.searches if h.search.id == search_id)
+        line = views.search_line(entry, lang, alive=snapshot.alive)
+        return core.answer(
+            message,
+            paused=paused,
+            status=line["status"],
+            status_text=t(f"web.status.{line['status']}", lang),
+            why=line["why"],
+        )
     return core.redirect(core.url("search_detail", id=search_id), message)
 
 

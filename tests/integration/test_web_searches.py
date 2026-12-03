@@ -348,6 +348,14 @@ async def test_the_switch_pauses_and_resumes_with_json(web: TestClient, repo: Re
     assert search is not None and not search.paused
 
 
+async def test_the_switch_answers_with_the_rows_new_status(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    answer = web.post(f"/searches/{search_id}/pause", json={"paused": True}).json()
+
+    assert (answer["status"], answer["status_text"]) == ("paused", "Gepauzeerd")
+
+
 async def test_the_page_pauses_with_a_form(web: TestClient, repo: Repo) -> None:
     search_id = await add_search(repo, "Racefiets")
 
