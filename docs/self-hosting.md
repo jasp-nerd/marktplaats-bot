@@ -165,7 +165,7 @@ Worth a look in `docker-compose.yml`:
 - **`TZ`**, your time zone (`Europe/Amsterdam`, or `Europe/Brussels` in Belgium), for times
   in the dashboard and quiet hours.
 - **Image tags.** `latest` is the newest release. `edge` follows the main branch, with fixes
-  before they are released. `2`, `2.0` or `2.0.0` pin a version.
+  before they are released. `2`, `2.0` or `2.0.1` pin a version.
 - **A folder instead of a volume.** Swap `marktplaats-bot-data:/data` for `./data:/data`
   to keep the database next to the compose file, then set `PUID` and `PGID` to the folder's
   owner (`id` prints yours). The container hands `/data` to that user before starting and

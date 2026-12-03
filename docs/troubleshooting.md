@@ -34,7 +34,7 @@ Docker, put `docker compose exec marktplaats-bot` in front of any
 
 ```
 Running.
-Version 2.0.0.
+Version 2.0.1.
 
 Racefiets Utrecht [ok], marktplaats.nl
   Working, every 5 s.
@@ -327,7 +327,7 @@ Go back to the previous release and open an issue. With Docker, pin its tag in
 `docker-compose.yml`, then `docker compose up -d`:
 
 ```yaml
-image: ghcr.io/jasp-nerd/marktplaats-bot:2.0.0
+image: ghcr.io/jasp-nerd/marktplaats-bot:2.0.1
 ```
 
 With the installer, run it with the release you want (macOS and Linux shown; on Windows set
@@ -335,7 +335,7 @@ the same variable with `$env:MARKTPLAATS_BOT_PACKAGE = "..."` first):
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | \
-  MARKTPLAATS_BOT_PACKAGE="marktplaats-bot==2.0.0" sh
+  MARKTPLAATS_BOT_PACKAGE="marktplaats-bot==2.0.1" sh
 ```
 
 Your searches carry over either way, as long as you go back to a 2.x release: 1.x is a

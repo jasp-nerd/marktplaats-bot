@@ -6,6 +6,15 @@ What changed in each release, for the people running marktplaats-bot. The format
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-03
+
+The first release with a Docker image and a GitHub release; 2.0.0 went to PyPI only.
+
+### Fixed
+
+- The project page on PyPI shows the README's pictures and its links work: they pointed
+  at files inside the repository, which PyPI cannot show.
+
 ## [2.0.0] - 2026-12-03
 
 A complete rebuild under a new name: 1.x was called marktplaats-monitor, and 2.0 shares
@@ -71,5 +80,6 @@ Skipped tab.
 - **Dutch, English and French**, in the dashboard and in alerts.
 - The dashboard runs on port 8090, so it fits next to vinted-bot on the same computer.
 
-[Unreleased]: https://github.com/jasp-nerd/marktplaats-bot/compare/v2.0.0...HEAD
-[2.0.0]: https://github.com/jasp-nerd/marktplaats-bot/releases/tag/v2.0.0
+[Unreleased]: https://github.com/jasp-nerd/marktplaats-bot/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/jasp-nerd/marktplaats-bot/releases/tag/v2.0.1
+[2.0.0]: https://pypi.org/project/marktplaats-bot/2.0.0/

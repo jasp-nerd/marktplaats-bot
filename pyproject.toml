@@ -1,6 +1,6 @@
 [project]
 name = "marktplaats-bot"
-version = "2.0.0"
+version = "2.0.1"
 description = "Free Marktplaats bot: alerts (meldingen) within seconds of new Marktplaats, 2dehands and 2ememain listings on Telegram, Discord, ntfy or email, with a price tracker, a web dashboard and an optional AI verdict. Self-hosted."
 readme = "README.md"
 requires-python = ">=3.13"

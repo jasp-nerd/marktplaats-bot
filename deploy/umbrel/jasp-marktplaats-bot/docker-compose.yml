@@ -8,8 +8,8 @@ services:
   web:
     # Pin the release tag and its digest here when publishing to the store, so every
     # Umbrel runs the version that was tested:
-    #   docker buildx imagetools inspect ghcr.io/jasp-nerd/marktplaats-bot:2.0.0
-    image: ghcr.io/jasp-nerd/marktplaats-bot:2.0.0
+    #   docker buildx imagetools inspect ghcr.io/jasp-nerd/marktplaats-bot:2.0.1
+    image: ghcr.io/jasp-nerd/marktplaats-bot:2.0.1
     restart: on-failure
     stop_grace_period: 30s
     environment:
