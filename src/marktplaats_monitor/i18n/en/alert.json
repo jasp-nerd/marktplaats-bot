@@ -60,7 +60,7 @@
   "alert.sample.description": "A sample from marktplaats-monitor. Tidy road bike, recently serviced.",
   "alert.sample.condition": "As good as new",
   "alert.sample.delivery": "Collection",
-  "alert.sample.search": "Road bike up to €400",
+  "alert.sample.search": "Road bike up to €300",
   "alert.sample.ai_summary": "58 cm frame with Shimano 105, fits someone of 1.80 m. Tidy.",
   "alert.sample.ai_flag": "no photo of the gears",
   "alert.sample.ai_ask": "When was it last serviced?",

@@ -60,7 +60,7 @@
   "alert.sample.description": "Exemple de marktplaats-monitor. Vélo de course soigné, révisé récemment.",
   "alert.sample.condition": "Comme neuf",
   "alert.sample.delivery": "Enlèvement",
-  "alert.sample.search": "Vélo de course jusqu'à 400 €",
+  "alert.sample.search": "Vélo de course jusqu'à 300 €",
   "alert.sample.ai_summary": "Cadre 58 cm avec Shimano 105, convient à 1,80 m. Bon état.",
   "alert.sample.ai_flag": "pas de photo des vitesses",
   "alert.sample.ai_ask": "Quand a-t-il été révisé pour la dernière fois ?",

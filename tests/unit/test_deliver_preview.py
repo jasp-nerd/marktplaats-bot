@@ -10,13 +10,14 @@ import pytest
 from marktplaats_monitor.deliver.base import SenderConfigError
 from marktplaats_monitor.deliver.preview import (
     SAMPLE_PHOTO_PATH,
+    SAMPLE_SEARCH,
     preview_payload,
     sample_alert,
     send_test,
 )
 from marktplaats_monitor.deliver.render import view
 from marktplaats_monitor.deliver.senders import build_sender
-from marktplaats_monitor.i18n import t
+from marktplaats_monitor.i18n import Language, t
 from tests.unit.deliver_helpers import (
     NOW,
     TOKEN,
@@ -42,6 +43,15 @@ def test_the_samples_links_open_a_real_search_not_a_made_up_listing() -> None:
     rendered = view(sample_alert("en", now=NOW))
     assert rendered.url.startswith("https://www.marktplaats.nl/q/racefiets/")
     assert rendered.app_url == rendered.url
+
+
+@pytest.mark.parametrize("language", ["nl", "en", "fr"])
+def test_the_sample_search_is_the_one_the_setup_shows(language: Language) -> None:
+    """The setup's sample says "up to 300", the sample alert's search and link must too."""
+    alert = sample_alert(language, now=NOW)
+    assert alert.search_name is not None and "300" in alert.search_name
+    assert "300" in t("wizard.sample.search", language)
+    assert "PriceCents:null:30000" in SAMPLE_SEARCH.ranges
 
 
 @pytest.mark.parametrize("language", ["nl", "en", "fr"])

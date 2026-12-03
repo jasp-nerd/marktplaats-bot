@@ -44,7 +44,7 @@ SAMPLE_PHOTO_URL: Final = (
     "src/marktplaats_monitor/web/static/img/demo/racefiets.webp"
 )
 SAMPLE_ITEM_ID: Final = "m1000000001"
-SAMPLE_SEARCH: Final = SearchSpec(site="nl", query="racefiets", ranges=("PriceCents:null:40000",))
+SAMPLE_SEARCH: Final = SearchSpec(site="nl", query="racefiets", ranges=("PriceCents:null:30000",))
 SAMPLE_PRICE_CENTS: Final = 27500
 SAMPLE_TYPICAL_CENTS: Final = 40000
 SAMPLE_PREVIOUS_CENTS: Final = 30000
