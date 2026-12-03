@@ -228,10 +228,10 @@ def format_distance(metres: int, language: Language) -> str:
     return t("alert.distance.km", language, n=round(km))
 
 
-def plural(key: str, language: Language, n: int) -> str:
+def plural(key: str, language: Language, n: int, **values: object) -> str:
     """`key.one` or `key.other` with `n` filled in. French counts 0 as singular."""
     one = n <= 1 if language == "fr" else n == 1
-    return t(f"{key}.{'one' if one else 'other'}", language, n=n)
+    return t(f"{key}.{'one' if one else 'other'}", language, n=n, **values)
 
 
 def clip(text: str | None, limit: int) -> str | None:

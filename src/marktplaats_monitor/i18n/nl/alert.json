@@ -89,5 +89,8 @@
   "alert.problem.webhook_unauthorized": "De webhook weigert ons (401 of 403). Controleer het geheim en de extra headers.",
   "alert.problem.webhook_not_found": "Op dit webhookadres staat niets (404). Controleer de link.",
   "alert.problem.webhook_refused": "De webhook weigerde het bericht. Kijk in de log van je ontvanger waarom.",
-  "alert.problem.apprise_failed": "Geen van de Apprise-diensten nam het bericht aan. Controleer de links, en bij e-mail het app-wachtwoord."
+  "alert.problem.apprise_failed": "Geen van de Apprise-diensten nam het bericht aan. Controleer de links, en bij e-mail het app-wachtwoord.",
+  "alert.summary.one": "Tijdens je stille uren is er {n} advertentie bijgekomen voor “{name}”.",
+  "alert.summary.other": "Tijdens je stille uren zijn er {n} advertenties bijgekomen voor “{name}”.",
+  "alert.summary.open": "Bekijk ze: {url}"
 }
