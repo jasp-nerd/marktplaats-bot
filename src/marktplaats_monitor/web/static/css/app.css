@@ -472,7 +472,7 @@ details.more > :not(summary) { margin-top: var(--sp-3); }
 .esec > summary > .i { transition: transform var(--dur); color: var(--c-text-3); }
 .esec[open] > summary > .i { transform: rotate(180deg); }
 .esec__body { padding: 0 var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
-.editor__bar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; padding: var(--sp-3) 0; background: var(--c-page); border-top: 1px solid var(--c-line); }
+.editor__bar { position: sticky; bottom: 0; z-index: 5; min-height: var(--editor-bar-h); display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; padding: var(--sp-3) 0; background: var(--c-page); border-top: 1px solid var(--c-line); }
 .preview { position: sticky; top: calc(var(--topbar-h) + var(--sp-4)); display: flex; flex-direction: column; gap: var(--sp-3); }
 .preview__count { font: var(--fw-display) 40px/1 var(--font-display); color: var(--c-ink); }
 .preview__list { display: flex; flex-direction: column; gap: 8px; }
@@ -573,6 +573,8 @@ details.more > :not(summary) { margin-top: var(--sp-3); }
 .toast { pointer-events: auto; display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--field-navy); color: #fff; box-shadow: var(--shadow-float); font-size: var(--fs-sm); max-width: min(92vw, 460px); }
 .toast .btn--link { color: #bfe3f8; }
 @media (max-width: 860px) { .toasts { bottom: calc(var(--tabbar-h) + var(--sp-4) + env(safe-area-inset-bottom)); } }
+/* A page with a sticky Save bar (the search editor) keeps its toasts above that bar. */
+body:has(.editor__bar) .toasts { bottom: calc(var(--editor-bar-h) + var(--sp-4) + env(safe-area-inset-bottom)); }
 
 /* ───────────────────────── Setup wizard ───────────────────────── */
 .ob { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); min-height: 100dvh; gap: 0; }
