@@ -22,6 +22,17 @@ function reflectEmpty() {
   if (card) card.hidden = $$(".lst", feed()).some((r) => !r.hidden);
 }
 
+/* The "Hidden" chip shows once something is hidden. Hides on this page are counted, so
+ * undoing the last of them takes the chip away again, unless the page came with it. */
+let hiddenHere = 0;
+function hiddenChip(change) {
+  const chip = $("[data-hidden-chip]");
+  if (!chip) return;
+  if (chip.dataset.shownBefore === undefined) chip.dataset.shownBefore = String(!chip.hidden);
+  hiddenHere = Math.max(0, hiddenHere + change);
+  chip.hidden = hiddenHere === 0 && chip.dataset.shownBefore !== "true";
+}
+
 async function act(row, action) {
   const id = row.dataset.itemId;
   const hiddenView = feed()?.hasAttribute("data-hidden-view");
@@ -34,11 +45,17 @@ async function act(row, action) {
     const { ok } = await send(`/api/items/${id}/mark`, { mark: hiddenView ? "shown" : "hidden" });
     if (!ok) return;
     row.hidden = true;
-    if (!hiddenView) $("[data-hidden-chip]")?.removeAttribute("hidden");
+    if (!hiddenView) hiddenChip(+1);
     reflectEmpty();
     toast(str(hiddenView ? "unhidden" : "hidden"), hiddenView ? {} : {
       action: str("undo"),
-      onAction: async () => { await send(`/api/items/${id}/mark`, { mark: "shown" }); row.hidden = false; reflectEmpty(); },
+      onAction: async () => {
+        const { ok: undone } = await send(`/api/items/${id}/mark`, { mark: "shown" });
+        if (!undone) { toast(str("failed")); return; }
+        row.hidden = false;
+        hiddenChip(-1);
+        reflectEmpty();
+      },
     });
   } else if (action === "block") {
     const dialog = document.getElementById("block-confirm");

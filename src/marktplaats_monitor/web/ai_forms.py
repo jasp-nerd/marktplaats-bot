@@ -14,17 +14,19 @@ import asyncio
 import time
 from collections.abc import Mapping
 from typing import Any, Final
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from marktplaats_monitor.ai import detect
 from marktplaats_monitor.ai.budget import MemorySpendStore
 from marktplaats_monitor.ai.config import COMMAND_EXAMPLES, AiConfig, preset
 from marktplaats_monitor.ai.service import AiService
+from marktplaats_monitor.config import in_container
 from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.web.core import WebContext
 
-# The presets that take a pasted key, in the order the card lists them.
-KEY_PRESETS: Final = ("openrouter", "openai", "gemini", "groq")
+# The presets that take a pasted key, in the order the card lists them. "custom" is any
+# other OpenAI-compatible address, where the key may be left out.
+KEY_PRESETS: Final = ("openrouter", "openai", "gemini", "groq", "custom")
 # Looking for Codex, Ollama and LM Studio takes up to a few seconds; once a minute is enough.
 DETECT_EVERY_S: Final = 60.0
 _KEY_HINT_EDGE: Final = 4
@@ -46,18 +48,23 @@ def key_hint(cfg: AiConfig | None) -> str | None:
 
 
 async def detected(context: WebContext) -> dict[str, Any]:
-    """Which local options this computer has: Codex signed in, Ollama or LM Studio running."""
+    """Which local options this computer has: Codex signed in, Ollama or LM Studio running
+    (on this computer, or from inside Docker on the one running it), and the address each
+    local server answered on (`ollama_url`, `lmstudio_url`)."""
     global _detected  # noqa: PLW0603 - one answer for every page for a minute
     if _detected is not None and time.monotonic() - _detected[0] < DETECT_EVERY_S:
         return _detected[1]
     assert context.http is not None  # opened by the app's lifespan
+    hosts = detect.hosts(container=in_container())
     codex, ollama, lmstudio = await asyncio.gather(
-        detect.codex(), detect.ollama(context.http), detect.lmstudio(context.http)
+        detect.codex(), detect.ollama(context.http, hosts), detect.lmstudio(context.http, hosts)
     )
     found = {
         "codex": codex.installed and codex.logged_in,
         "ollama": list(ollama.models) if ollama.running else None,
         "lmstudio": list(lmstudio.models) if lmstudio.running else None,
+        "ollama_url": ollama.base_url,
+        "lmstudio_url": lmstudio.base_url,
     }
     _detected = (time.monotonic(), found)
     return found
@@ -91,6 +98,7 @@ async def providers(
             "label": label,
             "model": cfg.model if cfg else None,
             "key_hint": key_hint(cfg),
+            "base_url": cfg.base_url if cfg and chosen == "custom" else None,
         },
         "detected": await detected(context),
         "key_presets": [
@@ -143,10 +151,7 @@ async def config_from(
         case "codex_cli":
             return preset("codex_cli").config(), "codex_cli"
         case "ollama" | "lmstudio":
-            model = _text(form, "local_model")
-            if not model:
-                raise ChoiceError("local_model", t("web.ai.no_models", language))
-            return preset(choice).config(model=model), choice
+            return await _local_config(context, form, choice, language), choice
         case "key":
             return _key_config(form, saved, saved_preset, language)
         case "command":
@@ -161,6 +166,20 @@ async def config_from(
             raise ChoiceError("preset", t("web.ai.error.pick", language))
 
 
+async def _local_config(
+    context: WebContext, form: Mapping[str, Any], choice: str, language: Language
+) -> AiConfig:
+    """Ollama or LM Studio, at the address it answered on: localhost, or the computer
+    running Docker when we run in a container."""
+    model = _text(form, "local_model")
+    if not model:
+        raise ChoiceError("local_model", t("web.ai.no_models", language))
+    cfg = preset(choice).config(model=model)
+    if found_at := (await detected(context)).get(f"{choice}_url"):
+        cfg = cfg.model_copy(update={"base_url": found_at})
+    return cfg
+
+
 def _key_config(
     form: Mapping[str, Any], saved: AiConfig | None, saved_preset: str | None, language: Language
 ) -> tuple[AiConfig, str]:
@@ -168,6 +187,8 @@ def _key_config(
     key_preset = _text(form, "key_preset") or "openrouter"
     if key_preset not in KEY_PRESETS:
         raise ChoiceError("key_preset", t("web.ai.error.service", language))
+    if key_preset == "custom":
+        return _custom_config(form, saved, saved_preset, language), key_preset
     key = _text(form, "api_key")
     if not key and saved is not None and saved_preset == key_preset and saved.api_key:
         key = saved.api_key.get_secret_value()
@@ -175,6 +196,33 @@ def _key_config(
         raise ChoiceError("api_key", t("web.ai.error.key_missing", language))
     model = _text(form, "model") or None
     return preset(key_preset).config(api_key=key, model=model), key_preset
+
+
+def _custom_config(
+    form: Mapping[str, Any], saved: AiConfig | None, saved_preset: str | None, language: Language
+) -> AiConfig:
+    """Another OpenAI-compatible service: its address, its model, and a key if it wants one.
+
+    A saved key is kept only for the same address: it must never go to another server.
+    """
+    base_url = _text(form, "base_url").rstrip("/")
+    parts = urlsplit(base_url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise ChoiceError("base_url", t("web.ai.error.base_url", language))
+    model = _text(form, "model")
+    if not model:
+        raise ChoiceError("model", t("web.ai.error.model_missing", language))
+    key = _text(form, "api_key") or None
+    if (
+        key is None
+        and saved is not None
+        and saved_preset == "custom"
+        and saved.base_url == base_url
+        and saved.api_key
+    ):
+        key = saved.api_key.get_secret_value()
+    cfg = preset("custom").config(api_key=key, model=model)
+    return cfg.model_copy(update={"base_url": base_url})
 
 
 async def save(

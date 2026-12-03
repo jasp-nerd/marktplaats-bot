@@ -108,7 +108,7 @@ Useful options per search, in the dashboard: words a listing must have or must n
 
 A Telegram bot cannot message someone first; that is a Telegram rule, which is why the link step exists. The bot belongs to the person; nobody else sees its messages.
 
-Once connected, the bot is also a remote control: send it a Marktplaats or 2dehands search link to add that search, a listing link to watch its price, or a seller's link to follow their new listings. Buttons under each alert open it, hide it, block the seller, watch the price, ask for an AI verdict or mute the search. Commands (Dutch, English and French names all work): /lijst (/list), /pauze (/pause), /hervat (/resume), /stil (/mute), /status, /postcode, /ai, /help. In a group, only the person who connected it can change searches.
+Once connected, the bot is also a remote control: send it a Marktplaats or 2dehands search link to add that search, a listing link to watch its price, or a seller's link to follow their new listings. Buttons under each alert open it, hide it, block the seller, watch the price, ask for an AI verdict or mute the search. Commands (Dutch, English and French names all work): /lijst (/list), /zoek (/find, describe what you want and the AI proposes a search; needs AI), /pauze (/pause), /hervat (/resume), /stil (/mute), /status, /postcode, /ai, /help. In a group, only the person who connected it can change searches.
 
 ### Discord
 

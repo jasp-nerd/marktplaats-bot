@@ -378,6 +378,20 @@ details.more > :not(summary) { margin-top: var(--sp-3); }
 .lst__ai { grid-area: ai; display: flex; gap: 8px; align-items: baseline; font-size: var(--fs-sm); color: var(--c-ink); padding-top: 6px; border-top: 1px dashed var(--c-line); margin-top: 4px; min-width: 0; flex-wrap: wrap; }
 .lst__ai p { min-width: 0; }
 .lst__ai .t-3 { white-space: nowrap; }
+/* "Waarom?": the verdict's requirement checklist, reasons and red flags, folded. */
+.why { flex-basis: 100%; min-width: 0; position: relative; } /* above the row-wide link */
+.why > summary { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; list-style: none; color: var(--c-primary); font-weight: var(--fw-semibold); }
+.why > summary::-webkit-details-marker { display: none; }
+.why > summary .t-3 { font-weight: 400; }
+.why > summary > .i { transition: transform var(--dur); }
+.why[open] > summary > .i { transform: rotate(180deg); }
+.checks, .why__list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.checks li, .why__list li { display: flex; gap: 6px; align-items: baseline; }
+.checks .i, .why__list .i { flex: none; align-self: center; }
+.checks__met .i { color: var(--c-success); }
+.checks__unmet .i { color: var(--c-danger); }
+.checks__unknown .i, .why__list .i { color: var(--c-text-3); }
+.why__flag .i { color: var(--c-warning); }
 .lst a, .lst button { position: relative; }
 .lst .lst__title a { position: static; }
 
@@ -472,7 +486,11 @@ details.more > :not(summary) { margin-top: var(--sp-3); }
 .esec > summary > .i { transition: transform var(--dur); color: var(--c-text-3); }
 .esec[open] > summary > .i { transform: rotate(180deg); }
 .esec__body { padding: 0 var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
-.editor__bar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; padding: var(--sp-3) 0; background: var(--c-page); border-top: 1px solid var(--c-line); }
+.plan-off { display: flex; gap: 8px; align-items: center; margin: 0 0 var(--sp-2); }
+.plan-off .i { color: var(--c-primary); flex: none; }
+.esec--plan { box-shadow: inset 3px 0 0 var(--c-primary); }
+.esec--plan .esec__head { cursor: default; }
+.editor__bar { position: sticky; bottom: 0; z-index: 5; min-height: var(--editor-bar-h); display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; padding: var(--sp-3) 0; background: var(--c-page); border-top: 1px solid var(--c-line); }
 .preview { position: sticky; top: calc(var(--topbar-h) + var(--sp-4)); display: flex; flex-direction: column; gap: var(--sp-3); }
 .preview__count { font: var(--fw-display) 40px/1 var(--font-display); color: var(--c-ink); }
 .preview__list { display: flex; flex-direction: column; gap: 8px; }
@@ -573,6 +591,8 @@ details.more > :not(summary) { margin-top: var(--sp-3); }
 .toast { pointer-events: auto; display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--field-navy); color: #fff; box-shadow: var(--shadow-float); font-size: var(--fs-sm); max-width: min(92vw, 460px); }
 .toast .btn--link { color: #bfe3f8; }
 @media (max-width: 860px) { .toasts { bottom: calc(var(--tabbar-h) + var(--sp-4) + env(safe-area-inset-bottom)); } }
+/* A page with a sticky Save bar (the search editor) keeps its toasts above that bar. */
+body:has(.editor__bar) .toasts { bottom: calc(var(--editor-bar-h) + var(--sp-4) + env(safe-area-inset-bottom)); }
 
 /* ───────────────────────── Setup wizard ───────────────────────── */
 .ob { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); min-height: 100dvh; gap: 0; }

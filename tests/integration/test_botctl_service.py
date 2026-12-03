@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from typing import Any, cast
 from zoneinfo import ZoneInfo
@@ -11,10 +12,11 @@ import httpx
 import pytest
 
 from marktplaats_monitor import managed
+from marktplaats_monitor.ai.config import preset
 from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.ai.judge import Verdict
 from marktplaats_monitor.botctl import RepoBackend, claim_pairing, create_pairing, keep_running
-from marktplaats_monitor.botctl.backend import ChatInfo
+from marktplaats_monitor.botctl.backend import ChatInfo, SearchIdea
 from marktplaats_monitor.botctl.bot import TelegramBot
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
@@ -204,6 +206,82 @@ async def test_without_ai_the_button_says_how_to_connect_it(repo: Repo, settings
     backend = RepoBackend(repo, settings)
     assert await backend.request_ai_verdict("nl:m1", search_id=1, chat_id=1) == "not_configured"
     assert not (await backend.ai_status()).configured
+
+
+def _planning_hub(repo: Repo, prompts: list[str]) -> tuple[AiHub, httpx.AsyncClient]:
+    """An AI connection whose model proposes a racing bike search, keeping each prompt."""
+    plan = {
+        "query": "racefiets",
+        "l1_category": "Fietsen en Brommers",
+        "price_max_eur": 300,
+        "refined_wish": "Racefiets tot 300 euro, geen damesfiets.",
+    }
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        prompts.append(request.content.decode())
+        return httpx.Response(
+            200,
+            json={
+                "model": "gpt-test",
+                "choices": [{"message": {"role": "assistant", "content": json.dumps(plan)}}],
+                "usage": {"prompt_tokens": 9000, "completion_tokens": 80, "cost": 0.002},
+            },
+        )
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    return AiHub(repo, http), http
+
+
+async def test_a_description_becomes_a_search_idea_with_its_price(
+    repo: Repo, settings: Settings
+) -> None:
+    hub, http = _planning_hub(repo, [])
+    async with http:
+        await hub.save(preset("openrouter").config(api_key="sk-or-made-up"), preset="openrouter")
+        backend = RepoBackend(repo, settings, ai=hub)
+
+        idea = await backend.plan_search("racefiets tot 300", chat_id=-200, language="nl")
+
+    assert isinstance(idea, SearchIdea)
+    assert (idea.spec.l1_category_id, idea.spec.ranges, idea.wish) == (
+        445,
+        ("PriceCents:null:30000",),
+        "Racefiets tot 300 euro, geen damesfiets.",
+    )
+
+
+async def test_a_belgian_postcode_plans_on_2dehands(repo: Repo, settings: Settings) -> None:
+    prompts: list[str] = []
+    hub, http = _planning_hub(repo, prompts)
+    async with http:
+        await hub.save(preset("openrouter").config(api_key="sk-or-made-up"), preset="openrouter")
+        backend = RepoBackend(repo, settings, ai=hub)
+        await backend.set_postcode(-200, "9000")
+
+        idea = await backend.plan_search("racefiets", chat_id=-200, language="nl")
+
+    assert isinstance(idea, SearchIdea)
+    assert (idea.spec.site, "2dehands" in prompts[0]) == ("be-nl", True)
+
+
+async def test_describing_without_ai_is_not_configured(repo: Repo, settings: Settings) -> None:
+    backend = RepoBackend(repo, settings)
+
+    assert await backend.plan_search("racefiets", chat_id=1, language="nl") == "not_configured"
+
+
+async def test_a_search_followed_with_a_wish_gets_the_ai_verdict(
+    repo: Repo, settings: Settings
+) -> None:
+    backend = RepoBackend(repo, settings)
+
+    added = await backend.add_search(
+        SearchSpec(query="racefiets"), name="racefiets", chat_id=-200, wish="Maat 56"
+    )
+
+    search = await repo.searches.get(added.id)
+    assert search is not None
+    assert (search.ai_wish, search.ai_mode) == ("Maat 56", "annotate")
 
 
 # --- A whole conversation -----------------------------------------------------------------

@@ -24,12 +24,17 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from marktplaats_monitor import managed
+from marktplaats_monitor.ai import planner
+from marktplaats_monitor.ai.budget import BudgetExceededError
+from marktplaats_monitor.ai.providers import AiError
 from marktplaats_monitor.botctl.backend import (
     Access,
     AddedSearch,
     AiRequest,
     AiStatus,
     ChatInfo,
+    PlanProblem,
+    SearchIdea,
     SearchSummary,
     StatusReport,
     WatchResult,
@@ -38,6 +43,7 @@ from marktplaats_monitor.botctl.backend import (
     SearchState as Health,
 )
 from marktplaats_monitor.botctl.bot import TelegramBot
+from marktplaats_monitor.botctl.commands import postcode_site
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Destination, Market, Search
@@ -51,7 +57,7 @@ from marktplaats_monitor.marktplaats.errors import MarketError
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.rules import SearchDraft
-from marktplaats_monitor.validation import InvalidInputError
+from marktplaats_monitor.validation import MAX_WISH_LENGTH, InvalidInputError
 
 if TYPE_CHECKING:
     from marktplaats_monitor.ai.hub import AiHub
@@ -220,8 +226,16 @@ class RepoBackend:
         total = getattr(page, "total", None)
         return total if isinstance(total, int) else None
 
-    async def add_search(self, spec: SearchSpec, *, name: str, chat_id: int) -> AddedSearch:
-        draft = SearchDraft(name=name, source_url=urls.search_url(spec), spec=spec)
+    async def add_search(
+        self, spec: SearchSpec, *, name: str, chat_id: int, wish: str | None = None
+    ) -> AddedSearch:
+        draft = SearchDraft(
+            name=name,
+            source_url=urls.search_url(spec),
+            spec=spec,
+            ai_wish=wish,
+            ai_mode="annotate" if wish else "off",
+        )
         try:
             search_id = await self._repo.searches.add(draft)
         except DuplicateSearchError as exc:
@@ -354,6 +368,29 @@ class RepoBackend:
         )
         if self._work is not None:
             self._work.set()
+
+    async def plan_search(
+        self, description: str, *, chat_id: int, language: str
+    ) -> SearchIdea | PlanProblem:
+        hub = self._ai
+        if hub is None or hub.service is None:
+            return "not_configured"
+        site: SiteKey = "nl"
+        postcode = await self.postcode(chat_id)
+        if postcode is not None and postcode_site(postcode) == "be-nl":
+            site = "be-fr" if language == "fr" else "be-nl"
+        try:
+            planned = await planner.suggest(
+                hub.service, description[:MAX_WISH_LENGTH], site=site, language=language
+            )
+        except BudgetExceededError:
+            return "budget_reached"
+        except AiError as exc:
+            log.info("telegram_bot.plan_failed", code=exc.code)
+            return "failed"
+        if planned.spec.query is None and planned.spec.l1_category_id is None:
+            return "nothing"
+        return SearchIdea(planned.with_price(), planned.wish)
 
     async def ai_status(self) -> AiStatus:
         hub = self._ai

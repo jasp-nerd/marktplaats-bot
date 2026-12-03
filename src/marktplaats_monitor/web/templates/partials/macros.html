@@ -51,6 +51,30 @@
 {%- endmacro %}
 
 {#
+  The verdict's substance, folded under "Waarom?": the wish's requirements checked one by
+  one (met, unmet, or not in the listing), the model's reasons, red flags and the question
+  to ask. The summary line says how many requirements are met, so it is worth opening.
+#}
+{% macro ai_why(ai) -%}
+{%- set met = ai.requirements|selectattr("status", "equalto", "met")|list|length -%}
+<details class="why">
+  <summary>{{ t("web.ai.why") }}{% if ai.requirements %} <span class="t-3">{{ tn("web.ai.reqs_met", ai.requirements|length, met=met) }}</span>{% endif %}{{ icon("chevron-down", "i-sm") }}</summary>
+  {% if ai.requirements %}
+  <ul class="checks">
+    {% for r in ai.requirements %}<li class="checks__{{ r.status }}">{{ icon({"met": "check", "unmet": "x"}.get(r.status, "circle-help"), "i-sm") }}<span>{{ r.text }}</span><span class="sr-only">{{ t("web.ai.req." ~ r.status) }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if ai.reasons %}<ul class="why__list">{% for reason in ai.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+  {% if ai.red_flags or ai.ask_seller %}
+  <ul class="why__list">
+    {% for flag in ai.red_flags %}<li class="why__flag">{{ icon("triangle-alert", "i-sm") }}{{ t("alert.ai.red_flag", flag=flag) }}</li>{% endfor %}
+    {% if ai.ask_seller %}<li>{{ icon("message-circle", "i-sm") }}{{ t("alert.ai.ask", question=ai.ask_seller) }}</li>{% endif %}
+  </ul>
+  {% endif %}
+</details>
+{%- endmacro %}
+
+{#
   One listing, as a Marktplaats-like row (or a tile in grid view; the CSS decides).
   it: see the context contract at the top of index.html. Only id, item_id, title, url,
   price_type, when and search are guaranteed; every other line disappears when missing,
@@ -96,6 +120,7 @@
   {% if it.ai and it.ai.summary %}
   <div class="lst__ai">
     <p>{{ it.ai.summary }}{% if it.ai.fair_low_cents and it.ai.fair_high_cents %} <span class="t-3">{{ t("web.ai.fair_range", low=it.ai.fair_low_cents|money, high=it.ai.fair_high_cents|money) }}</span>{% endif %}</p>
+    {% if it.ai.requirements or it.ai.reasons or it.ai.red_flags or it.ai.ask_seller %}{{ ai_why(it.ai) }}{% endif %}
   </div>
   {% endif %}
 </article>

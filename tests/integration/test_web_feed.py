@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from marktplaats_monitor.ai.judge import Requirement, Verdict
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Decision
 from marktplaats_monitor.i18n import t
@@ -81,6 +82,72 @@ async def test_finds_show_on_the_page_with_their_search(web: TestClient, repo: R
         True,
         True,
     )
+
+
+async def judged(repo: Repo) -> int:
+    """A find whose search has a wish, and the AI's verdict on it with a checklist."""
+    search_id = await add_search(repo, ai_wish="Racefiets maat 56, max 300", ai_mode="annotate")
+    await found(repo, search_id, listing("m1", title="Gazelle Tour"))
+    search = await repo.searches.get(search_id)
+    assert search is not None and search.wish_hash is not None
+    verdict = Verdict(
+        decision="maybe",
+        summary="Mooie fiets, maat onbekend.",
+        reasons=("De prijs past.",),
+        requirements=(
+            Requirement(text="Framemaat 56", status="unknown"),
+            Requirement(text="Maximaal € 300", status="met"),
+            Requirement(text="Geen damesfiets", status="met"),
+        ),
+        fair_price_low_cents=20000,
+        fair_price_high_cents=30000,
+        price_label="good",
+        red_flags=("Nieuw account",),
+        ask_seller="Welke framemaat is het?",
+        model="test-model",
+        cost_usd=None,
+        ms=900,
+    )
+    await repo.ai.record(
+        search_id, "nl:m1", wish_hash=search.wish_hash, model=verdict.model,
+        decision=verdict.decision, verdict=verdict.model_dump(mode="json"), cost_usd=None,
+    )  # fmt: skip
+    return search_id
+
+
+async def test_a_verdict_says_how_many_requirements_the_find_meets(
+    web: TestClient, repo: Repo
+) -> None:
+    await judged(repo)
+
+    page = text_of(web.get("/").text)
+
+    assert "Waarom? 2 van 3 eisen" in page
+
+
+async def test_a_verdicts_checklist_reasons_and_question_are_on_the_feed(
+    web: TestClient, repo: Repo
+) -> None:
+    await judged(repo)
+
+    page = text_of(web.get("/").text)
+
+    assert [
+        "Framemaat 56 Staat er niet bij" in page,
+        "De prijs past." in page,
+        "Let op: Nieuw account" in page,
+        "Vraag de verkoper: Welke framemaat is het?" in page,
+    ] == [True, True, True, True]
+
+
+async def test_the_search_page_shows_the_verdicts_checklist_too(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await judged(repo)
+
+    page = text_of(web.get(f"/searches/{search_id}").text)
+
+    assert "Framemaat 56" in page
 
 
 async def test_a_find_is_new_only_on_the_first_visit(web: TestClient, repo: Repo) -> None:

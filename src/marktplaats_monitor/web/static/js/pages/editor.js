@@ -95,7 +95,38 @@ function livePreview(form) {
   if (form.dataset.previewNow !== undefined) run();
 }
 
+/* A link pasted into the editor fills the other fields from it (the server reads the
+ * link and shows the form again), so the page never says one thing and saves another. */
+function linkFill(form) {
+  const field = $("[data-link-field]", form);
+  const button = $("[data-link-fill]", form);
+  const filled = form.elements.namedItem("filled_from");
+  if (!field || !button || !filled) return;
+  let sent = false;
+  const fill = () => {
+    const link = field.value.trim();
+    if (sent || !/^https?:\/\/\S+\.\S+/i.test(link) || link === filled.value) return;
+    sent = true;
+    form.requestSubmit(button);
+  };
+  field.addEventListener("paste", () => setTimeout(fill, 0));
+  field.addEventListener("change", fill);
+}
+
+/* "Suggest a search" takes a few seconds: say so on the button, and ask only once. */
+function planButton(form) {
+  form.addEventListener("submit", (event) => {
+    const button = event.submitter;
+    if (!button || button.dataset.plan === undefined) return;
+    const label = $("span", button);
+    if (label) label.textContent = str("plan_busy");
+    button.setAttribute("aria-busy", "true");
+    setTimeout(() => { button.disabled = true; }, 0);
+  });
+}
+
 export function init() {
+  $$("form.editor").forEach((form) => { linkFill(form); planButton(form); });
   $$("[data-tokens]").forEach(tokenInput);
   $$("[data-categories]").forEach(categoryPicker);
   $$("form[data-preview]").forEach(livePreview);

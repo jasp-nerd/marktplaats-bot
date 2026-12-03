@@ -181,13 +181,18 @@ class AiService:
         Unlike `judge` this raises: the user pressed a button and should hear why it failed.
         """
         await self.budget.check()
-        plan = await plan_with(
-            self._metered,
-            wish,
-            language=language or self.language,
-            site=site,
-            categories=categories,
-        )
+        try:
+            async with asyncio.timeout(self.cfg.timeout_s):
+                plan = await plan_with(
+                    self._metered,
+                    wish,
+                    language=language or self.language,
+                    site=site,
+                    categories=categories,
+                )
+        except TimeoutError as exc:
+            raise AiError("timeout") from exc
+        log.info("ai.planned", model=plan.model, ms=plan.ms, cost_usd=plan.cost_usd)
         return plan
 
     async def draft_offer(

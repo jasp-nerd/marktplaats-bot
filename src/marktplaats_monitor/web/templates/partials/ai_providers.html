@@ -9,13 +9,16 @@
     ai           {connected: bool, preset: str|None (ai.config.PRESETS id, or "key" for a
                   pasted key other than OpenRouter's), key_preset: str|None (the real id
                   behind "key"), label: str|None, model: str|None,
-                  key_hint: "sk-or-...a1f2"|None (never the whole key)}
-    detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None}
+                  key_hint: "sk-or-...a1f2"|None (never the whole key),
+                  base_url: the custom service's address, or None}
+    detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None,
+                  ollama_url, lmstudio_url: where each answered (not shown)}
     key_presets  [{id, label, key_url, default_model}] the presets that take a key
-                 (openrouter, openai, gemini, groq)
+                 (openrouter, openai, gemini, groq, and custom: any other OpenAI-compatible
+                 address, with its own base URL field and the key optional)
     openrouter_url  where "Verbinden" goes (GET /ai/openrouter/start?next=<this page>)
     command_example the example line for the custom command (ai.config.COMMAND_EXAMPLES)
-    form         {preset, local_model, key_preset, model, command} from the last submit
+    form         {preset, local_model, key_preset, base_url, model, command} from the last submit
                  (never the key), or None
     errors       {field: message} or None
 #}
@@ -23,6 +26,7 @@
 {% set F = form or {} %}
 {% set E = errors or {} %}
 {% set picked = F.preset or (ai.preset if ai.connected else "openrouter") %}
+{% set key_choice = F.key_preset or ai.key_preset %}
 {% set local = "ollama" if detected.ollama else ("lmstudio" if detected.lmstudio else None) %}
 <fieldset class="choices" data-ai>
   <legend class="sr-only">{{ t("web.ai.providers") }}</legend>
@@ -87,19 +91,25 @@
       <div class="grid-2">
         <div class="field">
           <label class="label" for="ai-key-preset">{{ t("web.ai.service") }}</label>
-          <select class="select" id="ai-key-preset" name="key_preset">
-            {% for p in key_presets %}<option value="{{ p.id }}"{% if (F.key_preset or ai.key_preset) == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
+          <select class="select" id="ai-key-preset" name="key_preset" data-ai-service>
+            {% for p in key_presets %}<option value="{{ p.id }}"{% if key_choice == p.id %} selected{% endif %}>{{ t("web.ai.custom") if p.id == "custom" else p.label }}</option>{% endfor %}
           </select>
         </div>
         <div class="field">
-          <label class="label" for="ai-model">{{ t("web.ai.model") }} <small>{{ t("web.common.optional") }}</small></label>
-          <input class="input input--mono" id="ai-model" name="model" type="text" autocomplete="off" spellcheck="false" value="{{ F.model or (ai.model if ai.preset == 'key' else '') or '' }}" placeholder="{{ key_presets[0].default_model if key_presets else '' }}">
+          <label class="label" for="ai-model">{{ t("web.ai.model") }} <small data-ai-optional{% if key_choice == "custom" %} hidden{% endif %}>{{ t("web.common.optional") }}</small></label>
+          <input class="input input--mono" id="ai-model" name="model" type="text" autocomplete="off" spellcheck="false" value="{{ F.model or (ai.model if ai.preset == 'key' else '') or '' }}" placeholder="{{ key_presets[0].default_model if key_presets else '' }}"{{ ui.invalid(E, 'model') }}>
+          {{ ui.field_error(E, "model") }}
         </div>
+      </div>
+      <div class="field" data-ai-custom{% if key_choice != "custom" %} hidden{% endif %}>
+        <label class="label" for="ai-base-url">{{ t("web.ai.base_url") }}</label>
+        <input class="input input--mono" id="ai-base-url" name="base_url" type="url" inputmode="url" autocomplete="off" spellcheck="false" value="{{ F.base_url or ai.base_url or '' }}" placeholder="http://localhost:8080/v1"{{ ui.invalid(E, 'base_url') }}>
+        {% if E.base_url %}{{ ui.field_error(E, "base_url") }}{% else %}<p class="help">{{ t("web.ai.base_url_help") }}</p>{% endif %}
       </div>
       <div class="field">
         <label class="label" for="ai-key">{{ t("web.ai.api_key") }}</label>
         <input class="input input--mono" id="ai-key" name="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="{{ ai.key_hint or '' }}"{{ ui.invalid(E, 'api_key') }}>
-        {% if E.api_key %}{{ ui.field_error(E, "api_key") }}{% else %}<p class="help">{{ t("web.ai.key_help") }} {% for p in key_presets %}<a href="{{ p.key_url }}" target="_blank" rel="noopener">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        {% if E.api_key %}{{ ui.field_error(E, "api_key") }}{% else %}<p class="help">{{ t("web.ai.key_help") }} {% for p in key_presets if p.key_url %}<a href="{{ p.key_url }}" target="_blank" rel="noopener">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
       </div>
     </div>
   </div>

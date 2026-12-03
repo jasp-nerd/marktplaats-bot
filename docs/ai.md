@@ -22,6 +22,10 @@ search's settings. For example:
 - **Red flags** in the listing itself, such as a new account with a bargain price or a
   request to pay outside Marktplaats (up to three).
 - **One question to ask the seller**, for what the listing leaves out.
+- **A checklist of your wish's hard requirements** (framemaat, maximum price, no ladies'
+  bike), each marked as met, not met, or not in the listing, with the model's reasons. The
+  dashboard shows it under **Waarom?** on each find ("2 van 3 eisen"), and webhooks get it
+  as `requirements` and `reasons`. Alerts on your phone stay short and leave it out.
 
 **When the AI joins in** is a per-search choice next to the wish. It starts at Off, so pick
 one of the first two:
@@ -44,6 +48,25 @@ On Telegram, the **AI verdict** button under an alert asks for one on any listin
 
 A verdict is advice from a language model, not a fact. It can be wrong, especially about
 prices: check before you travel across the country for a bike.
+
+### Describe what you want, get a search
+
+With AI connected, a new search can start from a description instead of a link. On
+**New search**, write what you're after under **Describe what you want** ("een racefiets
+voor iemand van 1,80 m, max € 300, geen damesfiets") and press **Suggest a search**. The
+model picks the words, a category from the site's own list, a price range, words to leave
+out, and writes your description as the search's wish. The editor shows all of it filled
+in; nothing is saved until you check it and press **Add search**. Without AI, the page
+points to Settings, AI verdict instead.
+
+In the Telegram bot, `/zoek` (or `/find`, `/cherche`) followed by a description does the
+same: the bot answers with the proposed search and the **Follow** button, like a pasted
+link.
+
+A proposal is one call to the model. It sends the site's category names along, so it costs
+more than a verdict: about $0.003 and 3 seconds with Claude Haiku 5.5 through OpenRouter. A
+local model or the Codex CLI gets only the main categories, to keep it quick. It counts
+towards the daily maximum, and past it the box says so.
 
 ## Connecting a model
 
@@ -87,7 +110,11 @@ is slower.
 Expect 5 to 30 seconds per listing on a laptop without a graphics card, so keep **Add it
 after**: the alert arrives straight away and the verdict when it's ready. Small models
 make more mistakes than Claude Haiku. The local model has to run on the same computer as
-marktplaats-monitor; from inside Docker it is not found.
+marktplaats-monitor. In Docker, the app also looks on the computer running Docker
+(`host.docker.internal`, which the shipped `docker-compose.yml` sets up on Linux too). On
+Linux, Ollama only listens to the computer itself by default: start it with
+`OLLAMA_HOST=0.0.0.0` so the container can reach it. In LM Studio, turn on **Serve on Local
+Network**.
 
 ### Your ChatGPT plan, through the Codex CLI
 
@@ -112,6 +139,12 @@ allowance per listing, so it suits searches that find a few listings a day, not 
 
 Leave the model empty for the default, or name another one the service offers. The model
 must be able to answer in JSON; **Test** says plainly if it can't.
+
+**Other (OpenAI-compatible)**, at the bottom of the same list, takes any other service that
+speaks OpenAI's Chat Completions: llama.cpp's server, vLLM, a gateway at work. Give its
+address (an `http://` or `https://` address, usually ending in `/v1`), the model's name, and
+a key only if the service asks for one. A saved key is only ever sent to the address it was
+saved with: change the address and paste the key again.
 
 ### A command of your own (advanced)
 

@@ -108,6 +108,27 @@ async def test_a_local_model_needs_a_model(web: TestClient) -> None:
     assert list(answer.json()["errors"]) == ["local_model"]
 
 
+async def test_a_local_model_is_saved_with_the_address_it_was_found_on(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def from_a_container(context: Any) -> dict[str, Any]:
+        del context
+        return {
+            "codex": False,
+            "ollama": ["qwen3-vl:4b"],
+            "lmstudio": None,
+            "ollama_url": "http://host.docker.internal:11434/v1",
+            "lmstudio_url": None,
+        }
+
+    monkeypatch.setattr(ai_forms, "detected", from_a_container)
+
+    web.post("/settings/ai", data={"preset": "ollama", "local_model": "qwen3-vl:4b"})
+
+    cfg = await _hub(web).config()
+    assert cfg is not None and cfg.base_url == "http://host.docker.internal:11434/v1"
+
+
 async def test_a_custom_command_is_saved(web: TestClient) -> None:
     web.post("/settings/ai", data={"preset": "command", "command": "my-ai --json"})
 
@@ -222,6 +243,86 @@ async def test_testing_does_not_save(web: TestClient, outgoing: Outgoing) -> Non
     )
 
     assert await _hub(web).config() is None
+
+
+# --- Another OpenAI-compatible service --------------------------------------------------
+
+LLAMA = "http://llm.home.arpa:8080/v1"
+
+
+def _custom(**fields: str) -> dict[str, str]:
+    return {"preset": "key", "key_preset": "custom", "base_url": LLAMA, "model": "qwen3", **fields}
+
+
+async def test_another_service_is_saved_with_its_address_and_no_key(web: TestClient) -> None:
+    web.post("/settings/ai", data=_custom(base_url=LLAMA + "/"))
+
+    cfg = await _hub(web).config()
+    assert cfg is not None
+    assert (cfg.base_url, cfg.model, cfg.api_key, _hub(web).preset) == (
+        LLAMA,
+        "qwen3",
+        None,
+        "custom",
+    )
+
+
+@pytest.mark.parametrize("address", ["", "llm.home.arpa:8080", "file:///etc/passwd", "ftp://x/v1"])
+def test_another_service_needs_a_web_address(web: TestClient, address: str) -> None:
+    answer = web.post("/settings/ai", data=_custom(base_url=address), headers=JSON)
+
+    assert answer.json()["errors"] == {
+        "base_url": "Enter an address that starts with http:// or https://."
+    }
+
+
+def test_another_service_needs_a_model(web: TestClient) -> None:
+    answer = web.post("/settings/ai", data=_custom(model=""), headers=JSON)
+
+    assert answer.json()["errors"] == {"model": "Enter the name of the model."}
+
+
+def test_another_service_can_be_tested_before_saving(web: TestClient, outgoing: Outgoing) -> None:
+    _chat_answer(outgoing)
+
+    answer = web.post("/api/ai/test", data=_custom(api_key=KEY), headers=JSON)
+
+    assert answer.json()["ok"] is True
+    assert str(outgoing.requests[-1].url) == f"{LLAMA}/chat/completions"
+
+
+async def test_a_saved_key_never_goes_to_a_new_address(web: TestClient) -> None:
+    web.post("/settings/ai", data=_custom(api_key=KEY))
+
+    web.post("/settings/ai", data=_custom(base_url="https://elsewhere.example/v1"))
+
+    cfg = await _hub(web).config()
+    assert cfg is not None and cfg.api_key is None
+
+
+async def test_a_saved_key_stays_for_the_same_address(web: TestClient) -> None:
+    web.post("/settings/ai", data=_custom(api_key=KEY))
+
+    web.post("/settings/ai", data=_custom(model="qwen3-big"))
+
+    cfg = await _hub(web).config()
+    assert cfg is not None and cfg.api_key is not None
+    assert (cfg.api_key.get_secret_value(), cfg.model) == (KEY, "qwen3-big")
+
+
+async def test_the_settings_page_shows_the_saved_address(web: TestClient) -> None:
+    web.post("/settings/ai", data=_custom())
+
+    assert LLAMA in web.get("/settings").text
+
+
+def test_the_model_is_optional_except_for_another_service(web: TestClient) -> None:
+    optional = "<small data-ai-optional hidden>"
+    before = optional in web.get("/settings").text
+
+    web.post("/settings/ai", data=_custom())
+
+    assert (before, optional in web.get("/settings").text) == (False, True)
 
 
 def test_testing_with_nothing_connected_asks_to_pick(web: TestClient) -> None:

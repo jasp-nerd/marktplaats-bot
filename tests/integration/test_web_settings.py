@@ -197,23 +197,6 @@ def test_pages_and_actions_are_recorded_by_route_only(recording: TestClient) -> 
     assert events[0].properties["screen"] == "phone"
 
 
-def test_a_vinted_link_name_is_not_recorded(recording: TestClient) -> None:
-    recording.post("/api/out", content="vinted:feed")
-
-    assert recorder.take_events() == []
-
-
-def test_outside_links_are_recorded_by_name(recording: TestClient) -> None:
-    recording.post("/api/out", content="kofi:settings")
-    recording.post("/api/out", content="https://evil.example:anything")
-
-    events = recorder.take_events()
-
-    assert [(e.name, e.properties) for e in events] == [
-        ("link_opened", {"link": "kofi", "place": "settings"})
-    ]
-
-
 def test_usage_statistics_can_be_switched_off(recording: TestClient) -> None:
     assert 'name="telemetry" checked' in recording.get("/settings").text
 

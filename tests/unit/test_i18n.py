@@ -8,7 +8,7 @@ from importlib import resources
 
 import pytest
 
-from marktplaats_monitor.i18n import LANGUAGES, catalog, normalise, t
+from marktplaats_monitor.i18n import LANGUAGES, Language, catalog, normalise, t
 
 
 def placeholders(text: str) -> set[str]:
@@ -39,6 +39,13 @@ def test_every_language_has_the_same_files() -> None:
         for lang in LANGUAGES
     }
     assert names["en"] == names["nl"] == names["fr"]
+
+
+@pytest.mark.parametrize("key", ["web.searches.add", "wizard.search.link"])
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_asking_for_a_link_names_every_site(key: str, language: Language) -> None:
+    for site in ("Marktplaats", "2dehands", "2ememain"):
+        assert site in t(key, language), (language, key, site)
 
 
 def test_missing_key_falls_back_to_the_key() -> None:

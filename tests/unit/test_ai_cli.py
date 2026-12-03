@@ -231,6 +231,57 @@ async def test_ollama_not_running() -> None:
         assert (await detect.ollama(http)).running is False
 
 
+async def test_a_local_server_is_saved_with_the_address_it_answered_on() -> None:
+    endpoint = Endpoint(httpx.Response(200, json={"models": []}))
+    async with endpoint.client() as http:
+        runtime = await detect.ollama(http)
+    assert runtime.base_url == "http://localhost:11434/v1"
+
+
+def test_inside_docker_the_computer_running_docker_is_asked_too() -> None:
+    assert detect.hosts(container=True) == ("localhost", "host.docker.internal")
+
+
+def test_outside_docker_only_this_computer_is_asked() -> None:
+    assert detect.hosts(container=False) == ("localhost",)
+
+
+def _only_on(host: str, body: dict[str, object]) -> Endpoint:
+    """A model server that answers on `host` alone; every other address refuses."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.host != host:
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(200, json=body)
+
+    return Endpoint(answer, answer)
+
+
+async def test_ollama_on_the_docker_host_is_found_from_a_container() -> None:
+    endpoint = _only_on("host.docker.internal", {"models": [{"name": "qwen3-vl:4b"}]})
+    async with endpoint.client() as http:
+        runtime = await detect.ollama(http, detect.hosts(container=True))
+    assert (runtime.running, runtime.models, runtime.base_url) == (
+        True,
+        ("qwen3-vl:4b",),
+        "http://host.docker.internal:11434/v1",
+    )
+
+
+async def test_lmstudio_on_the_docker_host_is_found_from_a_container() -> None:
+    endpoint = _only_on("host.docker.internal", {"data": [{"id": "gemma-4"}]})
+    async with endpoint.client() as http:
+        runtime = await detect.lmstudio(http, detect.hosts(container=True))
+    assert (runtime.running, runtime.base_url) == (True, "http://host.docker.internal:1234/v1")
+
+
+async def test_nothing_on_either_address_is_not_running() -> None:
+    endpoint = _only_on("elsewhere", {})
+    async with endpoint.client() as http:
+        runtime = await detect.ollama(http, detect.hosts(container=True))
+    assert (runtime.running, len(endpoint.requests)) == (False, 2)
+
+
 async def test_lmstudio_models_are_listed() -> None:
     endpoint = Endpoint(httpx.Response(200, json={"data": [{"id": "qwen3-vl-8b"}]}))
     async with endpoint.client() as http:

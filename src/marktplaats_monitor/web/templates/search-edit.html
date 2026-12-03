@@ -26,6 +26,11 @@
     destinations [{id, kind, name}]
     ai_on        an AI provider is set up
     preview      see partials/preview.html, or None
+    planned      the fields hold the AI's proposal from "describe what you want" (new only)
+
+  Two extra fields: `describe` (what the AI plans from) and `filled_from`, the link the
+  fields were last filled from. Pasting another link fills them again (POST .../fill);
+  saving with that link keeps any field changed since (forms.fields_win).
 #}
 {% set F = form %}
 {% set E = errors or {} %}
@@ -41,7 +46,27 @@
 </div>
 <form class="editor" method="post" action="{{ '/searches/' ~ search.id if search else '/searches' }}" novalidate data-preview="#editor-preview"{% if F.url or F.query %} data-preview-now{% endif %}>
   <div class="editor__main">
+    {# Enter in a field saves: the first submit button is the form's default, and the
+       "fill from link" and "suggest" buttons further down must not be it. #}
+    <button class="sr-only" type="submit" tabindex="-1" aria-hidden="true">{{ t("web.editor.save") if search else t("web.editor.create") }}</button>
     {% if E[""] %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ E[""] }}</span></p>{% endif %}
+
+    {% if not search and ai_on %}
+    <section class="esec esec--plan">
+      <div class="esec__head"><span class="esec__icon">{{ ui.icon("sparkles") }}</span><span class="esec__title"><b>{{ t("web.plan.title") }}</b><span>{{ t("web.plan.help") }}</span></span></div>
+      <div class="esec__body">
+        {% if planned %}<p class="notice notice--info">{{ ui.icon("circle-check-big") }}<span>{{ t("web.plan.done") }}</span></p>{% endif %}
+        <div class="field">
+          <label class="sr-only" for="e-describe">{{ t("web.plan.title") }}</label>
+          <textarea class="textarea" id="e-describe" name="describe" rows="3" placeholder="{{ t('web.editor.wish_placeholder') }}" data-no-preview{{ ui.invalid(E, 'describe') }}>{{ F.describe or '' }}</textarea>
+          {{ ui.field_error(E, "describe") }}
+        </div>
+        <div class="btn-row"><button class="btn btn--secondary" type="submit" formaction="/searches/new/plan" formnovalidate data-plan>{{ ui.icon("sparkles", "i-sm") }}<span>{{ t("web.plan.button") }}</span></button></div>
+      </div>
+    </section>
+    {% elif not search %}
+    <p class="help plan-off">{{ ui.icon("sparkles", "i-sm") }}<span>{{ t("web.plan.off") }} <a href="{{ url('settings') }}#ai">{{ t("web.plan.off_link") }}</a></span></p>
+    {% endif %}
 
     <section class="esec">
       <div class="esec__head"><span class="esec__icon">{{ ui.icon("search") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_what") }}</b><span>{{ t("web.editor.sec_what_desc") }}</span></span></div>
@@ -53,7 +78,9 @@
         </div>
         <div class="field">
           <label class="label" for="e-url">{{ t("web.editor.url") }} <small>{{ t("web.editor.url_or") }}</small></label>
-          <input class="input" id="e-url" name="url" type="url" inputmode="url" spellcheck="false" value="{{ F.url or '' }}" placeholder="https://www.marktplaats.nl/q/racefiets/"{{ ui.invalid(E, 'url') }}>
+          <input class="input" id="e-url" name="url" type="url" inputmode="url" spellcheck="false" value="{{ F.url or '' }}" placeholder="https://www.marktplaats.nl/q/racefiets/" data-link-field{{ ui.invalid(E, 'url') }}>
+          <input type="hidden" name="filled_from" value="{{ F.filled_from or '' }}">
+          <button type="submit" hidden formaction="{{ '/searches/' ~ search.id ~ '/fill' if search else '/searches/new/fill' }}" formnovalidate tabindex="-1" data-link-fill>{{ t("web.editor.url") }}</button>
           {% if E.url %}{{ ui.field_error(E, "url") }}{% else %}<p class="help">{{ t("web.editor.url_help") }}</p>{% endif %}
         </div>
         <div class="grid-2">

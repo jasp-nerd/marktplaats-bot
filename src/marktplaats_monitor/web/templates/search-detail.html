@@ -14,6 +14,7 @@
     rejections [{when: str, title, url, reason: str (plain words), price_cents, price_type}]
     reason_counts [(reason: str, n)] most common first
     timeline   [{when: str, text: str, kind: "ok"|"warn"|"bad"}] recent health events
+    quiet_morning the "until the morning" mute button, worded for when it ends
 #}
 {% block title %}{{ s.name }}{% endblock %}
 {% block content %}
@@ -35,7 +36,7 @@
       <form class="pop__panel" method="post" action="/searches/{{ s.id }}/mute">
         <p class="t-sm">{{ t("web.detail.mute_help") }}</p>
         <button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button>
-        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ t("web.alerts.quiet_morning") }}</button>
+        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ quiet_morning }}</button>
       </form>
     </details>
     {% endif %}

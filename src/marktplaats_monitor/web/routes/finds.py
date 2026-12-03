@@ -82,8 +82,24 @@ def _wish_hash(search: Search) -> str:
     return hashlib.sha256(f"{search.name}\ntext".encode()).hexdigest()
 
 
-async def _ai_views(repo: Repo, entries: list[FeedItem]) -> dict[str, dict[str, Any]]:
-    """The AI verdict's summary and fair price for the rows that have one."""
+def _texts(raw: Any) -> list[str]:
+    return [str(text) for text in raw if text] if isinstance(raw, list) else []
+
+
+def _checks(raw: Any) -> list[dict[str, str]]:
+    """A stored verdict's requirement checklist, as the row's "Waarom?" lists it."""
+    if not isinstance(raw, list):
+        return []
+    return [
+        {"text": str(check["text"]), "status": str(check["status"])}
+        for check in raw
+        if isinstance(check, dict) and check.get("status") in {"met", "unmet", "unknown"}
+    ]
+
+
+async def ai_views(repo: Repo, entries: list[FeedItem]) -> dict[str, dict[str, Any]]:
+    """The AI verdict for the rows that have one: summary, fair price and what "Waarom?"
+    opens. Also the search page's finds."""
     wishes: dict[int, str | None] = {}
     found: dict[str, dict[str, Any]] = {}
     for entry in entries:
@@ -101,6 +117,10 @@ async def _ai_views(repo: Repo, entries: list[FeedItem]) -> dict[str, dict[str, 
                 summary=verdict.get("summary"),
                 fair_low_cents=verdict.get("fair_price_low_cents"),
                 fair_high_cents=verdict.get("fair_price_high_cents"),
+                requirements=_checks(verdict.get("requirements")),
+                reasons=_texts(verdict.get("reasons")),
+                red_flags=_texts(verdict.get("red_flags")),
+                ask_seller=verdict.get("ask_seller") or None,
             )
         if view is not None:
             found[entry.listing.dedup_key] = view
@@ -145,7 +165,7 @@ async def _rows(
         limit=SORT_WINDOW if windowed else PAGE_SIZE,
     )
     now = int(time.time())
-    ai = await _ai_views(repo, entries)
+    ai = await ai_views(repo, entries)
     rows = [
         views.item(
             entry,

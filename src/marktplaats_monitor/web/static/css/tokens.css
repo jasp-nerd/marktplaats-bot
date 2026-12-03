@@ -150,6 +150,7 @@
   --gutter: 20px;
   --topbar-h: 60px;
   --tabbar-h: 64px;
+  --editor-bar-h: 66px;
 }
 
 :root[data-theme="light"] { color-scheme: light; }

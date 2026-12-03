@@ -85,8 +85,9 @@ client with the Telegram sender. A chat is paired through a one-time code from t
 dashboard. Paste a Marktplaats search link to follow it, a listing link to watch its
 price, or a seller's page to follow their new listings. Buttons on every alert open, hide,
 block the seller, watch the price, ask for an AI verdict or mute the search for an hour.
-`/lijst`, `/pauze`, `/hervat`, `/stil`, `/status`, `/postcode`, `/ai` and `/help` (and
-their English and French names) do the rest. Only paired chats get an answer.
+`/zoek` asks the AI for a search from a description and proposes it the same way as a
+pasted link. `/lijst`, `/pauze`, `/hervat`, `/stil`, `/status`, `/postcode`, `/ai` and
+`/help` (and their English and French names) do the rest. Only paired chats get an answer.
 
 **`web/`** is the dashboard: FastAPI with server-rendered templates, a little JavaScript for
 the live feed, nothing that needs a build step. The setup wizard walks a first-time user

@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from marktplaats_monitor import validation
+from marktplaats_monitor.ai import planner
+from marktplaats_monitor.ai.providers import AiError
 from marktplaats_monitor.db.models import Search
 from marktplaats_monitor.db.searches import DuplicateSearchError
 from marktplaats_monitor.engine import health
@@ -29,7 +31,8 @@ from marktplaats_monitor.marktplaats.errors import (
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.web import core, forms, i18n, payload, security, views
-from marktplaats_monitor.web.routes.alerts import quiet_end, until
+from marktplaats_monitor.web.routes import finds
+from marktplaats_monitor.web.routes.alerts import morning_label, quiet_end, until
 
 router = APIRouter()
 
@@ -56,7 +59,7 @@ async def searches_page(request: Request) -> Response:
     rows = []
     for entry in snapshot.searches:
         search = entry.search
-        finds = today.get(search.id, {}).get(datetime.now(zone).date(), 0)
+        found_today = today.get(search.id, {}).get(datetime.now(zone).date(), 0)
         thumbs = [
             item.listing.photo_url
             for item in await context.repo.feed.items(search_id=search.id, limit=_THUMBS)
@@ -64,7 +67,7 @@ async def searches_page(request: Request) -> Response:
         ]
         rows.append(
             {
-                **views.search_line(entry, lang, finds_today=finds, alive=snapshot.alive),
+                **views.search_line(entry, lang, finds_today=found_today, alive=snapshot.alive),
                 "summary": views.summary(search, lang),
                 "site_label": views.site_label(search.site),
                 "interval_s": round(entry.interval_s),
@@ -96,7 +99,7 @@ async def new_search(request: Request) -> Response:
         except InvalidSearchError as exc:
             errors["url"] = forms.link_message(exc, lang)
         else:
-            values = forms.from_spec(spec, values)
+            values = forms.from_link(spec, link, values)
             values["name"] = forms.default_name(spec)
     elif words:
         values["query"] = words
@@ -106,6 +109,64 @@ async def new_search(request: Request) -> Response:
 @router.post("/searches")
 async def create_search(request: Request) -> Response:
     return await _save(request, None)
+
+
+@router.post("/searches/new/plan")
+async def plan_search(request: Request) -> Response:
+    """ "Describe what you want": the AI's proposal, filled into the editor to be checked.
+    Nothing is saved; the form keeps everything else that was typed."""
+    context = core.ctx(request)
+    lang = await core.language(request)
+    values, _ = forms.read(await request.form())
+    service = context.ai.service if context.ai is not None else None
+    error = None
+    if service is None:
+        error = t("web.editor.ai_off", lang)
+    elif not values["describe"]:
+        error = t("web.plan.empty", lang)
+    else:
+        try:
+            planned = await planner.suggest(
+                service, values["describe"], site=values["site"], language=lang
+            )
+        except AiError as exc:
+            error = t(f"web.ai.error.{exc.code}", lang)
+        else:
+            if planned.spec.query is None and planned.spec.l1_category_id is None:
+                error = t("web.plan.nothing", lang)
+            else:
+                values = forms.from_plan(planned, values)
+    if error is not None:
+        return await _editor(request, None, values, {"describe": error}, status_code=400)
+    return await _editor(request, None, values, {}, planned=True)
+
+
+@router.post("/searches/new/fill")
+async def fill_new_search(request: Request) -> Response:
+    return await _fill(request, None)
+
+
+@router.post("/searches/{search_id}/fill")
+async def fill_search(request: Request, search_id: int) -> Response:
+    return await _fill(request, await _search(core.ctx(request), search_id))
+
+
+async def _fill(request: Request, search: Search | None) -> Response:
+    """A link pasted into the editor fills its fields, so what the page shows is what
+    will be searched; everything else typed stays. Nothing is saved."""
+    context = core.ctx(request)
+    lang = await core.language(request)
+    values, _ = forms.read(await request.form())
+    if not values["url"]:
+        return await _editor(request, search, values, {})
+    try:
+        spec = await _resolve(context, values["url"])
+    except InvalidSearchError as exc:
+        return await _editor(
+            request, search, values, {"url": forms.link_message(exc, lang)}, status_code=400
+        )
+    values = forms.from_link(spec, values["url"], values)
+    return await _editor(request, search, values, {}, flash=t("web.editor.filled", lang))
 
 
 @router.get("/searches/{search_id}")
@@ -154,12 +215,22 @@ async def search_page(request: Request, search_id: int, tab: str = "finds") -> R
         "rejections": [],
         "reason_counts": [],
         "timeline": _timeline(entry, lang, zone, now),
+        "quiet_morning": morning_label(lang, zone, now),
     }
     if tab == "finds":
         prefs = await core.prefs(context)
+        entries = await context.repo.feed.items(search_id=search_id, limit=_FINDS_SHOWN)
+        verdicts = await finds.ai_views(context.repo, entries)
         page["items"] = [
-            views.item(item, lang, zone, now=now, deal_badges=prefs.deal_badges)
-            for item in await context.repo.feed.items(search_id=search_id, limit=_FINDS_SHOWN)
+            views.item(
+                item,
+                lang,
+                zone,
+                now=now,
+                deal_badges=prefs.deal_badges,
+                ai=verdicts.get(item.listing.dedup_key),
+            )
+            for item in entries
         ]
     elif tab == "skipped":
         since = now - _SKIPPED_WINDOW_S
@@ -303,7 +374,10 @@ async def preview(request: Request) -> JSONResponse:
     if context.previews is None:
         return _preview_error(t("web.preview.offline", lang))
     try:
-        if values["url"]:
+        if values["url"] and values["url"] == values["filled_from"]:
+            link = await _spec_for_preview(context, values["url"])
+            spec = forms.spec_from_fields(values, link)
+        elif values["url"]:
             spec = await _spec_for_preview(context, values["url"])
         else:
             spec = forms.spec_from_fields(values)
@@ -337,7 +411,15 @@ async def _save(request: Request, search: Search | None) -> Response:
     errors: dict[str, str] = {}
     draft = None
     try:
-        if values["url"] and (search is None or values["url"] != search.source_url):
+        if forms.fields_win(values, search):
+            # The fields show the link and say what to search; the link fills in what
+            # they cannot show (several subcategories, filters by name, a seller).
+            own = search is not None and values["url"] == search.source_url
+            base = search.spec if own and search else await _resolve(context, values["url"])
+            spec = forms.spec_from_fields(values, base)
+            source = values["url"] if spec == base else forms.link_of(spec)
+        elif values["url"]:
+            # A link the fields were not filled from (the page's script did not run): it wins.
             spec = await _resolve(context, values["url"])
             source = values["url"]
             values.update(forms.from_spec(spec, values))
@@ -387,6 +469,8 @@ async def _editor(
     errors: dict[str, str],
     *,
     status_code: int = 200,
+    planned: bool = False,
+    flash: str | None = None,
 ) -> Response:
     context = core.ctx(request)
     site: SiteKey = values["site"]
@@ -408,7 +492,10 @@ async def _editor(
         "destinations": await _destination_list(context),
         "ai_on": context.ai is not None and context.ai.service is not None,
         "preview": None,
+        "planned": planned,
     }
+    if flash:
+        page["flash"] = flash
     return await core.render(request, "search-edit.html", page, status_code=status_code)
 
 

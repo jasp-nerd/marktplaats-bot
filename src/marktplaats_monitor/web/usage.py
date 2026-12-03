@@ -16,7 +16,6 @@ from marktplaats_monitor import telemetry
 # What the pages' own scripts ask for in the background, not something a person did.
 _BACKGROUND = frozenset(
     {
-        "/api/out",
         "/api/preview",
         "/api/live",
         "/api/finds",
@@ -90,15 +89,3 @@ def record(request: Request, response: Response) -> None:
             )
         return
     telemetry.event("feature_used", feature=path, once_per_s=_ONCE_PER_S, key=path)
-
-
-# Outside links the dashboard offers, by the name the page's script sends for them.
-OUT_LINKS = frozenset({"kofi", "sponsors", "star", "issue", "website", "docs", "release_notes"})
-_PLACE = re.compile(r"^[a-z0-9_-]{1,24}$")
-
-
-def record_out_link(body: str) -> None:
-    """A click on a link that leaves the dashboard, as `name:place` (see app.js)."""
-    name, _, place = body.strip().partition(":")
-    if name in OUT_LINKS:
-        telemetry.event("link_opened", link=name, place=place if _PLACE.match(place) else None)

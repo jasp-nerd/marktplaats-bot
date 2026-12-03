@@ -154,6 +154,15 @@ ITEMS: list[Context] = [
             "summary": "58 cm past bij 1,80 m, 105-groep zoals gevraagd, prijs aan de lage kant.",
             "fair_low_cents": 25000,
             "fair_high_cents": 35000,
+            "requirements": [
+                {"text": "Framemaat 55 tot 58", "status": "met"},
+                {"text": "Maximaal € 300", "status": "met"},
+                {"text": "Geen damesfiets", "status": "met"},
+                {"text": "Recent onderhouden", "status": "unknown"},
+            ],
+            "reasons": ["Shimano 105, zoals je het liefst wilt."],
+            "red_flags": [],
+            "ask_seller": "Wanneer is hij voor het laatst onderhouden?",
         },
     },
     {
@@ -187,6 +196,10 @@ ITEMS: list[Context] = [
             "summary": None,
             "fair_low_cents": None,
             "fair_high_cents": None,
+            "requirements": [],
+            "reasons": [],
+            "red_flags": [],
+            "ask_seller": None,
         },
     },
     {
@@ -220,6 +233,10 @@ ITEMS: list[Context] = [
             "summary": "Geen prijs, alleen bieden. Vraag of de bon op naam staat.",
             "fair_low_cents": 30000,
             "fair_high_cents": 38000,
+            "requirements": [{"text": "Met twee controllers", "status": "met"}],
+            "reasons": [],
+            "red_flags": ["Geen prijs genoemd"],
+            "ask_seller": None,
         },
     },
     {
@@ -399,6 +416,8 @@ def _search_form(**overrides: Any) -> Context:
         "ai_photos": True,
         "route_all": False,
         "dest_ids": {1},
+        "filled_from": "",
+        "describe": "",
     }
     form.update(overrides)
     return form
@@ -442,6 +461,7 @@ def editor(**overrides: Any) -> Context:
             {"id": 2, "kind": "discord", "name": "Discord #fietsen"},
         ],
         "preview": PREVIEW,
+        "planned": False,
     }
     page.update(overrides)
     return page
@@ -525,6 +545,7 @@ def detail(tab: str = "finds") -> Context:
             },
             {"when": "Vandaag 03:10", "text": "Marktplaats remde 2 minuten af.", "kind": "warn"},
         ],
+        "quiet_morning": "Tot morgen 08:00",
     }
 
 
@@ -533,6 +554,7 @@ def alerts(**overrides: Any) -> Context:
     page.update(
         nav="alerts",
         quiet_until=None,
+        quiet_morning="Tot morgen 08:00",
         destinations=[
             {
                 "id": 1,
@@ -916,6 +938,14 @@ PAGES: dict[str, tuple[str, Callable[[], Context]]] = {
             subcategories=[],
             facets=[],
             preview=None,
+        ),
+    ),
+    "search-new-planned": (
+        "search-edit.html",
+        lambda: editor(
+            search=None,
+            planned=True,
+            form=_search_form(name="", describe="Racefiets voor 1,80 m, max € 300"),
         ),
     ),
     "search-edit": ("search-edit.html", editor),

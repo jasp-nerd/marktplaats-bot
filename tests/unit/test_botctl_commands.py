@@ -173,6 +173,15 @@ def test_mute_until_tomorrow_morning_in_the_users_time_zone() -> None:
     assert request.until == int(datetime(2026, 12, 4, 8, 0, tzinfo=AMSTERDAM).timestamp())
 
 
+def test_mute_until_the_morning_in_the_night_means_this_morning() -> None:
+    night = datetime(2026, 12, 4, 2, 30, tzinfo=AMSTERDAM)
+
+    request = parse_mute("morgen", night)
+
+    assert request is not None
+    assert request.until == int(datetime(2026, 12, 4, 8, 0, tzinfo=AMSTERDAM).timestamp())
+
+
 @pytest.mark.parametrize("args", ["uit", "off", "fin"])
 def test_mute_off(args: str) -> None:
     assert parse_mute(args, NOW) is not None and parse_mute(args, NOW).until is None  # type: ignore[union-attr]

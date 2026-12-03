@@ -149,6 +149,16 @@ async def test_the_webhook_body_follows_the_documented_contract() -> None:
     assert item["detected_at"] == "2026-12-03T14:02:09+00:00"
 
 
+async def test_the_webhook_carries_the_verdicts_reasons_and_checklist() -> None:
+    rec = Recorder(default=ok)
+    await webhook(rec).send([alert(kind="ai_update", verdict=sample_verdict("en"))])
+    ai = rec.payload()["listings"][0]["ai"]
+    assert (ai["reasons"], ai["requirements"][0]) == (
+        ["Shimano 105, as you would like."],
+        {"text": "Fits someone 1.80 m tall", "status": "met"},
+    )
+
+
 async def test_a_signed_webhook_can_be_verified_by_the_receiver() -> None:
     rec = Recorder(default=ok)
     await webhook(rec, secret="s3cret").send([alert()])

@@ -3,6 +3,11 @@
 The wizard shows "Local model" only when Ollama or LM Studio answers, and "Codex CLI" only
 when `codex` is installed; with the models already downloaded listed, so nobody has to type
 a model name. Each check is a quick request to localhost or one short program run.
+
+Inside Docker, localhost is the container itself: a model server on the computer running
+Docker answers at `host.docker.internal` instead (Docker Desktop provides that name; on
+Linux the shipped docker-compose.yml maps it to the host). So there it is asked too, and the
+address that answered is the one the connection is saved with.
 """
 
 from __future__ import annotations
@@ -13,8 +18,10 @@ import shutil
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-OLLAMA_URL = "http://localhost:11434"
-LMSTUDIO_URL = "http://localhost:1234/v1"
+OLLAMA_PORT = 11434
+LMSTUDIO_PORT = 1234
+# The computer running Docker, as a container reaches it.
+DOCKER_HOST = "host.docker.internal"
 # Localhost answers in milliseconds or not at all.
 PROBE_TIMEOUT_S = 1.5
 CODEX_STATUS_TIMEOUT_S = 10.0
@@ -28,6 +35,8 @@ class LocalRuntime(BaseModel):
     preset_id: str
     running: bool
     models: tuple[str, ...] = ()
+    # The OpenAI-compatible address to save the connection with, when it runs.
+    base_url: str | None = None
 
 
 class CodexStatus(BaseModel):
@@ -48,22 +57,39 @@ async def _get_json(http: httpx.AsyncClient, url: str) -> object | None:
         return None
 
 
-async def ollama(http: httpx.AsyncClient, base_url: str = OLLAMA_URL) -> LocalRuntime:
+def hosts(*, container: bool) -> tuple[str, ...]:
+    """Where to look for a local model server, nearest first."""
+    return ("localhost", DOCKER_HOST) if container else ("localhost",)
+
+
+async def ollama(http: httpx.AsyncClient, hosts: tuple[str, ...] = ("localhost",)) -> LocalRuntime:
     """Ollama's own model list (`/api/tags`), which also says it is running."""
-    answer = await _get_json(http, f"{base_url.rstrip('/')}/api/tags")
-    if not isinstance(answer, dict):
-        return LocalRuntime(preset_id="ollama", running=False)
-    models = tuple(str(row["name"]) for row in answer.get("models") or [] if isinstance(row, dict))
-    return LocalRuntime(preset_id="ollama", running=True, models=models)
+    for host in hosts:
+        answer = await _get_json(http, f"http://{host}:{OLLAMA_PORT}/api/tags")
+        if isinstance(answer, dict):
+            models = tuple(
+                str(row["name"]) for row in answer.get("models") or [] if isinstance(row, dict)
+            )
+            base_url = f"http://{host}:{OLLAMA_PORT}/v1"
+            return LocalRuntime(preset_id="ollama", running=True, models=models, base_url=base_url)
+    return LocalRuntime(preset_id="ollama", running=False)
 
 
-async def lmstudio(http: httpx.AsyncClient, base_url: str = LMSTUDIO_URL) -> LocalRuntime:
+async def lmstudio(
+    http: httpx.AsyncClient, hosts: tuple[str, ...] = ("localhost",)
+) -> LocalRuntime:
     """LM Studio's server, through its OpenAI-compatible `/v1/models`."""
-    answer = await _get_json(http, f"{base_url.rstrip('/')}/models")
-    if not isinstance(answer, dict):
-        return LocalRuntime(preset_id="lmstudio", running=False)
-    models = tuple(str(row["id"]) for row in answer.get("data") or [] if isinstance(row, dict))
-    return LocalRuntime(preset_id="lmstudio", running=True, models=models)
+    for host in hosts:
+        base_url = f"http://{host}:{LMSTUDIO_PORT}/v1"
+        answer = await _get_json(http, f"{base_url}/models")
+        if isinstance(answer, dict):
+            models = tuple(
+                str(row["id"]) for row in answer.get("data") or [] if isinstance(row, dict)
+            )
+            return LocalRuntime(
+                preset_id="lmstudio", running=True, models=models, base_url=base_url
+            )
+    return LocalRuntime(preset_id="lmstudio", running=False)
 
 
 async def codex() -> CodexStatus:

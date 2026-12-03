@@ -146,7 +146,7 @@ Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20als
 
 **Een seintje krijgen**
 
-- **Telegram-bot**, met knoppen onder elke melding: openen, verbergen, verkoper blokkeren, prijs volgen, AI-oordeel, even stil. Stuur je bot een Marktplaats-link om een zoekopdracht toe te voegen; `/lijst`, `/pauze` en `/status` werken vanuit de chat.
+- **Telegram-bot**, met knoppen onder elke melding: openen, verbergen, verkoper blokkeren, prijs volgen, AI-oordeel, even stil. Stuur je bot een Marktplaats-link om een zoekopdracht toe te voegen; `/lijst`, `/zoek`, `/pauze` en `/status` werken vanuit de chat.
 - **Discord**-kaarten via een webhook: niets te hosten.
 - **ntfy**-pushmeldingen op je telefoon, zonder account.
 - E-mail, Slack, Pushover, Matrix en meer via [Apprise](https://github.com/caronc/apprise), plus RSS-feeds en ondertekende JSON-webhooks.
@@ -158,9 +158,10 @@ Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20als
 
 **Een AI-oordeel, als je dat wilt**
 
-- Staat standaard uit. Zet je het aan, beschrijf dan wat je zoekt ("racefiets voor iemand van 1,80 m, max € 300") en elke melding krijgt een oordeel: de moeite waard of niet, in één regel, met een schatting van een redelijke prijs, waarschuwingen en één vraag om aan de verkoper te stellen.
+- Staat standaard uit. Zet je het aan, beschrijf dan wat je zoekt ("racefiets voor iemand van 1,80 m, max € 300") en elke melding krijgt een oordeel: de moeite waard of niet, in één regel, met een schatting van een redelijke prijs, waarschuwingen en één vraag om aan de verkoper te stellen. Het dashboard laat zien aan welke van je eisen elke vondst voldoet.
+- Beschrijf wat je zoekt en de AI stelt de zoekopdracht voor, die jij nakijkt en opslaat: in het dashboard, of met `/zoek` in de Telegram-bot.
 - De melding gaat eerst; het oordeel komt er een paar seconden later bij. Of, voor drukke zoekopdrachten: alleen versturen wat volgens de AI past.
-- Koppel [OpenRouter](https://openrouter.ai) met één klik, gebruik een lokaal model (Ollama, LM Studio), je eigen Codex CLI, of plak een sleutel van OpenAI, Gemini of Groq. Met Claude Haiku 5.5 kost het ongeveer $ 0,30 tot $ 0,70 per 1.000 advertenties. [Hoe het werkt](docs/ai.md) (Engels).
+- Koppel [OpenRouter](https://openrouter.ai) met één klik, gebruik een lokaal model (Ollama, LM Studio), je eigen Codex CLI, of plak een sleutel van OpenAI, Gemini, Groq of een andere OpenAI-compatibele dienst. Met Claude Haiku 5.5 kost het ongeveer $ 0,30 tot $ 0,70 per 1.000 advertenties. [Hoe het werkt](docs/ai.md) (Engels).
 
 </td>
 <td valign="top">

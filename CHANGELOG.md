@@ -43,19 +43,24 @@ Skipped tab.
 - **A Telegram bot** that is also a remote control: paste a search link to follow it, a
   listing link to watch its price, a seller link to follow their new listings. Buttons on
   every alert open it, hide it, block the seller, watch the price, ask for an AI verdict or
-  mute the search for an hour. `/lijst`, `/pauze`, `/hervat`, `/stil`, `/status` and more,
-  in Dutch, English or French. It talks to Telegram's Bot API directly over the app's
-  own HTTP client, with no bot framework (aiogram) to install.
+  mute the search for an hour. `/lijst`, `/zoek`, `/pauze`, `/hervat`, `/stil`, `/status`
+  and more, in Dutch, English or French. It talks to Telegram's Bot API directly over the
+  app's own HTTP client, with no bot framework (aiogram) to install.
 - **Discord** cards through a webhook, **ntfy** pushes with no account, email and other
   apps through Apprise, signed JSON webhooks and RSS feeds. Each search can go to its own
   places.
 - **Watches**: a listing's price drop, reservation or sale, and a seller's new listings.
 - **An optional AI verdict**, off by default. Describe what you want per search, and each
   alert gets a verdict a few seconds later: worth a look or not, a fair price estimate,
-  red flags and a question for the seller. Works with OpenRouter (connected in one click),
-  a local model through Ollama or LM Studio, your own Codex CLI, or an OpenAI, Gemini or
-  Groq key. The alert is never held up for it, unless a busy search is set to send only
-  what the AI says fits.
+  red flags and a question for the seller. The dashboard also shows how many of your
+  wish's requirements each find meets, one by one. Works with OpenRouter (connected in one
+  click), a local model through Ollama or LM Studio (found from Docker too), your own Codex
+  CLI, an OpenAI, Gemini or Groq key, or any other OpenAI-compatible service. The alert is
+  never held up for it, unless a busy search is set to send only what the AI says fits.
+- **Describe what you want, get a search.** With AI on, a new search can start from a
+  description ("racefiets voor iemand van 1,80 m, max € 300"): the AI fills in the words,
+  category, price and wish, and you check them before saving. `/zoek` does the same in the
+  Telegram bot.
 - **Honest status.** Each search says in plain words how it is doing, and you get a message
   when Marktplaats stops answering and when it is back. Alerts are saved before they are
   sent, so a crash never loses or doubles one.

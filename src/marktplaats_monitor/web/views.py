@@ -165,6 +165,12 @@ def ai_view(decision: str | None, *, pending: bool = False) -> dict[str, Any] | 
         "summary": None,
         "fair_low_cents": None,
         "fair_high_cents": None,
+        # What "Waarom?" opens: the wish's requirements checked ({text, status: met, unmet
+        # or unknown}), the reasons, red flags and the question to ask.
+        "requirements": [],
+        "reasons": [],
+        "red_flags": [],
+        "ask_seller": None,
     }
 
 
