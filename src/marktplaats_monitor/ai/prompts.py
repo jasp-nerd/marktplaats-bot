@@ -248,11 +248,18 @@ def plan_system(
     site: SiteKey, language: str, categories: Mapping[str, Sequence[str]] | None
 ) -> str:
     name, country, site_language = _SITES[site]
-    if categories:
+    if categories and any(categories.values()):
         listed = "\n".join(f"- {l1}: {', '.join(l2s)}" for l1, l2s in categories.items())
         rule = (
             "pick the best main category (l1) and subcategory (l2), written exactly as in this "
             f"list; null when none fits.\n{listed}"
+        )
+    elif categories:
+        # Main categories only, for a model with little room for the whole tree.
+        listed = "\n".join(f"- {l1}" for l1 in categories)
+        rule = (
+            "pick the best main category (l1), written exactly as in this list, and the "
+            f"{name} subcategory (l2) name you expect under it; null when unsure.\n{listed}"
         )
     else:
         rule = f"the {name} main category and subcategory names that fit best; null when unsure."
