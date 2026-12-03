@@ -18,7 +18,7 @@ from fastapi.responses import RedirectResponse, Response
 from marktplaats_monitor.ai import openrouter_oauth
 from marktplaats_monitor.ai.config import preset
 from marktplaats_monitor.i18n import t
-from marktplaats_monitor.web import ai_forms, core, payload
+from marktplaats_monitor.web import ai_forms, core, payload, security
 
 router = APIRouter()
 log = structlog.get_logger(__name__)
@@ -45,7 +45,8 @@ async def save_ai(request: Request) -> Response:
     language = await core.language(request)
     form = await payload.fields(request)
     back = safe_next(form.get("next"))
-    errors = await ai_forms.save(context, form, language)
+    allowed = await security.may_set_command(request, context.settings, context.repo)
+    errors = await ai_forms.save(context, form, language, commands_allowed=allowed)
     if errors:
         field, message = next(iter(errors.items()))
         if payload.wants_json(request):
@@ -73,7 +74,9 @@ async def test_ai(request: Request) -> Response:
     """Try the card's choice (or the saved connection) with one tiny question."""
     context = core.ctx(request)
     language = await core.language(request)
-    ok, message = await ai_forms.test(context, await payload.fields(request), language)
+    allowed = await security.may_set_command(request, context.settings, context.repo)
+    form = await payload.fields(request)
+    ok, message = await ai_forms.test(context, form, language, commands_allowed=allowed)
     return core.answer(message) if ok else core.refuse(message)
 
 

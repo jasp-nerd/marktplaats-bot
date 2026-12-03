@@ -29,6 +29,7 @@
   "web.ai.error.auth": "Le service n'accepte pas cette clé. Copiez-la à nouveau, ou créez-en une nouvelle.",
   "web.ai.error.bad_output": "Le modèle a répondu, mais pas sous la forme attendue. Essayez un autre modèle.",
   "web.ai.error.budget": "La limite quotidienne d'IA est atteinte. Cela reprend demain, ou augmentez la limite dans Réglages.",
+  "web.ai.error.command_here_only": "Définissez votre propre commande sur l'ordinateur où tourne marktplaats-monitor, ou protégez d'abord le tableau de bord par un mot de passe.",
   "web.ai.error.command_missing": "Saisissez la commande qui lance le programme.",
   "web.ai.error.connect_first": "Cliquez d'abord sur Connecter OpenRouter, ou choisissez un autre service.",
   "web.ai.error.key_missing": "Collez votre clé API.",

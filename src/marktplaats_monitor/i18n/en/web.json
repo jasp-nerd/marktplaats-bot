@@ -29,6 +29,7 @@
   "web.ai.error.auth": "The service doesn't accept this key. Copy it again, or make a new one.",
   "web.ai.error.bad_output": "The model answered, but not in the shape we need. Try another model.",
   "web.ai.error.budget": "Today's AI limit is reached. It carries on tomorrow, or raise the limit in Settings.",
+  "web.ai.error.command_here_only": "Set up your own command on the computer marktplaats-monitor runs on, or give the dashboard a password first.",
   "web.ai.error.command_missing": "Enter the command that starts the program.",
   "web.ai.error.connect_first": "Click Connect OpenRouter first, or pick another service.",
   "web.ai.error.key_missing": "Paste your API key.",

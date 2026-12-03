@@ -124,12 +124,13 @@ class ChoiceError(ValueError):
 
 
 async def config_from(
-    context: WebContext, form: Mapping[str, Any], language: Language
+    context: WebContext, form: Mapping[str, Any], language: Language, *, commands_allowed: bool
 ) -> tuple[AiConfig, str] | None:
     """The connection a filled-in card describes, and its preset id.
 
     None when it describes what is already saved (OpenRouter, connected before), so there
-    is nothing to change. Raises ChoiceError naming the field to fix.
+    is nothing to change. Raises ChoiceError naming the field to fix. A custom command is
+    run by the app, so it is only taken when `commands_allowed` (security.may_set_command).
     """
     choice = _text(form, "preset")
     saved = await context.ai.config() if context.ai is not None else None
@@ -149,6 +150,8 @@ async def config_from(
         case "key":
             return _key_config(form, saved, saved_preset, language)
         case "command":
+            if not commands_allowed:
+                raise ChoiceError("command", t("web.ai.error.command_here_only", language))
             command = _text(form, "command")
             if not command:
                 raise ChoiceError("command", t("web.ai.error.command_missing", language))
@@ -175,12 +178,12 @@ def _key_config(
 
 
 async def save(
-    context: WebContext, form: Mapping[str, Any], language: Language
+    context: WebContext, form: Mapping[str, Any], language: Language, *, commands_allowed: bool
 ) -> dict[str, str] | None:
     """Save what the card says. Returns {field: message} when it cannot be saved."""
     assert context.ai is not None  # the app always has a hub; a test may leave it out
     try:
-        chosen = await config_from(context, form, language)
+        chosen = await config_from(context, form, language, commands_allowed=commands_allowed)
     except ChoiceError as exc:
         return {exc.field: exc.message}
     if chosen is not None:
@@ -198,12 +201,16 @@ async def keep(context: WebContext, cfg: AiConfig, preset_id: str) -> None:
 
 
 async def test(
-    context: WebContext, form: Mapping[str, Any], language: Language
+    context: WebContext, form: Mapping[str, Any], language: Language, *, commands_allowed: bool
 ) -> tuple[bool, str]:
     """Try the connection the card describes (or the saved one) with one tiny question."""
     assert context.http is not None and context.ai is not None
     try:
-        chosen = await config_from(context, form, language) if _text(form, "preset") else None
+        chosen = (
+            await config_from(context, form, language, commands_allowed=commands_allowed)
+            if _text(form, "preset")
+            else None
+        )
     except ChoiceError as exc:
         return False, exc.message
     if chosen is None:

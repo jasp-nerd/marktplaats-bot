@@ -29,6 +29,7 @@
   "web.ai.error.auth": "De dienst kent deze sleutel niet. Kopieer hem opnieuw, of maak een nieuwe.",
   "web.ai.error.bad_output": "Het model antwoordde, maar niet in de vorm die we nodig hebben. Probeer een ander model.",
   "web.ai.error.budget": "Het daglimiet voor AI is bereikt. Morgen gaat het verder, of verhoog het limiet in Instellingen.",
+  "web.ai.error.command_here_only": "Een eigen opdracht stel je in op de computer waar marktplaats-monitor draait, of zet eerst een wachtwoord op het dashboard.",
   "web.ai.error.command_missing": "Vul de opdracht in die het programma start.",
   "web.ai.error.connect_first": "Klik eerst op OpenRouter verbinden, of kies een andere dienst.",
   "web.ai.error.key_missing": "Plak je API-sleutel.",
