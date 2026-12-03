@@ -234,6 +234,7 @@ class RepoBackend:
         del chat_id  # every paired chat sees every search: there is one owner
         at = int(time.time())
         states = await self._repo.searches.states()
+        today = await self._finds_today(at)
         summaries = []
         for search in await self._repo.searches.all():
             state = states.get(search.id)
@@ -246,9 +247,17 @@ class RepoBackend:
                     site=search.site,
                     state=_health(search, failures, first, at),
                     problem=search.paused_reason or (state.last_error if state else None),
+                    finds_today=today.get(search.id, 0),
                 )
             )
         return summaries
+
+    async def _finds_today(self, at: int) -> dict[int, int]:
+        """How many listings each search found since midnight on the app's clock."""
+        zone = ZoneInfo((await self._repo.settings.get()).timezone or self._settings.timezone)
+        day = datetime.fromtimestamp(at, zone).date().isoformat()
+        activity = await self._repo.stats.activity(zone, days=1, at=at)
+        return {row.search_id: row.count for row in activity.daily_finds if row.day == day}
 
     async def set_paused(self, ids: Sequence[int] | None, *, paused: bool) -> list[SearchSummary]:
         wanted = None if ids is None else set(ids)
