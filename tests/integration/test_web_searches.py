@@ -528,11 +528,8 @@ def test_a_preview_counts_and_backtests(web: TestClient, market: MarketFake) -> 
 
     assert data["error"] is None
     assert data["count_text"] == "3 te koop nu"
-    assert [item["title"] for item in data["items"]] == [
-        "Gazelle kapot",
-        "Gazelle Ultimate",
-        "Gazelle Tour",
-    ]
+    # The examples are what the search would send: the dearer and the excluded one are not.
+    assert [item["title"] for item in data["items"]] == ["Gazelle Tour"]
     assert data["backtest"] == 1
     assert sorted(data["removed"]) == ["te duur: 1", "uitgesloten woord: 1"]
     (newest, day) = market.searches

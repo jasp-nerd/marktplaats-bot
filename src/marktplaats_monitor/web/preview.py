@@ -102,12 +102,20 @@ class PreviewService:
         if about:
             sent = round(sent * day.total / judged)
         newest = page.listings[0] if page.listings else None
+        # "What this finds": the examples pass the search's own filters, so a price typed in
+        # the editor (checked here, not sent to Marktplaats) never shows a dearer listing.
+        passing = [
+            listing
+            for listing in page.listings
+            if (verdict := judge(listing, filters, context, words=rules)).send
+            or verdict.needs_detail
+        ]
         return {
             "count_text": i18n.tn("web.preview.count", page.total, language),
             "line": t("web.preview.newest", language, when=newest.date_label)
             if newest is not None and newest.date_label
             else "",
-            "items": [_shown(listing, language) for listing in page.listings[:SHOWN]],
+            "items": [_shown(listing, language) for listing in passing[:SHOWN]],
             "removed": [
                 t("web.preview.removed", language, reason=t(f"web.reason.{reason}", language), n=n)
                 for reason, n in removed.most_common()
