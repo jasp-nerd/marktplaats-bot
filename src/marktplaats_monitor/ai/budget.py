@@ -4,7 +4,9 @@ Alerts never wait on this: once today's spend reaches the budget the service sim
 asking, and alerts go out without an AI line until the day turns over.
 
 Only costs the provider reports count (OpenRouter and the `claude -p` command report them;
-OpenAI, Gemini and Groq do not, and local models are free). Up to the service's four
+OpenAI, Gemini and Groq do not, and local models are free), booked per answer as it
+arrives, so a reply that ends in an error counts too; a call cut off by the timeout does
+not, because its cost never arrives. Up to the service's four
 concurrent calls can be in flight when the ceiling is reached, so a day can end a few
 tenths of a cent over: checking before each call cannot know the cost of calls not yet
 answered.

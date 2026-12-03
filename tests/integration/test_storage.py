@@ -220,6 +220,18 @@ async def test_a_verdict_for_a_sent_alert_becomes_an_update_of_it(repo: Repo) ->
     assert (update.kind, update.reply_ref) == ("ai_update", "msg-1")
 
 
+async def test_asking_again_without_a_cost_keeps_the_cost_paid(repo: Repo) -> None:
+    found = await search(repo, ai_wish="Een herenfiets", ai_mode="annotate")
+    await find(repo, found, 1, ai_pending=True)
+    for cost in (0.002, None):
+        await repo.ai.record(
+            found.id, "nl:m1", wish_hash="h", model="m", decision="alert", verdict={},
+            cost_usd=cost,
+        )  # fmt: skip
+
+    assert await repo.db.fetch_value("SELECT cost_usd FROM ai_verdicts") == 0.002
+
+
 async def test_an_update_waits_until_its_alert_was_sent(repo: Repo) -> None:
     hook = await destination(repo)
     found = await search(repo, ai_wish="Een herenfiets", ai_mode="annotate")
@@ -336,6 +348,15 @@ async def test_a_short_retention_keeps_what_a_daily_search_window_still_reaches(
     await repo.housekeeping.prune(retention_days=1, at=NOW + 2 * 86_400)
 
     assert await repo.listings.seen(found.id, ["nl:m1"]) == {"nl:m1"}
+
+
+async def test_pruning_forgets_old_ai_spend_but_not_today(repo: Repo) -> None:
+    await repo.ai.add_spend(0.01, at=NOW - 30 * 86_400)
+    await repo.ai.add_spend(0.02, at=NOW)
+
+    await repo.housekeeping.prune(retention_days=30, at=NOW)
+
+    assert await repo.ai.spent_since(0) == (1, 0.02)
 
 
 async def test_money_comes_back_as_the_cents_that_went_in(repo: Repo) -> None:

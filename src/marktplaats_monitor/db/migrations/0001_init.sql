@@ -188,6 +188,15 @@ CREATE TABLE ai_verdicts (
 );
 CREATE INDEX idx_ai_verdicts_created ON ai_verdicts (created_at);
 
+-- What the AI cost, booked per answer as it arrives, including answers that ended in an
+-- error: the daily budget sums this. A verdict's own cost_usd is for showing.
+CREATE TABLE ai_spend (
+    id INTEGER PRIMARY KEY,
+    cost_usd REAL NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_ai_spend_created ON ai_spend (created_at);
+
 -- "Not sent, and why", newest per search; capped per search by housekeeping.
 CREATE TABLE rejections (
     id INTEGER PRIMARY KEY,

@@ -131,16 +131,7 @@ class AiRunner:
         key = listing.dedup_key
         cached = await self._repo.ai.cached(key, wish_hash)
         if cached is not None:
-            await self._repo.ai.record(
-                search.id,
-                key,
-                wish_hash=wish_hash,
-                model=cached.model,
-                decision=cached.decision,
-                verdict=cached.verdict,
-                cost_usd=None,
-                gate=gate,
-            )
+            await self._repo.ai.reuse(search.id, cached, gate=gate)
             self._wake()
             return
         try:

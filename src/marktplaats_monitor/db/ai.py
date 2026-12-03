@@ -72,7 +72,8 @@ class AiVerdicts:
                 "cost_usd, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(dedup_key, wish_hash, model) DO UPDATE SET "
                 "decision = excluded.decision, verdict_json = excluded.verdict_json, "
-                "cost_usd = excluded.cost_usd, created_at = excluded.created_at",
+                "cost_usd = COALESCE(excluded.cost_usd, cost_usd), "
+                "created_at = excluded.created_at",
                 (dedup_key, wish_hash, model, decision, dumps(verdict), cost_usd, at),
             )
             async with conn.execute(
@@ -81,22 +82,31 @@ class AiVerdicts:
             ) as cursor:
                 row = await cursor.fetchone()
             verdict_id = row["id"] if row else None
-            await conn.execute(
-                "UPDATE search_listings SET ai_state = 'done', ai_verdict_id = ? "
-                "WHERE search_id = ? AND dedup_key = ?",
-                (verdict_id, search_id, dedup_key),
+            return await _apply(
+                conn,
+                search_id,
+                dedup_key,
+                verdict_id=verdict_id,
+                decision=decision,
+                gate=gate,
+                at=at,
             )
-            if gate:
-                await _settle_gate(conn, search_id, dedup_key, skip=decision == "skip", at=at)
-            cursor = await conn.execute(
-                "INSERT OR IGNORE INTO outbox (kind, dedup_key, search_id, destination_id, "
-                "reply_to, silent, next_attempt_at, created_at) "
-                "SELECT 'ai_update', dedup_key, search_id, destination_id, id, 1, ?, ? "
-                "FROM outbox WHERE kind = 'listing' AND search_id = ? AND dedup_key = ? "
-                "AND status IN ('sending', 'sent')",
-                (at, at, search_id, dedup_key),
+
+    async def reuse(self, search_id: int, cached: AiVerdictRecord, *, gate: bool = False) -> int:
+        """Act on a verdict from the cache for another search's listing, like `record`.
+
+        The cached row is left as it is: its cost was paid once, by the search that asked.
+        """
+        async with self._db.transaction() as conn:
+            return await _apply(
+                conn,
+                search_id,
+                cached.dedup_key,
+                verdict_id=cached.id,
+                decision=cached.decision,
+                gate=gate,
+                at=now(),
             )
-            return max(cursor.rowcount, 0)
 
     async def failed(self, search_id: int, dedup_key: str, *, gate: bool = False) -> None:
         """No verdict (the model failed or timed out): a gated alert goes out anyway."""
@@ -109,10 +119,17 @@ class AiVerdicts:
             if gate:
                 await _settle_gate(conn, search_id, dedup_key, skip=False, at=now())
 
+    async def add_spend(self, cost_usd: float, *, at: int | None = None) -> None:
+        """Book what one answer from the model cost, when it arrives."""
+        await self._db.execute(
+            "INSERT INTO ai_spend (cost_usd, created_at) VALUES (?, ?)",
+            (cost_usd, at if at is not None else now()),
+        )
+
     async def spent_since(self, since: int) -> tuple[int, float]:
-        """How many verdicts were asked for since a moment, and what they cost in dollars."""
+        """How many paid answers came since a moment, and what they cost in dollars."""
         row = await self._db.fetch_one(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(cost_usd), 0) AS cost FROM ai_verdicts "
+            "SELECT COUNT(*) AS n, COALESCE(SUM(cost_usd), 0) AS cost FROM ai_spend "
             "WHERE created_at >= ?",
             (since,),
         )
@@ -140,6 +157,36 @@ _WANTED_BY = (
     "AND NOT (s.ai_mode = 'gate' AND sl.ai_state = 'done' "
     "  AND COALESCE(av.decision, '') = 'skip')"
 )
+
+
+async def _apply(
+    conn: aiosqlite.Connection,
+    search_id: int,
+    dedup_key: str,
+    *,
+    verdict_id: int | None,
+    decision: str,
+    gate: bool,
+    at: int,
+) -> int:
+    """Tie a verdict to a search's listing and act on its alerts; returns how many
+    `ai_update` rows were queued."""
+    await conn.execute(
+        "UPDATE search_listings SET ai_state = 'done', ai_verdict_id = ? "
+        "WHERE search_id = ? AND dedup_key = ?",
+        (verdict_id, search_id, dedup_key),
+    )
+    if gate:
+        await _settle_gate(conn, search_id, dedup_key, skip=decision == "skip", at=at)
+    cursor = await conn.execute(
+        "INSERT OR IGNORE INTO outbox (kind, dedup_key, search_id, destination_id, "
+        "reply_to, silent, next_attempt_at, created_at) "
+        "SELECT 'ai_update', dedup_key, search_id, destination_id, id, 1, ?, ? "
+        "FROM outbox WHERE kind = 'listing' AND search_id = ? AND dedup_key = ? "
+        "AND status IN ('sending', 'sent')",
+        (at, at, search_id, dedup_key),
+    )
+    return max(cursor.rowcount, 0)
 
 
 async def _settle_gate(

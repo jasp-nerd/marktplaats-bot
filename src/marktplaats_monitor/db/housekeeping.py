@@ -19,6 +19,8 @@ OUTBOX_HISTORY_S = 7 * 86_400
 REJECTIONS_PER_SEARCH = 200
 REJECTIONS_MAX_AGE_S = 7 * 86_400
 STATUS_NOTICE_MAX_AGE_S = 86_400
+# The AI budget is per day; a week of the spend ledger is plenty to look back on.
+AI_SPEND_MAX_AGE_S = 7 * 86_400
 SEARCH_DAILY_KEEP_DAYS = 400
 # The furthest back a check's offeredSince window reaches: three intervals of a search
 # checked once a day (engine/poller.py). A seen-set entry younger than that is kept
@@ -90,6 +92,9 @@ class Housekeeping:
                 (moment - STATUS_NOTICE_MAX_AGE_S,),
             )
             await conn.execute("DELETE FROM web_sessions WHERE expires_at < ?", (moment,))
+            await conn.execute(
+                "DELETE FROM ai_spend WHERE created_at < ?", (moment - AI_SPEND_MAX_AGE_S,)
+            )
             await conn.execute(
                 "DELETE FROM watch_seen WHERE seen_at < ? AND watch_id IN "
                 "(SELECT id FROM watches WHERE active = 0)",

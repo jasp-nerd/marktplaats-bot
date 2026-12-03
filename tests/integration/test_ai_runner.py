@@ -204,3 +204,21 @@ async def test_a_verdict_does_not_release_an_alert_held_for_quiet_hours(
     await setup.runner.handle(search, listing(1), None)
 
     assert await repo.db.fetch_value("SELECT next_attempt_at FROM outbox") == morning
+
+
+async def test_a_verdict_from_the_cache_leaves_the_stored_one_as_it_was(
+    repo: Repo, hook: int
+) -> None:
+    setup = Setup(repo, Judge(Verdict("alert", cost_usd=0.001)))
+    first = await setup.search("annotate")
+    second = await setup.search("annotate", "herenfiets")
+    await setup.find(first)
+    await setup.find(second)
+    await setup.runner.handle(first, listing(1), None)
+    await repo.db.execute("UPDATE ai_verdicts SET created_at = 1")
+
+    await setup.runner.handle(second, listing(1), None)
+
+    row = await repo.db.fetch_one("SELECT cost_usd, created_at FROM ai_verdicts")
+    assert row is not None
+    assert (row["cost_usd"], row["created_at"]) == (0.001, 1)
