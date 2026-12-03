@@ -242,7 +242,15 @@ async def test_editing_keeps_what_the_link_asked(web: TestClient, repo: Repo) ->
 
     answer = web.post(
         f"/searches/{search.id}",
-        data=form(url=LINK, name="Nieuwe telefoon", query="iphone 15 pro", interval_s="10"),
+        data=form(
+            url=LINK,
+            name="Nieuwe telefoon",
+            query="iphone 15 pro",
+            interval_s="10",
+            # The price the link asked for, as the edit page shows it.
+            min_price_cents="300",
+            max_price_cents="700",
+        ),
         follow_redirects=False,
     )
 
@@ -254,6 +262,31 @@ async def test_editing_keeps_what_the_link_asked(web: TestClient, repo: Repo) ->
     assert saved.spec == search.spec
     assert saved.source_url == LINK
     assert changed(web)
+
+
+async def test_the_editor_shows_the_price_a_link_asked_for(web: TestClient, repo: Repo) -> None:
+    web.post("/searches", data=form(url=LINK, name="Telefoon"))
+    (search,) = await repo.searches.all()
+
+    page = web.get(f"/searches/{search.id}/edit").text
+
+    assert ('value="700"' in page, 'value="300"' in page) == (True, True)
+
+
+async def test_raising_a_links_maximum_in_the_editor_asks_marktplaats_for_it(
+    web: TestClient, repo: Repo
+) -> None:
+    web.post("/searches", data=form(url=LINK, name="Telefoon"))
+    (search,) = await repo.searches.all()
+
+    web.post(
+        f"/searches/{search.id}",
+        data=form(url=LINK, query="iphone 15 pro", min_price_cents="300", max_price_cents="900"),
+    )
+
+    saved = await repo.searches.get(search.id)
+    assert saved is not None
+    assert saved.spec.ranges == ("PriceCents:30000:90000",)
 
 
 async def test_editing_the_words_makes_a_new_link(web: TestClient, repo: Repo) -> None:

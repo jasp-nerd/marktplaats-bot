@@ -64,11 +64,12 @@
 {% if tab == "skipped" %}
   {% if numbers.sent_pct is not none %}<p class="t-sm">{{ t("web.detail.sent_pct", pct=numbers.sent_pct) }}</p>{% endif %}
   {% if reason_counts %}<div class="chips">{% for reason, n in reason_counts %}<span class="chip">{{ reason }} <span class="t-3 num">{{ n|num }}</span></span>{% endfor %}</div>{% endif %}
+  {% if rejections %}
   <table class="table mt-4">
     <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th class="num">{{ t("web.feed.price") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
     <tbody>{% for r in rejections %}<tr><td class="num">{{ r.when }}</td><td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a></td><td class="num">{{ r.price_cents|price(r.price_type) }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
   </table>
-  {% if not rejections %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
+  {% else %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
 {% elif tab == "health" %}
   <ul class="timeline card card--pad">{% for e in timeline %}<li><time>{{ e.when }}</time><span class="status status--{{ {'ok': 'watching', 'warn': 'stuck', 'bad': 'blocked'}[e.kind] }}">{{ e.text }}</span></li>{% endfor %}</ul>
   {% if s.rss_url %}<p class="mt-4 t-sm">{{ ui.icon("rss", "i-sm") }} {{ t("web.detail.rss") }} <span class="code">{{ s.rss_url }}</span></p>{% endif %}
