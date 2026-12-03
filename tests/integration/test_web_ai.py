@@ -16,9 +16,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai.hub import AiHub
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.web import ai_forms
+from marktplaats_bot.ai.hub import AiHub
+from marktplaats_bot.db import Repo
+from marktplaats_bot.web import ai_forms
 from tests.integration.web_kit import BASE, Outgoing
 
 KEY = "sk-test-0123456789abcdef"  # gitleaks:allow (made up)

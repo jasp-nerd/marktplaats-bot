@@ -7,8 +7,8 @@ import base64
 import httpx
 import pytest
 
-from marktplaats_monitor.ai import providers
-from marktplaats_monitor.ai.providers import AiError, ChatProvider, Prompt, parse_json, vision_url
+from marktplaats_bot.ai import providers
+from marktplaats_bot.ai.providers import AiError, ChatProvider, Prompt, parse_json, vision_url
 from tests.unit.test_ai_fakes import Endpoint, chat_reply, openrouter
 
 SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
@@ -58,7 +58,7 @@ async def test_openrouter_request_carries_key_and_app_title() -> None:
     headers = endpoint.requests[0].headers
     assert (headers["authorization"], headers["x-openrouter-title"]) == (
         "Bearer sk-or-test",
-        "Marktplaats monitor",
+        "marktplaats-bot",
     )
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor.ai.config import PRESETS, preset
+from marktplaats_bot.ai.config import PRESETS, preset
 
 
 def test_preset_ids_are_unique() -> None:

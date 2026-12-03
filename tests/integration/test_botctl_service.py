@@ -11,20 +11,20 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from marktplaats_monitor import managed
-from marktplaats_monitor.ai.config import preset
-from marktplaats_monitor.ai.hub import AiHub
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.botctl import RepoBackend, claim_pairing, create_pairing, keep_running
-from marktplaats_monitor.botctl.backend import ChatInfo, SearchIdea
-from marktplaats_monitor.botctl.bot import TelegramBot
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.deliver import actions
-from marktplaats_monitor.deliver.telegram import TelegramApi
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot import managed
+from marktplaats_bot.ai.config import preset
+from marktplaats_bot.ai.hub import AiHub
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.botctl import RepoBackend, claim_pairing, create_pairing, keep_running
+from marktplaats_bot.botctl.backend import ChatInfo, SearchIdea
+from marktplaats_bot.botctl.bot import TelegramBot
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.deliver import actions
+from marktplaats_bot.deliver.telegram import TelegramApi
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import listing
 from tests.unit.deliver_helpers import TOKEN, Recorder
 

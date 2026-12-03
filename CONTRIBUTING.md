@@ -8,9 +8,9 @@ Dutch. For code, read on.
 You need [uv](https://docs.astral.sh/uv/). It installs the right Python by itself.
 
 ```bash
-git clone https://github.com/jasp-nerd/marktplaats-monitor && cd marktplaats-monitor
+git clone https://github.com/jasp-nerd/marktplaats-bot && cd marktplaats-bot
 uv sync --all-extras
-uv run marktplaats-monitor run --open
+uv run marktplaats-bot run --open
 ```
 
 The test suite never contacts Marktplaats, so it runs anywhere: it replays responses
@@ -28,8 +28,8 @@ show them.
 
 ```bash
 uv run python scripts/seed_demo.py /tmp/demo.db
-MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \
-  MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run --open
+MARKTPLAATS_BOT_DB_PATH=/tmp/demo.db MARKTPLAATS_BOT_FETCH_MODE=mock \
+  MARKTPLAATS_BOT_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-bot run --open
 ```
 
 The mock scenario answers every search with an empty Marktplaats search page, so this
@@ -45,10 +45,10 @@ Dutch, at twice the size) and from the app's own preview of a sample alert
 (`deliver/preview.py`) drawn as Telegram and Discord show it. Keep each under about 400 KB
 (`pngquant` and `oxipng` help).
 
-The dashboard's templates live in `src/marktplaats_monitor/web/templates` and its CSS and
+The dashboard's templates live in `src/marktplaats_bot/web/templates` and its CSS and
 script in `web/static`; they need no build step. Static files are served with a content
 hash in the URL, so a reload always picks up a change. Every string a person reads goes
-through `t()` and lives in `src/marktplaats_monitor/i18n/{nl,en,fr}/`, one file per area
+through `t()` and lives in `src/marktplaats_bot/i18n/{nl,en,fr}/`, one file per area
 (alerts, bot, dashboard, wizard, engine): add a new key to all three languages. Dutch comes first; write it as Dutch, not as a translation.
 
 ## Before you push
@@ -113,8 +113,8 @@ For the maintainer. A release is one button; the workflows do the rest.
 1. In a pull request: in `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`,
    add a fresh empty `## [Unreleased]` above it, and update the compare links at the bottom.
    Set `version = "X.Y.Z"` in `pyproject.toml` and `__version__` in
-   `src/marktplaats_monitor/__init__.py`, and the same version in the Umbrel app
-   (`version` in `deploy/umbrel/jasp-marktplaats-monitor/umbrel-app.yml` and the image tag in its
+   `src/marktplaats_bot/__init__.py`, and the same version in the Umbrel app
+   (`version` in `deploy/umbrel/jasp-marktplaats-bot/umbrel-app.yml` and the image tag in its
    `docker-compose.yml`; a test fails while they differ). Run `uv lock`, and merge it to
    main.
 2. On GitHub, open **Actions**, choose **Release** on the left, click **Run workflow**, leave
@@ -153,9 +153,9 @@ Before the first release:
 
    | Field | Value |
    |---|---|
-   | PyPI Project Name | `marktplaats-monitor` |
+   | PyPI Project Name | `marktplaats-bot` |
    | Owner | `jasp-nerd` |
-   | Repository name | `marktplaats-monitor` |
+   | Repository name | `marktplaats-bot` |
    | Workflow name | `release.yml` |
    | Environment name | `pypi` |
 

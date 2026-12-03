@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from marktplaats_monitor.botctl.commands import (
+from marktplaats_bot.botctl.commands import (
     COMMAND_NAMES,
     Command,
     PastedLink,
@@ -32,21 +32,21 @@ NOW = datetime(2026, 12, 3, 15, 2, 9, tzinfo=AMSTERDAM)
         ("/list", Command("list", "")),
         ("/liste", Command("list", "")),
         ("/PAUZE 3 5", Command("pause", "3 5")),
-        ("/hervat@MijnMonitorBot alles", Command("resume", "alles")),
+        ("/hervat@MijnMarktplaatsBot alles", Command("resume", "alles")),
         ("/silence 2h", Command("mute", "2h")),
         ("/hulp", Command("help", "")),
         ("/start ABC123", Command("start", "ABC123")),
     ],
 )
 def test_commands_work_in_every_language(text: str, expected: Command) -> None:
-    assert parse_command(text, "MijnMonitorBot") == expected
+    assert parse_command(text, "MijnMarktplaatsBot") == expected
 
 
 @pytest.mark.parametrize("text", ["/lijst@AndereBot", "/onbekend", "lijst", "", None])
 def test_other_bots_commands_unknown_commands_and_plain_text_are_not_commands(
     text: str | None,
 ) -> None:
-    assert parse_command(text, "MijnMonitorBot") is None
+    assert parse_command(text, "MijnMarktplaatsBot") is None
 
 
 def test_every_language_names_every_command_within_telegrams_rules() -> None:

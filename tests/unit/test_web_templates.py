@@ -13,8 +13,8 @@ import re
 
 import pytest
 
-from marktplaats_monitor.i18n import LANGUAGES, Language
-from marktplaats_monitor.web.templating import STATIC_DIR
+from marktplaats_bot.i18n import LANGUAGES, Language
+from marktplaats_bot.web.templating import STATIC_DIR
 from tests import web_preview
 
 WEB = STATIC_DIR.parent

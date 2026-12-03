@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from marktplaats_monitor.engine.quiet import window_end
+from marktplaats_bot.engine.quiet import window_end
 
 PARIS = ZoneInfo("Europe/Paris")
 

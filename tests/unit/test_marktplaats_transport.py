@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from marktplaats_monitor.marktplaats.transport import HttpxTransport, MockTransport, TransportError
+from marktplaats_bot.marktplaats.transport import HttpxTransport, MockTransport, TransportError
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "marktplaats"
 

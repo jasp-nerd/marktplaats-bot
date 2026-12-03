@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from marktplaats_monitor import network
-from marktplaats_monitor.web.security import Access
+from marktplaats_bot import network
+from marktplaats_bot.web.security import Access
 
 
 def _access(**overrides: object) -> Access:

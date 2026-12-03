@@ -1,0 +1,27 @@
+{#
+  The footer: the "not affiliated" line (REVIEW.md 50), links and the language switcher.
+  The switcher posts to /language, which saves the choice and sends the reader back to
+  `here`. Pages outside the app (setup, sign in) pass `lang_links=True` and get plain
+  ?lang= links instead, since nothing is saved there yet.
+#}
+{% set here = request.url.path if request is defined and request else "/" %}
+<footer class="footer">
+  <div class="container footer__row">
+    <p>{{ t("app.disclaimer") }}{% if app %} <span class="t-3">{{ t("web.footer.version", version=app.version) }}</span>{% endif %}</p>
+    <div class="footer__links">
+      <a href="https://github.com/jasp-nerd/marktplaats-bot" target="_blank" rel="noopener">{{ t("web.footer.source") }}</a>
+      {% if app %}<a href="{{ url('settings') }}#about">{{ t("web.footer.help") }}</a>{% endif %}
+      {% if lang_links is defined and lang_links %}
+      <span class="langs" aria-label="{{ t('web.footer.language') }}">
+        {% for code, name in languages.items() %}<a href="?lang={{ code }}" hreflang="{{ code }}" lang="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+      </span>
+      {% else %}
+      <form class="langs" method="post" action="{{ url('language') }}" aria-label="{{ t('web.footer.language') }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        {% for code, name in languages.items() %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+      </form>
+      {% endif %}
+      {% if app and app.auth %}<form method="post" action="/logout"><button class="btn btn--link" type="submit">{{ t("web.footer.sign_out") }}</button></form>{% endif %}
+    </div>
+  </div>
+</footer>

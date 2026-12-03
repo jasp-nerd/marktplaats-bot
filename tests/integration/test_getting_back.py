@@ -1,4 +1,4 @@
-"""Getting back to marktplaats-monitor: one copy, Stop that sticks, the commands, and the links
+"""Getting back to marktplaats-bot: one copy, Stop that sticks, the commands, and the links
 that lead back to the dashboard from a phone."""
 
 from __future__ import annotations
@@ -12,14 +12,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from marktplaats_monitor import app, cli, control, instance, managed
-from marktplaats_monitor.cli import common, lifecycle
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.engine import awake
-from marktplaats_monitor.engine.update.detect import detect
-from marktplaats_monitor.engine.update.releases import LATEST_KEY, announce_new_version
-from marktplaats_monitor.web.server import create_app
+from marktplaats_bot import app, cli, control, instance, managed
+from marktplaats_bot.cli import common, lifecycle
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.engine import awake
+from marktplaats_bot.engine.update.detect import detect
+from marktplaats_bot.engine.update.releases import LATEST_KEY, announce_new_version
+from marktplaats_bot.web.server import create_app
 from tests.conftest import LOCAL_CLIENT
 
 
@@ -27,7 +27,7 @@ def _settings(tmp_path: Path, **overrides: Any) -> Settings:
     return Settings(_env_file=None, db_path=tmp_path / "app.db", **overrides)  # type: ignore[call-arg]
 
 
-# --- `marktplaats-monitor run` ---------------------------------------------------------
+# --- `marktplaats-bot run` ---------------------------------------------------------
 
 
 async def test_a_second_run_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -79,7 +79,7 @@ def test_open_when_running_opens_the_dashboard(
     settings = _settings(tmp_path)
     opened: list[str] = []
     monkeypatch.setattr(control, "can_open_browser", lambda *_: True)
-    monkeypatch.setattr(control, "answers", lambda _: "marktplaats-monitor")
+    monkeypatch.setattr(control, "answers", lambda _: "marktplaats-bot")
     monkeypatch.setattr("webbrowser.open", opened.append)
 
     with instance.Instance(settings):
@@ -94,7 +94,7 @@ def test_open_without_a_browser_prints_the_address(
 ) -> None:
     settings = _settings(tmp_path)
     monkeypatch.setattr(control, "can_open_browser", lambda *_: False)
-    monkeypatch.setattr(control, "answers", lambda _: "marktplaats-monitor")
+    monkeypatch.setattr(control, "answers", lambda _: "marktplaats-bot")
 
     with instance.Instance(settings):
         lifecycle._open(settings, browser=True, gui=False)
@@ -117,7 +117,7 @@ def _without_a_console(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.stdout", None)
     monkeypatch.setattr("sys.stderr", None)
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_DB_PATH", str(tmp_path / "app.db"))
+    monkeypatch.setenv("MARKTPLAATS_BOT_DB_PATH", str(tmp_path / "app.db"))
     shown: list[str] = []
     monkeypatch.setattr(control, "show_message", shown.append)
     return shown
@@ -132,7 +132,7 @@ def test_the_icon_says_what_is_wrong_with_a_setting(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     shown = _without_a_console(tmp_path, monkeypatch)
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_WEB_PORT", "not a port")
+    monkeypatch.setenv("MARKTPLAATS_BOT_WEB_PORT", "not a port")
 
     assert cli.main(["open", "--gui"]) == 2
 
@@ -156,7 +156,7 @@ def test_the_icon_writes_down_a_crash_and_says_where(
     assert str(tmp_path / cli.WINDOWLESS_LOG) in shown[0]
 
 
-def test_marktplaats_monitor_alone_means_open() -> None:
+def test_marktplaats_bot_alone_means_open() -> None:
     args = cli.build_parser().parse_args([])
 
     assert args.command == "open"
@@ -167,7 +167,7 @@ async def test_address_lets_the_network_in_with_a_password(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     settings = _settings(tmp_path)
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: ["192.168.1.20"])
 
     assert await lifecycle._cmd_address(settings, allow_network=True) == 0
 
@@ -184,7 +184,7 @@ async def test_address_says_how_to_let_a_phone_in(
 
     await lifecycle._cmd_address(settings, allow_network=False)
 
-    assert "marktplaats-monitor address --allow-network" in capsys.readouterr().out
+    assert "marktplaats-bot address --allow-network" in capsys.readouterr().out
 
 
 # --- Links back to the dashboard -----------------------------------------------------------
@@ -194,7 +194,7 @@ async def test_with_phone_access_on_alerts_link_this_computer_on_the_network(
     tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path)
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: ["192.168.1.20"])
     monkeypatch.setattr(managed, "in_container", lambda: False)
     assert await managed.dashboard_url(settings, repo) == f"http://127.0.0.1:{settings.web_port}"
 
@@ -219,25 +219,25 @@ def dashboard(tmp_path: Path, repo: Repo) -> Any:
 def test_stop_in_settings_stops_and_says_how_to_start_again(
     dashboard: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marktplaats_monitor.web.routes.settings_page.in_container", lambda: False)
+    monkeypatch.setattr("marktplaats_bot.web.routes.settings_page.in_container", lambda: False)
     assert 'action="/settings/stop"' in dashboard.get("/settings").text
 
     page = dashboard.post("/settings/stop").text
 
-    assert "marktplaats-monitor has stopped" in page
+    assert "marktplaats-bot has stopped" in page
     assert "To start it again" in page
     assert instance.is_stopped(_settings(tmp_path))
 
 
 def test_health_names_the_app(dashboard: TestClient) -> None:
-    assert dashboard.get("/healthz").json()["app"] == "marktplaats-monitor"
+    assert dashboard.get("/healthz").json()["app"] == "marktplaats-bot"
 
 
 def test_the_installed_app_has_a_name_an_offline_page_and_a_service_worker(
     dashboard: TestClient,
 ) -> None:
     manifest = dashboard.get("/manifest.webmanifest").json()
-    assert manifest["short_name"] == "marktplaats-monitor"
+    assert manifest["short_name"] == "marktplaats-bot"
     assert manifest["id"] == "/"
     assert "isn't running" in html.unescape(dashboard.get("/offline").text)
     assert "caches.match" in dashboard.get("/sw.js").text
@@ -272,8 +272,8 @@ def test_settings_offers_login_start_and_keeping_the_mac_awake(
     switched: list[bool] = []
     monkeypatch.setattr(control, "starts_at_login", lambda *_, **__: True)
     monkeypatch.setattr(control, "set_starts_at_login", lambda _, on, **__: switched.append(on))
-    monkeypatch.setattr("marktplaats_monitor.engine.awake.available", lambda *_: True)
-    monkeypatch.setattr("marktplaats_monitor.web.core.in_container", lambda: False)
+    monkeypatch.setattr("marktplaats_bot.engine.awake.available", lambda *_: True)
+    monkeypatch.setattr("marktplaats_bot.web.core.in_container", lambda: False)
 
     page = dashboard.get("/settings").text
     assert 'name="start_at_login" checked' in page
@@ -300,7 +300,7 @@ async def test_a_new_install_keeps_the_mac_awake_by_default(tmp_path: Path, repo
 def test_update_advice_from_a_terminal_sees_the_installers_service(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Typed in a terminal, MARKTPLAATS_MONITOR_SUPERVISED isn't set, but the service
+    """Typed in a terminal, MARKTPLAATS_BOT_SUPERVISED isn't set, but the service
     restarts it."""
     monkeypatch.setattr(control, "installed_service", lambda _: control.Service.LAUNCHD)
 

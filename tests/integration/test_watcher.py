@@ -8,12 +8,12 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Watch
-from marktplaats_monitor.engine.pacing import PROBE_EVERY_S, Pacer
-from marktplaats_monitor.engine.watcher import MAX_UPLOADS_ANNOUNCED, Watcher, listing_event
-from marktplaats_monitor.marktplaats.errors import BlockedError
-from marktplaats_monitor.marktplaats.models import ListingDetail
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Watch
+from marktplaats_bot.engine.pacing import PROBE_EVERY_S, Pacer
+from marktplaats_bot.engine.watcher import MAX_UPLOADS_ANNOUNCED, Watcher, listing_event
+from marktplaats_bot.marktplaats.errors import BlockedError
+from marktplaats_bot.marktplaats.models import ListingDetail
 from tests.fakes import FakeClient, FakeClock, listing, listings
 
 

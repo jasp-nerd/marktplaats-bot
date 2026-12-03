@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.marktplaats.canary import check_site
-from marktplaats_monitor.marktplaats.client import MarktplaatsClient
-from marktplaats_monitor.marktplaats.errors import (
+from marktplaats_bot.marktplaats.canary import check_site
+from marktplaats_bot.marktplaats.client import MarktplaatsClient
+from marktplaats_bot.marktplaats.errors import (
     ApiChangedError,
     BlockedError,
     InvalidSearchError,
@@ -19,8 +19,8 @@ from marktplaats_monitor.marktplaats.errors import (
     NetworkError,
     RateLimitedError,
 )
-from marktplaats_monitor.marktplaats.transport import Method, Params, Response, TransportError
-from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_bot.marktplaats.transport import Method, Params, Response, TransportError
+from marktplaats_bot.marktplaats.urls import SearchSpec
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "marktplaats"
 FIETS = SearchSpec(query="fiets")

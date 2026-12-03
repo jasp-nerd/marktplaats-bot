@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.network import is_local_address
-from marktplaats_monitor.web.security import client_allowed, host_allowed
+from marktplaats_bot.config import Settings
+from marktplaats_bot.network import is_local_address
+from marktplaats_bot.web.security import client_allowed, host_allowed
 
 TOLD = frozenset({"localhost", "finds.example.org"})
 

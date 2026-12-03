@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor.db import Database, apply_pending, current_version
-from marktplaats_monitor.db.migrations import discover
+from marktplaats_bot.db import Database, apply_pending, current_version
+from marktplaats_bot.db.migrations import discover
 
 
 async def tables(db: Database) -> set[str]:

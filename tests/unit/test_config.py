@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from marktplaats_monitor import config
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.validation import MIN_INTERVAL_S
+from marktplaats_bot import config
+from marktplaats_bot.config import Settings
+from marktplaats_bot.validation import MIN_INTERVAL_S
 
 
 def test_defaults_are_conservative() -> None:
@@ -52,22 +52,22 @@ def test_unknown_keys_of_ours_are_named_for_a_warning(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".env").write_text(
-        "PUID=1000\n# MARKTPLAATS_MONITOR_OLD=1\nVINTED_SNIPER_WEB_PORT=9000\n"
-        "MARKTPLAATS_MONITOR_WEB_PORT=8001\n",
+        "PUID=1000\n# MARKTPLAATS_BOT_OLD=1\nVINTED_SNIPER_WEB_PORT=9000\n"
+        "MARKTPLAATS_BOT_WEB_PORT=8001\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_WEB_PROT", "8002")
+    monkeypatch.setenv("MARKTPLAATS_BOT_WEB_PROT", "8002")
 
     # Another program's keys in a shared .env are none of our business.
-    assert Settings.unknown_keys() == ["MARKTPLAATS_MONITOR_WEB_PROT"]
+    assert Settings.unknown_keys() == ["MARKTPLAATS_BOT_WEB_PROT"]
 
 
 def test_the_installers_own_variables_are_not_called_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """install.sh's MARKTPLAATS_MONITOR_AUTOSTART and friends warned at every start."""
+    """install.sh's MARKTPLAATS_BOT_AUTOSTART and friends warned at every start."""
     monkeypatch.chdir(tmp_path)
-    for name in ("MARKTPLAATS_MONITOR_AUTOSTART", "MARKTPLAATS_MONITOR_NO_BROWSER"):
+    for name in ("MARKTPLAATS_BOT_AUTOSTART", "MARKTPLAATS_BOT_NO_BROWSER"):
         monkeypatch.setenv(name, "1")
 
     assert Settings.unknown_keys() == []
@@ -77,7 +77,7 @@ def test_a_value_from_the_env_file_is_said_to_come_from_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("MARKTPLAATS_MONITOR_WEB_PORT=8001\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("MARKTPLAATS_BOT_WEB_PORT=8001\n", encoding="utf-8")
 
     assert Settings().source("web_port") == "env file"
 
@@ -91,7 +91,7 @@ def test_a_fresh_install_uses_the_user_data_folder(
     path = config.default_db_path()
 
     assert path.name == "app.db"
-    assert path.parent.name == "marktplaats-monitor"
+    assert path.parent.name == "marktplaats-bot"
 
 
 def test_a_container_keeps_the_relative_default(
@@ -128,20 +128,20 @@ def test_a_bad_setting_is_explained_in_one_paragraph() -> None:
         Settings(_env_file=None, web_port="abc")  # type: ignore[call-arg,arg-type]
 
     assert config.explain(raised.value).startswith(
-        "marktplaats-monitor can't start because of its settings. "
-        "MARKTPLAATS_MONITOR_WEB_PORT is set to 'abc': "
+        "marktplaats-bot can't start because of its settings. "
+        "MARKTPLAATS_BOT_WEB_PORT is set to 'abc': "
     )
 
 
 def test_a_value_from_the_environment_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_WEB_PORT", "8123")
+    monkeypatch.setenv("MARKTPLAATS_BOT_WEB_PORT", "8123")
 
     assert Settings(_env_file=None).source("web_port") == "environment"  # type: ignore[call-arg]
 
 
 def test_a_value_from_the_env_file_says_so(tmp_path: Path) -> None:
     env_file = tmp_path / ".env"
-    env_file.write_text("MARKTPLAATS_MONITOR_WEB_PORT=8123\n", encoding="utf-8")
+    env_file.write_text("MARKTPLAATS_BOT_WEB_PORT=8123\n", encoding="utf-8")
 
     assert Settings(_env_file=env_file).source("web_port") == "env file"  # type: ignore[call-arg]
 

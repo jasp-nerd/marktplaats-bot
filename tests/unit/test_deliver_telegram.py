@@ -8,11 +8,11 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.deliver import actions
-from marktplaats_monitor.deliver.base import SenderConfigError
-from marktplaats_monitor.deliver.render import view
-from marktplaats_monitor.deliver.telegram import (
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.deliver import actions
+from marktplaats_bot.deliver.base import SenderConfigError
+from marktplaats_bot.deliver.render import view
+from marktplaats_bot.deliver.telegram import (
     MAX_CAPTION_CHARS,
     TelegramApi,
     TelegramError,
@@ -336,6 +336,6 @@ async def test_status_notices_are_plain_text_and_audible() -> None:
     recorder = Recorder()
     result = await sender(recorder, silent=True).send_status("Zoekopdracht <Racefiets> faalt")
     body = recorder.payload()
-    assert body["text"] == "<b>marktplaats-monitor</b>\nZoekopdracht &lt;Racefiets&gt; faalt"
+    assert body["text"] == "<b>marktplaats-bot</b>\nZoekopdracht &lt;Racefiets&gt; faalt"
     assert result.delivered == []
     assert "disable_notification" not in body

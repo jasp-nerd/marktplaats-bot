@@ -4,10 +4,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.png">
-  <img src="docs/media/banner.png" alt="marktplaats-monitor: meldingen bij nieuwe Marktplaats-advertenties, op je telefoon. Rein de reiger naast een telefoon met een melding voor een racefiets." width="820">
+  <img src="docs/media/banner.png" alt="marktplaats-bot: meldingen bij nieuwe Marktplaats-advertenties, op je telefoon. Rein de reiger naast een telefoon met een melding voor een racefiets." width="820">
 </picture>
 
-# marktplaats-monitor: gratis Marktplaats-melding bij nieuwe advertenties
+# marktplaats-bot: gratis Marktplaats-meldingen bij nieuwe advertenties
 
 **Marktplaats stuurt nieuwe resultaten van je bewaarde zoekopdracht één keer per dag. Dit stuurt ze binnen een paar seconden.**
 
@@ -15,13 +15,13 @@ Plak een zoekopdracht van Marktplaats, 2dehands of 2ememain en krijg een seintje
 zodra er iets nieuws staat dat erbij past, met foto, prijs en afstand. Gratis en open source, op je eigen computer,<br>
 zonder Marktplaats-account. Betaalde alert-diensten vragen daar € 4 tot € 50 per maand voor.
 
-[![CI](https://github.com/jasp-nerd/marktplaats-monitor/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jasp-nerd/marktplaats-monitor/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jasp-nerd/marktplaats-monitor?color=116db4)](https://github.com/jasp-nerd/marktplaats-monitor/releases)
-[![PyPI](https://img.shields.io/pypi/v/marktplaats-monitor?color=116db4&label=pypi)](https://pypi.org/project/marktplaats-monitor/)
-[![Container image](https://img.shields.io/badge/ghcr.io-marktplaats--monitor-2496ED?logo=docker&logoColor=white)](https://github.com/jasp-nerd/marktplaats-monitor/pkgs/container/marktplaats-monitor)
+[![CI](https://github.com/jasp-nerd/marktplaats-bot/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jasp-nerd/marktplaats-bot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jasp-nerd/marktplaats-bot?color=116db4)](https://github.com/jasp-nerd/marktplaats-bot/releases)
+[![PyPI](https://img.shields.io/pypi/v/marktplaats-bot?color=116db4&label=pypi)](https://pypi.org/project/marktplaats-bot/)
+[![Container image](https://img.shields.io/badge/ghcr.io-marktplaats--bot-2496ED?logo=docker&logoColor=white)](https://github.com/jasp-nerd/marktplaats-bot/pkgs/container/marktplaats-bot)
 [![MIT](https://img.shields.io/badge/licentie-MIT-green)](LICENSE)
 
-**[Installeren](#installeren)** · **[Laat een AI je helpen](#laat-een-ai-je-helpen)** · [Wat je krijgt](#wat-je-krijgt) · [Vragen](#vragen) · [Handleidingen](#handleidingen) · [Probleem melden](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose)
+**[Installeren](#installeren)** · **[Laat een AI je helpen](#laat-een-ai-je-helpen)** · [Wat je krijgt](#wat-je-krijgt) · [Vragen](#vragen) · [Handleidingen](#handleidingen) · [Probleem melden](https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose)
 
 </div>
 
@@ -47,7 +47,7 @@ zonder Marktplaats-account. Betaalde alert-diensten vragen daar € 4 tot € 50
 Rein de reiger kijkt elke 5 seconden of er iets nieuws is. Marktplaats zet een nieuwe advertentie 4 tot 8 seconden na het plaatsen in de zoekresultaten, en eerder kan geen enkel programma hem zien. Vaker kijken heeft dus geen zin. De eerste keer dat een nieuwe zoekopdracht kijkt, stuurt hij expres niets: je hoort alleen over advertenties die erbij komen nadat je hem hebt toegevoegd.
 
 > [!NOTE]
-> Versie 2.0 is helemaal opnieuw gebouwd. Gebruikte je 1.x (die met `config.yaml`)? Installeer hieronder en voeg je zoekopdrachten opnieuw toe door hun links te plakken: van 1.x wordt niets overgenomen.
+> Versie 2.0 is helemaal opnieuw gebouwd. Gebruikte je 1.x (toen nog marktplaats-monitor, die met `config.yaml`)? Installeer hieronder en voeg je zoekopdrachten opnieuw toe door hun links te plakken: van 1.x wordt niets overgenomen.
 
 ## Installeren
 
@@ -58,7 +58,7 @@ Rein de reiger kijkt elke 5 seconden of er iets nieuws is. Marktplaats zet een n
 | Een Raspberry Pi of Linux-computer | [Linux en Raspberry Pi](#linux-en-raspberry-pi) | Ja |
 | Docker al geïnstalleerd | [Docker](#docker) | Ja, als de computer aan blijft |
 | Unraid, Synology, Umbrel of CasaOS | [NAS](#nas) | Ja |
-| Python al geïnstalleerd | `uvx marktplaats-monitor run --open` of `pipx install marktplaats-monitor` | Zolang hij aan staat en niet slaapt |
+| Python al geïnstalleerd | `uvx marktplaats-bot run --open` of `pipx install marktplaats-bot` | Zolang hij aan staat en niet slaapt |
 
 De installers hebben geen beheerdersrechten en geen Docker nodig. Ze starten het programma bij het inloggen, zetten een pictogram op je bureaublad of bij je apps en openen het dashboard op http://localhost:8090. Dezelfde opdracht nog eens uitvoeren werkt het bij.
 
@@ -67,7 +67,7 @@ De installers hebben geen beheerdersrechten en geen Docker nodig. Ze starten het
 Open **PowerShell** (Startmenu, typ `PowerShell`, druk op Enter), plak dit en druk op Enter:
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex"
 ```
 
 ### macOS
@@ -75,7 +75,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jas
 Open **Terminal** (druk op Cmd+Spatie, typ `Terminal`, druk op Enter), plak dit en druk op Enter:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 ```
 
 ### Linux en Raspberry Pi
@@ -83,16 +83,16 @@ curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/
 Dezelfde opdracht werkt op elke Linux en op een Raspberry Pi met 64-bit Raspberry Pi OS:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 ```
 
-Je browser sluiten stopt het niet. Wil je het dashboard later weer openen, klik dan op het pictogram **marktplaats-monitor** of typ `marktplaats-monitor` in een terminal. Lees je een script liever eerst? Download dan [install.sh](install.sh) of [install.ps1](install.ps1); bovenaan staat wat ze doen.
+Je browser sluiten stopt het niet. Wil je het dashboard later weer openen, klik dan op het pictogram **marktplaats-bot** of typ `marktplaats-bot` in een terminal. Lees je een script liever eerst? Download dan [install.sh](install.sh) of [install.ps1](install.ps1); bovenaan staat wat ze doen.
 
 ### Docker
 
 ```bash
-mkdir marktplaats-monitor && cd marktplaats-monitor
-curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docker-compose.yml
+mkdir marktplaats-bot && cd marktplaats-bot
+curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docker-compose.yml
 docker compose up -d
 ```
 
@@ -109,9 +109,9 @@ Gebruik je ook [vinted-bot](https://github.com/jasp-nerd/vinted-bot)? Ze kunnen 
 Nog nooit een terminal geopend? Kopieer dit naar ChatGPT, Claude of Gemini en die helpt je stap voor stap:
 
 ```text
-Help me alsjeblieft marktplaats-monitor te installeren en in te stellen. Dat is een gratis open-source app die mijn zoekopdrachten op Marktplaats of 2dehands in de gaten houdt en me een bericht stuurt op Telegram, Discord of mijn telefoon zodra er iets nieuws bij komt.
+Help me alsjeblieft marktplaats-bot te installeren en in te stellen. Dat is een gratis open-source app die mijn zoekopdrachten op Marktplaats of 2dehands in de gaten houdt en me een bericht stuurt op Telegram, Discord of mijn telefoon zodra er iets nieuws bij komt.
 
-Lees eerst de installatiegids: https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/llms.txt
+Lees eerst de installatiegids: https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/llms.txt
 Kun je geen links openen? Zeg het, dan plak ik hem erin.
 
 Zo wil ik geholpen worden:
@@ -124,7 +124,7 @@ Zo wil ik geholpen worden:
 Help me na de installatie mijn eerste zoekopdracht toe te voegen en te controleren of er een testbericht op mijn telefoon aankomt. Praat Nederlands met me.
 ```
 
-Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20alsjeblieft%20marktplaats-monitor%20te%20installeren%20en%20in%20te%20stellen.%20Dat%20is%20een%20gratis%20open-source%20app%20die%20mijn%20zoekopdrachten%20op%20Marktplaats%20of%202dehands%20in%20de%20gaten%20houdt%20en%20me%20een%20bericht%20stuurt%20op%20Telegram%2C%20Discord%20of%20mijn%20telefoon%20zodra%20er%20iets%20nieuws%20bij%20komt.%0A%0ALees%20eerst%20de%20installatiegids%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-monitor%2Fmain%2Fllms.txt%0AKun%20je%20geen%20links%20openen%3F%20Zeg%20het%2C%20dan%20plak%20ik%20hem%20erin.%0A%0AZo%20wil%20ik%20geholpen%20worden%3A%0A-%20Ik%20ben%20niet%20technisch.%20Vraag%20eerst%20welke%20computer%20ik%20heb%20en%20of%20die%20altijd%20aan%20staat.%0A-%20Geef%20me%20steeds%20%C3%A9%C3%A9n%20kleine%20stap.%20Zeg%20precies%20waar%20ik%20moet%20klikken%20of%20wat%20ik%20moet%20plakken%2C%20en%20wat%20ik%20daarna%20zou%20moeten%20zien.%20Wacht%20tot%20ik%20zeg%20dat%20het%20gelukt%20is%20voordat%20je%20verdergaat.%0A-%20Gebruik%20alleen%20de%20opdrachten%20uit%20de%20gids.%20Verzin%20geen%20opdrachten%20of%20instellingen.%0A-%20Vraag%20me%20nooit%20om%20mijn%20Telegram-token%2C%20Discord-webhooklink%2C%20AI-sleutel%20of%20een%20wachtwoord%20in%20deze%20chat%20te%20plakken.%20Zeg%20waar%20ik%20ze%20in%20de%20app%20moet%20invullen.%0A-%20Als%20iets%20misgaat%2C%20vraag%20dan%20om%20de%20precieze%20foutmelding%20en%20help%20me%20met%20het%20deel%20over%20problemen%20oplossen%20in%20de%20gids.%0A%0AHelp%20me%20na%20de%20installatie%20mijn%20eerste%20zoekopdracht%20toe%20te%20voegen%20en%20te%20controleren%20of%20er%20een%20testbericht%20op%20mijn%20telefoon%20aankomt.%20Praat%20Nederlands%20met%20me.)** · **[Openen in ChatGPT](https://chatgpt.com/?q=Help%20me%20alsjeblieft%20marktplaats-monitor%20te%20installeren%20en%20in%20te%20stellen.%20Dat%20is%20een%20gratis%20open-source%20app%20die%20mijn%20zoekopdrachten%20op%20Marktplaats%20of%202dehands%20in%20de%20gaten%20houdt%20en%20me%20een%20bericht%20stuurt%20op%20Telegram%2C%20Discord%20of%20mijn%20telefoon%20zodra%20er%20iets%20nieuws%20bij%20komt.%0A%0ALees%20eerst%20de%20installatiegids%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-monitor%2Fmain%2Fllms.txt%0AKun%20je%20geen%20links%20openen%3F%20Zeg%20het%2C%20dan%20plak%20ik%20hem%20erin.%0A%0AZo%20wil%20ik%20geholpen%20worden%3A%0A-%20Ik%20ben%20niet%20technisch.%20Vraag%20eerst%20welke%20computer%20ik%20heb%20en%20of%20die%20altijd%20aan%20staat.%0A-%20Geef%20me%20steeds%20%C3%A9%C3%A9n%20kleine%20stap.%20Zeg%20precies%20waar%20ik%20moet%20klikken%20of%20wat%20ik%20moet%20plakken%2C%20en%20wat%20ik%20daarna%20zou%20moeten%20zien.%20Wacht%20tot%20ik%20zeg%20dat%20het%20gelukt%20is%20voordat%20je%20verdergaat.%0A-%20Gebruik%20alleen%20de%20opdrachten%20uit%20de%20gids.%20Verzin%20geen%20opdrachten%20of%20instellingen.%0A-%20Vraag%20me%20nooit%20om%20mijn%20Telegram-token%2C%20Discord-webhooklink%2C%20AI-sleutel%20of%20een%20wachtwoord%20in%20deze%20chat%20te%20plakken.%20Zeg%20waar%20ik%20ze%20in%20de%20app%20moet%20invullen.%0A-%20Als%20iets%20misgaat%2C%20vraag%20dan%20om%20de%20precieze%20foutmelding%20en%20help%20me%20met%20het%20deel%20over%20problemen%20oplossen%20in%20de%20gids.%0A%0AHelp%20me%20na%20de%20installatie%20mijn%20eerste%20zoekopdracht%20toe%20te%20voegen%20en%20te%20controleren%20of%20er%20een%20testbericht%20op%20mijn%20telefoon%20aankomt.%20Praat%20Nederlands%20met%20me.)**
+Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20alsjeblieft%20marktplaats-bot%20te%20installeren%20en%20in%20te%20stellen.%20Dat%20is%20een%20gratis%20open-source%20app%20die%20mijn%20zoekopdrachten%20op%20Marktplaats%20of%202dehands%20in%20de%20gaten%20houdt%20en%20me%20een%20bericht%20stuurt%20op%20Telegram%2C%20Discord%20of%20mijn%20telefoon%20zodra%20er%20iets%20nieuws%20bij%20komt.%0A%0ALees%20eerst%20de%20installatiegids%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-bot%2Fmain%2Fllms.txt%0AKun%20je%20geen%20links%20openen%3F%20Zeg%20het%2C%20dan%20plak%20ik%20hem%20erin.%0A%0AZo%20wil%20ik%20geholpen%20worden%3A%0A-%20Ik%20ben%20niet%20technisch.%20Vraag%20eerst%20welke%20computer%20ik%20heb%20en%20of%20die%20altijd%20aan%20staat.%0A-%20Geef%20me%20steeds%20%C3%A9%C3%A9n%20kleine%20stap.%20Zeg%20precies%20waar%20ik%20moet%20klikken%20of%20wat%20ik%20moet%20plakken%2C%20en%20wat%20ik%20daarna%20zou%20moeten%20zien.%20Wacht%20tot%20ik%20zeg%20dat%20het%20gelukt%20is%20voordat%20je%20verdergaat.%0A-%20Gebruik%20alleen%20de%20opdrachten%20uit%20de%20gids.%20Verzin%20geen%20opdrachten%20of%20instellingen.%0A-%20Vraag%20me%20nooit%20om%20mijn%20Telegram-token%2C%20Discord-webhooklink%2C%20AI-sleutel%20of%20een%20wachtwoord%20in%20deze%20chat%20te%20plakken.%20Zeg%20waar%20ik%20ze%20in%20de%20app%20moet%20invullen.%0A-%20Als%20iets%20misgaat%2C%20vraag%20dan%20om%20de%20precieze%20foutmelding%20en%20help%20me%20met%20het%20deel%20over%20problemen%20oplossen%20in%20de%20gids.%0A%0AHelp%20me%20na%20de%20installatie%20mijn%20eerste%20zoekopdracht%20toe%20te%20voegen%20en%20te%20controleren%20of%20er%20een%20testbericht%20op%20mijn%20telefoon%20aankomt.%20Praat%20Nederlands%20met%20me.)** · **[Openen in ChatGPT](https://chatgpt.com/?q=Help%20me%20alsjeblieft%20marktplaats-bot%20te%20installeren%20en%20in%20te%20stellen.%20Dat%20is%20een%20gratis%20open-source%20app%20die%20mijn%20zoekopdrachten%20op%20Marktplaats%20of%202dehands%20in%20de%20gaten%20houdt%20en%20me%20een%20bericht%20stuurt%20op%20Telegram%2C%20Discord%20of%20mijn%20telefoon%20zodra%20er%20iets%20nieuws%20bij%20komt.%0A%0ALees%20eerst%20de%20installatiegids%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-bot%2Fmain%2Fllms.txt%0AKun%20je%20geen%20links%20openen%3F%20Zeg%20het%2C%20dan%20plak%20ik%20hem%20erin.%0A%0AZo%20wil%20ik%20geholpen%20worden%3A%0A-%20Ik%20ben%20niet%20technisch.%20Vraag%20eerst%20welke%20computer%20ik%20heb%20en%20of%20die%20altijd%20aan%20staat.%0A-%20Geef%20me%20steeds%20%C3%A9%C3%A9n%20kleine%20stap.%20Zeg%20precies%20waar%20ik%20moet%20klikken%20of%20wat%20ik%20moet%20plakken%2C%20en%20wat%20ik%20daarna%20zou%20moeten%20zien.%20Wacht%20tot%20ik%20zeg%20dat%20het%20gelukt%20is%20voordat%20je%20verdergaat.%0A-%20Gebruik%20alleen%20de%20opdrachten%20uit%20de%20gids.%20Verzin%20geen%20opdrachten%20of%20instellingen.%0A-%20Vraag%20me%20nooit%20om%20mijn%20Telegram-token%2C%20Discord-webhooklink%2C%20AI-sleutel%20of%20een%20wachtwoord%20in%20deze%20chat%20te%20plakken.%20Zeg%20waar%20ik%20ze%20in%20de%20app%20moet%20invullen.%0A-%20Als%20iets%20misgaat%2C%20vraag%20dan%20om%20de%20precieze%20foutmelding%20en%20help%20me%20met%20het%20deel%20over%20problemen%20oplossen%20in%20de%20gids.%0A%0AHelp%20me%20na%20de%20installatie%20mijn%20eerste%20zoekopdracht%20toe%20te%20voegen%20en%20te%20controleren%20of%20er%20een%20testbericht%20op%20mijn%20telefoon%20aankomt.%20Praat%20Nederlands%20met%20me.)**
 
 ## Wat je krijgt
 
@@ -180,7 +180,7 @@ Of open het meteen: **[Openen in Claude](https://claude.ai/new?q=Help%20me%20als
 
 ### Vergeleken met de alternatieven
 
-| | marktplaats-monitor | Bewaarde zoekopdracht van Marktplaats | Betaalde alert-diensten |
+| | marktplaats-bot | Bewaarde zoekopdracht van Marktplaats | Betaalde alert-diensten |
 |---|---|---|---|
 | Prijs | Gratis | Gratis | Ongeveer € 4 tot € 50 per maand |
 | Nieuwe advertenties komen | Binnen seconden | Eén keer per dag [^dagelijks] | Elke 10 seconden tot elk uur, afhankelijk van het abonnement |
@@ -203,19 +203,23 @@ Je zoekopdrachten blijven bewaard. Wat er veranderd is, staat in de [changelog](
 
 ## Stoppen en verwijderen
 
-Stoppen doe je met **marktplaats-monitor stoppen** bij Instellingen, of typ `marktplaats-monitor stop`. Het blijft gestopt, ook na een herstart, tot je het weer opent. Verwijderen doe je met de opdracht hieronder voor jouw systeem. Je zoekopdrachten blijven bewaard voor als je terugkomt: ze staan in `%LOCALAPPDATA%\marktplaats-monitor` op Windows, `~/Library/Application Support/marktplaats-monitor` op macOS en `~/.local/share/marktplaats-monitor` op Linux, tot je die map weggooit.
+Stoppen doe je met **marktplaats-bot stoppen** bij Instellingen, of typ `marktplaats-bot stop`. Het blijft gestopt, ook na een herstart, tot je het weer opent. Verwijderen doe je met de opdracht hieronder voor jouw systeem. Je zoekopdrachten blijven bewaard voor als je terugkomt: ze staan in `%LOCALAPPDATA%\marktplaats-bot` op Windows, `~/Library/Application Support/marktplaats-bot` op macOS en `~/.local/share/marktplaats-bot` op Linux, tot je die map weggooit.
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_MONITOR_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex'
+powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_BOT_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex'
 ```
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh -s -- --uninstall
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh -s -- --uninstall
 ```
 
 Met Docker: `docker compose down` stopt het; `docker compose down -v` gooit ook de gegevens weg.
 
 ## Vragen
+
+**Kan ik een melding krijgen bij een nieuwe advertentie op Marktplaats?** Ja. De bewaarde zoekopdracht van Marktplaats zelf stuurt nieuwe resultaten ongeveer één keer per dag. Deze bot kijkt elke 5 seconden en stuurt een bericht via Telegram, Discord, ntfy, e-mail of een webhook.
+
+**Marktplaats-meldingen instellen, hoe werkt dat?** Zoek op Marktplaats zoals altijd, kopieer de link en plak hem in het dashboard of in je eigen Telegram-bot. Je filters, postcode en afstand gaan mee.
 
 **Mag dit?** Het leest dezelfde openbare zoekresultaten die de website van Marktplaats in je browser laadt, als uitgelogde bezoeker en in een rustig tempo. De voorwaarden en de robots.txt van Marktplaats zien geautomatiseerde bezoekers niet graag, dus of je het gebruikt is jouw keuze. Meer in [de regels](docs/legal.md) (Engels).
 
@@ -246,7 +250,7 @@ De handleidingen zijn in het Engels; de app zelf is in het Nederlands.
 
 ## Meedoen
 
-Foutmeldingen met het logbestand erbij helpen het meest: het [formulier](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose) vraagt wat nodig is (Nederlands mag). Voor code, zie [CONTRIBUTING.md](CONTRIBUTING.md). Beveiligingsproblemen gaan via [SECURITY.md](SECURITY.md).
+Foutmeldingen met het logbestand erbij helpen het meest: het [formulier](https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose) vraagt wat nodig is (Nederlands mag). Voor code, zie [CONTRIBUTING.md](CONTRIBUTING.md). Beveiligingsproblemen gaan via [SECURITY.md](SECURITY.md).
 
 ## Steunen
 

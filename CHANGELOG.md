@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release, for the people running marktplaats-monitor. The format follows
+What changed in each release, for the people running marktplaats-bot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -8,8 +8,8 @@ What changed in each release, for the people running marktplaats-monitor. The fo
 
 ## [2.0.0] - 2026-12-03
 
-A complete rebuild. marktplaats-monitor 2.0 shares nothing with 1.x except its name: it is
-now the sibling of [vinted-bot](https://github.com/jasp-nerd/vinted-bot), with the same
+A complete rebuild under a new name: 1.x was called marktplaats-monitor, and 2.0 shares
+no code with it. It is now the sibling of [vinted-bot](https://github.com/jasp-nerd/vinted-bot), with the same
 installers, dashboard and reliability, built for Marktplaats, 2dehands and 2ememain.
 
 ### Coming from 1.x
@@ -71,5 +71,5 @@ Skipped tab.
 - **Dutch, English and French**, in the dashboard and in alerts.
 - The dashboard runs on port 8090, so it fits next to vinted-bot on the same computer.
 
-[Unreleased]: https://github.com/jasp-nerd/marktplaats-monitor/compare/v2.0.0...HEAD
-[2.0.0]: https://github.com/jasp-nerd/marktplaats-monitor/releases/tag/v2.0.0
+[Unreleased]: https://github.com/jasp-nerd/marktplaats-bot/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/jasp-nerd/marktplaats-bot/releases/tag/v2.0.0

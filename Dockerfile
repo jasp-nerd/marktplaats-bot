@@ -26,11 +26,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 
 # Static so a local build carries them too; the publish workflow adds version and revision.
-LABEL org.opencontainers.image.title="marktplaats-monitor" \
+LABEL org.opencontainers.image.title="marktplaats-bot" \
       org.opencontainers.image.description="Watch Marktplaats, 2dehands and 2ememain searches and get a message within seconds of a new listing." \
-      org.opencontainers.image.source="https://github.com/jasp-nerd/marktplaats-monitor" \
-      org.opencontainers.image.url="https://github.com/jasp-nerd/marktplaats-monitor" \
-      org.opencontainers.image.documentation="https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md" \
+      org.opencontainers.image.source="https://github.com/jasp-nerd/marktplaats-bot" \
+      org.opencontainers.image.url="https://github.com/jasp-nerd/marktplaats-bot" \
+      org.opencontainers.image.documentation="https://github.com/jasp-nerd/marktplaats-bot/blob/main/docs/self-hosting.md" \
       org.opencontainers.image.licenses="MIT"
 
 # curl is here for the health check and for the connection test in the troubleshooting
@@ -46,21 +46,21 @@ COPY --from=build --chown=app:app /app/.venv /app/.venv
 COPY --from=build --chown=app:app /app/src /app/src
 
 # The privilege-dropping wrapper from docker/entrypoint.sh. It sits ahead of the real
-# command on PATH, so the health check and `docker compose exec ... marktplaats-monitor status`
+# command on PATH, so the health check and `docker compose exec ... marktplaats-bot status`
 # also run as the app's user rather than as root.
-COPY --chmod=755 docker/entrypoint.sh /app/bin/marktplaats-monitor
+COPY --chmod=755 docker/entrypoint.sh /app/bin/marktplaats-bot
 
 # The web host is 0.0.0.0 *inside the container* so the published port can reach it;
 # docker-compose.yml maps it to the host's localhost only.
 ENV PATH="/app/bin:/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    MARKTPLAATS_MONITOR_DB_PATH=/data/app.db \
-    MARKTPLAATS_MONITOR_LOG_FORMAT=json \
-    MARKTPLAATS_MONITOR_WEB_HOST=0.0.0.0
+    MARKTPLAATS_BOT_DB_PATH=/data/app.db \
+    MARKTPLAATS_BOT_LOG_FORMAT=json \
+    MARKTPLAATS_BOT_WEB_HOST=0.0.0.0
 
 # Starting the app once fails the build if the virtualenv no longer fits this image, as when
 # the two stages end up on different Python versions.
-RUN /app/.venv/bin/marktplaats-monitor --version && mkdir -p /data && chown app:app /data
+RUN /app/.venv/bin/marktplaats-bot --version && mkdir -p /data && chown app:app /data
 VOLUME ["/data"]
 
 # No USER line on purpose: the container starts as root only long enough for the wrapper
@@ -72,7 +72,7 @@ EXPOSE 8090
 # Checks that the app came round the loop recently, not merely that a process exists —
 # a poller can be alive and stuck, which is the failure worth catching.
 HEALTHCHECK --interval=60s --timeout=10s --start-period=45s --retries=3 \
-    CMD ["marktplaats-monitor", "heartbeat"]
+    CMD ["marktplaats-bot", "heartbeat"]
 
-ENTRYPOINT ["marktplaats-monitor"]
+ENTRYPOINT ["marktplaats-bot"]
 CMD ["run"]

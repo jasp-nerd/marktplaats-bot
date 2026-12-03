@@ -11,16 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor import cli
-from marktplaats_monitor.cli import destinations
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, Repo, apply_pending
+from marktplaats_bot import cli
+from marktplaats_bot.cli import destinations
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Database, Repo, apply_pending
 
 
 @pytest.fixture
 def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "cli.db"
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_DB_PATH", str(path))
+    monkeypatch.setenv("MARKTPLAATS_BOT_DB_PATH", str(path))
     return path
 
 

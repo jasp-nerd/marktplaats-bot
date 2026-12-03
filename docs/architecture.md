@@ -272,6 +272,6 @@ Marktplaats):
 
 ```bash
 uv run python scripts/seed_demo.py /tmp/demo.db
-MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \
-  MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run
+MARKTPLAATS_BOT_DB_PATH=/tmp/demo.db MARKTPLAATS_BOT_FETCH_MODE=mock \
+  MARKTPLAATS_BOT_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-bot run
 ```

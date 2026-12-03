@@ -1,0 +1,111 @@
+{% import "partials/macros.html" as ui with context %}
+{#
+  The frame around every dashboard page.
+
+  Context every page gets (core.render fills it):
+    lang      "nl" | "en" | "fr"   the page's language (web.i18n.for_request)
+    request   the Starlette request (for the language switcher's way back)
+    nav       which main tab is current: home, searches, alerts, watchlist, status, settings
+    flash     a one-time confirmation line, or None
+    q         the finds search box's text, or None
+    ai_on     whether an AI provider is set up (shows "AI-oordeel" in the listing menu)
+    app       the shell (core.shell): {
+                version, searches_active, searches_total,
+                next_check_s (int|None), tick (0..1, the ring around Rein),
+                alive (bool), blocked ({site, searches, for, long}|None),
+                new_version (core.update_offer|None), theme ("light"|"dark"|"system"),
+                auth (a password is set), exposed (open to the network without one),
+                guess_timezone (ask the browser for its zone once) }
+#}
+<!doctype html>
+<html lang="{{ lang or default_lang }}"{% if app and app.theme in ("light", "dark") %} data-theme="{{ app.theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ t("web.nav.home") }}{% endblock %} · marktplaats-bot</title>
+  {% include "partials/head.html" %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-theme-pref="{{ app.theme if app else 'system' }}"{% if app and app.guess_timezone %} data-guess-tz{% endif %}>
+{% include "partials/icons.svg" %}
+<a class="skip" href="#main">{{ t("web.nav.skip") }}</a>
+
+{% import "partials/banners.html" as bn with context %}
+<div id="banners">
+{% if app %}
+  {% if app.blocked %}{{ bn.blocked(app.blocked) }}{% elif app.new_version %}{{ bn.update(app.new_version) }}{% endif %}
+  {% if app.exposed %}{{ bn.exposed() }}{% endif %}
+{% endif %}
+</div>
+{{ bn.offline() }}
+
+<header class="topbar">
+  <div class="container topbar__row">
+    <a class="brand" href="{{ url('home') }}" aria-label="{{ t('web.nav.brand_label') }}">
+      <span class="brand__mark" data-tick="{{ app.tick if app else 1 }}" data-next-check="{{ app.next_check_s if app and app.next_check_s is not none else '' }}" title="{% if app and app.next_check_s is not none %}{{ t('web.nav.next_check', s=app.next_check_s) }}{% else %}marktplaats-bot{% endif %}">
+        <img src="{{ static('img/rein/rein-head.webp') }}" alt="">
+      </span>
+      <span class="brand__name hide-sm">marktplaats-<span>bot</span></span>
+    </a>
+    <nav class="nav" aria-label="{{ t('web.nav.main') }}">
+      {% for key, ic in [("home", "layout-grid"), ("searches", "search"), ("alerts", "bell"), ("watchlist", "eye"), ("status", "activity"), ("settings", "settings")] %}
+      <a class="nav__link" href="{{ url(key) }}"{% if nav == key %} aria-current="page"{% endif %}>{{ t("web.nav." ~ key) }}{% if key == "home" %} <span class="badge badge--new" data-new-count hidden></span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="topbar__end">
+      {% if app %}
+      <a class="live hide-sm" href="{{ url('status') }}">
+        <i class="pulse{% if not app.searches_active %} pulse--off{% endif %}" aria-hidden="true"></i>
+        <span>{% if app.searches_active %}{{ tn("web.nav.running", app.searches_active) }}{% elif app.searches_total %}{{ t("web.nav.all_paused") }}{% else %}{{ t("web.feed.none_title") }}{% endif %}</span>
+      </a>
+      {% endif %}
+      <button class="btn btn--icon" type="button" data-theme-toggle aria-label="{{ t('web.nav.theme_dark') }}">{{ ui.icon("moon") }}</button>
+      {# One loud button per page: pages with their own main action get a quiet one here. #}
+      <a class="btn {{ 'btn--secondary' if nav in ('searches', 'alerts') else 'btn--primary' }} btn--sm" href="{{ url('search_new') }}">{{ ui.icon("plus", "i-sm") }}<span class="hide-sm">{{ t("web.nav.new_search") }}</span><span class="sr-only show-sm">{{ t("web.nav.new_search") }}</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="main">
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+{% include "partials/footer.html" %}
+
+<nav class="tabbar" aria-label="{{ t('web.nav.main') }}">
+  {% for key, ic in [("home", "layout-grid"), ("searches", "search"), ("alerts", "bell")] %}
+  <a href="{{ url(key) }}"{% if nav == key %} aria-current="page"{% endif %}>{{ ui.icon(ic) }}{{ t("web.nav." ~ key) }}</a>
+  {% endfor %}
+  <button type="button" data-open="more-sheet"{% if nav in ("watchlist", "status", "settings") %} aria-current="page"{% endif %}>{{ ui.icon("menu") }}{{ t("web.nav.more") }}</button>
+</nav>
+
+<dialog class="modal" id="more-sheet" aria-labelledby="more-title">
+  <div class="modal__head"><h2 class="t-h2" id="more-title">{{ t("web.nav.more") }}</h2><button class="btn btn--icon" type="button" data-close aria-label="{{ t('web.common.close') }}">{{ ui.icon("x") }}</button></div>
+  <div class="modal__body">
+    <div class="choices">
+      {% for key, ic in [("watchlist", "eye"), ("status", "activity"), ("settings", "settings")] %}
+      <a class="choice" href="{{ url(key) }}"><span class="choice__icon">{{ ui.icon(ic) }}</span><span class="choice__text"><span class="choice__title">{{ t("web.nav." ~ key) }}</span><span class="choice__desc">{{ t("web.nav." ~ key ~ "_desc") }}</span></span></a>
+      {% endfor %}
+      <button class="choice" type="button" data-theme-toggle><span class="choice__icon">{{ ui.icon("moon") }}</span><span class="choice__text"><span class="choice__title">{{ t("web.nav.dark_mode") }}</span><span class="choice__desc">{{ t("web.nav.dark_mode_desc") }}</span></span></button>
+    </div>
+  </div>
+</dialog>
+
+{# The menu behind every listing's "..." button; the script points it at one listing. #}
+<ul class="menu" id="item-menu" role="menu" hidden>
+  <li role="none"><a role="menuitem" href="#" data-act="open" target="_blank" rel="noopener">{{ ui.icon("external-link") }}{{ t("web.menu.open") }}</a></li>
+  <li role="none"><button role="menuitem" type="button" data-act="watch">{{ ui.icon("trending-down") }}{{ t("web.menu.watch") }}</button></li>
+  <li role="none"><button role="menuitem" type="button" data-act="follow">{{ ui.icon("user") }}{{ t("web.menu.follow") }}</button></li>
+  {% if ai_on %}<li role="none"><button role="menuitem" type="button" data-act="ai">{{ ui.icon("sparkles") }}{{ t("web.menu.ai") }}</button></li>{% endif %}
+  <li role="none"><button role="menuitem" type="button" data-act="copy">{{ ui.icon("link") }}{{ t("web.menu.copy") }}</button></li>
+  <li role="none"><hr></li>
+  <li role="none"><button role="menuitem" type="button" data-act="hide">{{ ui.icon("eye-off") }}{{ t("web.menu.hide") }}</button></li>
+  <li role="none"><button role="menuitem" type="button" data-act="block" class="is-danger">{{ ui.icon("ban") }}{{ t("web.menu.block") }}</button></li>
+</ul>
+
+<div class="toasts" aria-live="polite" id="toasts"{% if flash %} data-flash="{{ flash }}"{% endif %}></div>
+{% block modals %}{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

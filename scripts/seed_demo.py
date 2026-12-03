@@ -1,8 +1,8 @@
 """Fill a fresh database with invented searches, finds and history, for screenshots and demos.
 
     uv run python scripts/seed_demo.py /tmp/demo.db
-    MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \\
-        MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run
+    MARKTPLAATS_BOT_DB_PATH=/tmp/demo.db MARKTPLAATS_BOT_FETCH_MODE=mock \\
+        MARKTPLAATS_BOT_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-bot run
 
 Run the app that way, with the mock scenario: it answers every search with an empty
 Marktplaats search page (in the real response shape), so the demo never talks to
@@ -39,14 +39,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from marktplaats_monitor.ai.judge import Requirement, Verdict
-from marktplaats_monitor.db import Database, Repo, apply_pending
-from marktplaats_monitor.db.models import Decision, Search, market_of
-from marktplaats_monitor.engine.judge import Context, judge
-from marktplaats_monitor.marktplaats import urls
-from marktplaats_monitor.marktplaats.models import Listing, ListingDetail, PriceType
-from marktplaats_monitor.rules import SearchDraft, SearchFilters
-from marktplaats_monitor.web.views import COLORS
+from marktplaats_bot.ai.judge import Requirement, Verdict
+from marktplaats_bot.db import Database, Repo, apply_pending
+from marktplaats_bot.db.models import Decision, Search, market_of
+from marktplaats_bot.engine.judge import Context, judge
+from marktplaats_bot.marktplaats import urls
+from marktplaats_bot.marktplaats.models import Listing, ListingDetail, PriceType
+from marktplaats_bot.rules import SearchDraft, SearchFilters
+from marktplaats_bot.web.views import COLORS
 
 ROOT = Path(__file__).resolve().parents[1]
 PHOTOS = ROOT / "docs" / "media" / "demo"

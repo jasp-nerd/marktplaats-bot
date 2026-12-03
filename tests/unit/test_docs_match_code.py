@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor import __version__
-from marktplaats_monitor.cli import build_parser
-from marktplaats_monitor.config import Settings
+from marktplaats_bot import __version__
+from marktplaats_bot.cli import build_parser
+from marktplaats_bot.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DOC = (ROOT / "docs" / "configuration.md").read_text(encoding="utf-8")
@@ -25,18 +25,18 @@ def test_every_setting_is_documented(field: str) -> None:
 
 @pytest.mark.parametrize("field", sorted(Settings.model_fields))
 def test_every_setting_appears_in_the_example_env(field: str) -> None:
-    assert f"MARKTPLAATS_MONITOR_{field.upper()}" in ENV_EXAMPLE, (
+    assert f"MARKTPLAATS_BOT_{field.upper()}" in ENV_EXAMPLE, (
         f"{field} exists in Settings but is missing from .env.example"
     )
 
 
 def test_documented_settings_all_exist() -> None:
     """The opposite direction: nothing documented that was removed from the code."""
-    known = {f"MARKTPLAATS_MONITOR_{name.upper()}" for name in Settings.model_fields}
+    known = {f"MARKTPLAATS_BOT_{name.upper()}" for name in Settings.model_fields}
     mentioned = {
         line.split("=")[0].removeprefix("# ").strip()
         for line in ENV_EXAMPLE.splitlines()
-        if "MARKTPLAATS_MONITOR_" in line and "=" in line
+        if "MARKTPLAATS_BOT_" in line and "=" in line
     }
 
     assert mentioned <= known, f"documented but gone from the code: {sorted(mentioned - known)}"
@@ -67,11 +67,11 @@ def test_the_readme_does_not_promise_buying() -> None:
 
 def test_the_umbrel_app_names_this_version() -> None:
     """The Umbrel template still pinned 2.1.0 when 2.2.0 was ready to ship."""
-    umbrel = ROOT / "deploy" / "umbrel" / "jasp-marktplaats-monitor"
+    umbrel = ROOT / "deploy" / "umbrel" / "jasp-marktplaats-bot"
     app = (umbrel / "umbrel-app.yml").read_text(encoding="utf-8")
     compose = (umbrel / "docker-compose.yml").read_text(encoding="utf-8")
 
-    image = f"marktplaats-monitor:{__version__}\n"
+    image = f"marktplaats-bot:{__version__}\n"
     assert (f'version: "{__version__}"' in app, image in compose) == (
         True,
         True,

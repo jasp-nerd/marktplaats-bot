@@ -7,8 +7,8 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor.deliver.base import SenderConfigError
-from marktplaats_monitor.deliver.discord import (
+from marktplaats_bot.deliver.base import SenderConfigError
+from marktplaats_bot.deliver.discord import (
     IS_COMPONENTS_V2,
     SUPPRESS_NOTIFICATIONS,
     DiscordSender,
@@ -16,7 +16,7 @@ from marktplaats_monitor.deliver.discord import (
     link_text,
     parse_ref,
 )
-from marktplaats_monitor.deliver.render import DEAL_COLOUR
+from marktplaats_bot.deliver.render import DEAL_COLOUR
 from tests.unit.deliver_helpers import (
     Recorder,
     alert,

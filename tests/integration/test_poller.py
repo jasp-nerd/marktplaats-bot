@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Search, SearchState
-from marktplaats_monitor.engine.pacing import Pacer
-from marktplaats_monitor.engine.poller import (
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Search, SearchState
+from marktplaats_bot.engine.pacing import Pacer
+from marktplaats_bot.engine.poller import (
     CATCH_UP_SILENT_AFTER_S,
     MAX_PAGES,
     Poller,
@@ -19,10 +19,10 @@ from marktplaats_monitor.engine.poller import (
     interval_of,
     window_start,
 )
-from marktplaats_monitor.marktplaats.errors import BlockedError
-from marktplaats_monitor.marktplaats.models import ListingDetail
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft, SearchFilters
+from marktplaats_bot.marktplaats.errors import BlockedError
+from marktplaats_bot.marktplaats.models import ListingDetail
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft, SearchFilters
 from tests.fakes import SPEC, FakeClient, FakeClock, listing, listings
 
 # --- The offeredSince window ---------------------------------------------------------

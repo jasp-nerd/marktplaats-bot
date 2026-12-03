@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor.deals import (
+from marktplaats_bot.deals import (
     TYPICAL_PRICE_MIN_SAMPLES,
     deal_percent,
     tier_for,

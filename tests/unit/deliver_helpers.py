@@ -15,9 +15,9 @@ from typing import Any
 
 import httpx
 
-from marktplaats_monitor.deliver.ratelimit import RateLimits
-from marktplaats_monitor.deliver.render import Alert
-from marktplaats_monitor.marktplaats.models import Listing
+from marktplaats_bot.deliver.ratelimit import RateLimits
+from marktplaats_bot.deliver.render import Alert
+from marktplaats_bot.marktplaats.models import Listing
 
 # 2026-12-03 14:02:09 UTC: a fixed moment, so times and ages in alerts never drift.
 NOW = 1_796_306_529

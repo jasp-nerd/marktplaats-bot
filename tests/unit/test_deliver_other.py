@@ -11,12 +11,12 @@ import apprise
 import httpx
 import pytest
 
-from marktplaats_monitor.deliver.apprise import AppriseSender, escape_markdown, quiet_url
-from marktplaats_monitor.deliver.base import SenderConfigError
-from marktplaats_monitor.deliver.ntfy import NtfySender
-from marktplaats_monitor.deliver.preview import sample_verdict
-from marktplaats_monitor.deliver.webhook import SIGNATURE_HEADER, TIMESTAMP_HEADER, WebhookSender
-from marktplaats_monitor.i18n import Language
+from marktplaats_bot.deliver.apprise import AppriseSender, escape_markdown, quiet_url
+from marktplaats_bot.deliver.base import SenderConfigError
+from marktplaats_bot.deliver.ntfy import NtfySender
+from marktplaats_bot.deliver.preview import sample_verdict
+from marktplaats_bot.deliver.webhook import SIGNATURE_HEADER, TIMESTAMP_HEADER, WebhookSender
+from marktplaats_bot.i18n import Language
 from tests.unit.deliver_helpers import Recorder, alert, instant_limits, listing
 
 

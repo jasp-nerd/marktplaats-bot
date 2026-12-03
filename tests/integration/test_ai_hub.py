@@ -8,13 +8,13 @@ from collections.abc import Callable
 import httpx
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai.config import preset
-from marktplaats_monitor.ai.hub import CONFIG_KEY, KEY_KEY, AiHub
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.marktplaats.models import Listing
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.ai.config import preset
+from marktplaats_bot.ai.hub import CONFIG_KEY, KEY_KEY, AiHub
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.marktplaats.models import Listing
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.unit.test_ai_fakes import Endpoint, chat_reply, verdict_content
 
 

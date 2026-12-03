@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from marktplaats_monitor.engine.pacing import PROBE_EVERY_S, RAMP_S, Pacer
+from marktplaats_bot.engine.pacing import PROBE_EVERY_S, RAMP_S, Pacer
 
 
 class Time:

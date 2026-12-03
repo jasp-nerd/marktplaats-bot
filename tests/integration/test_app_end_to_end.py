@@ -1,6 +1,6 @@
 """The whole app, start to finish, without touching the network.
 
-Uses the same offline mode that `MARKTPLAATS_MONITOR_FETCH_MODE=mock` gives you, with a
+Uses the same offline mode that `MARKTPLAATS_BOT_FETCH_MODE=mock` gives you, with a
 search answer recorded from the live site, so this is also a demonstration that the mode
 works.
 """
@@ -18,15 +18,15 @@ import httpx
 import pytest
 import structlog
 
-from marktplaats_monitor.app import Application
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, Repo, apply_pending
-from marktplaats_monitor.engine.poller import Poller
-from marktplaats_monitor.engine.update.detect import Install, InstallKind
-from marktplaats_monitor.engine.update.releases import LATEST_KEY
-from marktplaats_monitor.engine.update.runner import RESTART_EXIT_CODE
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.app import Application
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Database, Repo, apply_pending
+from marktplaats_bot.engine.poller import Poller
+from marktplaats_bot.engine.update.detect import Install, InstallKind
+from marktplaats_bot.engine.update.releases import LATEST_KEY
+from marktplaats_bot.engine.update.runner import RESTART_EXIT_CODE
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 
 RECORDED = Path(__file__).parent.parent / "fixtures" / "marktplaats" / "search_nl_since.json"
 
@@ -172,7 +172,7 @@ def free_port() -> int:
 def fake_uv(tmp_path: Path) -> Install:
     """uv and the tool environment's Python, as stand-in scripts (see test_self_update)."""
     uv = tmp_path / "uv"
-    uv.write_text("#!/usr/bin/env python3\nprint('Updated marktplaats-monitor')\n")
+    uv.write_text("#!/usr/bin/env python3\nprint('Updated marktplaats-bot')\n")
     python = tmp_path / "python"
     python.write_text("#!/usr/bin/env python3\nprint('99.0.0')\n")
     for script in (uv, python):

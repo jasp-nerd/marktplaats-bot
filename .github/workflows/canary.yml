@@ -52,7 +52,7 @@ jobs:
       - name: Search, read rows and a listing for real
         run: |
           for attempt in 1 2 3; do
-            if uv run python -m marktplaats_monitor.marktplaats.canary; then
+            if uv run python -m marktplaats_bot.marktplaats.canary; then
               exit 0
             fi
             echo "::warning::attempt $attempt failed, retrying"

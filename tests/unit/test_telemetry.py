@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 import structlog
 
-from marktplaats_monitor import telemetry
-from marktplaats_monitor.telemetry import errors, recorder
-from marktplaats_monitor.telemetry.scrub import MAX_LENGTH, scrub
-from marktplaats_monitor.telemetry.service import asyncio_errors
+from marktplaats_bot import telemetry
+from marktplaats_bot.telemetry import errors, recorder
+from marktplaats_bot.telemetry.scrub import MAX_LENGTH, scrub
+from marktplaats_bot.telemetry.service import asyncio_errors
 
 # --- Scrubbing --------------------------------------------------------------------------
 
@@ -124,7 +124,7 @@ def test_frames_from_the_package_carry_their_line_of_code() -> None:
     ours = [f for f in frames if f["in_app"]]
 
     assert ours, frames
-    assert ours[-1]["filename"] == "marktplaats_monitor/telemetry/scrub.py"
+    assert ours[-1]["filename"] == "marktplaats_bot/telemetry/scrub.py"
     assert ours[-1]["context_line"]
 
 

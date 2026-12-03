@@ -17,14 +17,14 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor import __version__
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.engine.update import schedule
-from marktplaats_monitor.engine.update.detect import Install, InstallKind
-from marktplaats_monitor.engine.update.releases import LATEST_KEY
-from marktplaats_monitor.engine.update.runner import (
+from marktplaats_bot import __version__
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.engine.update import schedule
+from marktplaats_bot.engine.update.detect import Install, InstallKind
+from marktplaats_bot.engine.update.releases import LATEST_KEY
+from marktplaats_bot.engine.update.runner import (
     PENDING_KEY,
     Phase,
     Updater,
@@ -32,8 +32,8 @@ from marktplaats_monitor.engine.update.runner import (
     finish_pending,
     last_outcome,
 )
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import listing
 
 NEWER = "99.0.0"
@@ -55,7 +55,7 @@ def fake_uv(tmp_path: Path, *, exit_code: int = 0, sleep_s: float = 0) -> Path:
         "{'argv': sys.argv[1:], 'tool_dir': os.environ.get('UV_TOOL_DIR')}))\n"
         f"time.sleep({sleep_s})\n"
         "print('Resolved 40 packages in 812ms')\n"
-        f"print('Updated marktplaats-monitor v{__version__} -> v{NEWER}')\n"
+        f"print('Updated marktplaats-bot v{__version__} -> v{NEWER}')\n"
         f"sys.exit({exit_code})",
     )
 
@@ -119,7 +119,7 @@ async def test_the_upgrade_runs_uv_on_this_copys_tool_folder(
 
     call = json.loads((tmp_path / "uv-call.json").read_text())
     assert call == {
-        "argv": ["tool", "upgrade", "marktplaats-monitor", "--no-progress"],
+        "argv": ["tool", "upgrade", "marktplaats-bot", "--no-progress"],
         "tool_dir": str(tmp_path / "tools"),
     }
 
@@ -129,9 +129,7 @@ async def test_what_uv_prints_is_kept_for_the_dashboard(
 ) -> None:
     updater = await update(updater_for(settings, released, uv_install(tmp_path)))
 
-    assert (
-        f"Updated marktplaats-monitor v{__version__} -> v{NEWER}" in updater.status("en")["output"]
-    )
+    assert f"Updated marktplaats-bot v{__version__} -> v{NEWER}" in updater.status("en")["output"]
 
 
 async def test_a_note_is_left_for_the_next_start(
@@ -153,7 +151,7 @@ async def test_without_a_supervisor_it_installs_and_says_how_to_restart(
     )
 
     assert (updater.phase, stop.is_set()) == (Phase.INSTALLED, False)
-    assert "marktplaats-monitor run" in updater.status("en")["message"]
+    assert "marktplaats-bot run" in updater.status("en")["message"]
 
 
 async def test_a_failing_upgrade_keeps_the_app_running_and_says_so(
@@ -228,7 +226,7 @@ async def test_pipx_installs_upgrade_with_pipx(
 
     assert json.loads((tmp_path / "uv-call.json").read_text())["argv"] == [
         "upgrade",
-        "marktplaats-monitor",
+        "marktplaats-bot",
     ]
 
 

@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.marktplaats.models import SiteKey
-from marktplaats_monitor.marktplaats.taxonomy import (
+from marktplaats_bot.marktplaats.models import SiteKey
+from marktplaats_bot.marktplaats.taxonomy import (
     categories,
     category,
     l1_by_slug,

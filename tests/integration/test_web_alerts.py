@@ -19,13 +19,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from marktplaats_monitor import managed
-from marktplaats_monitor.botctl import claim_pairing
-from marktplaats_monitor.botctl.backend import ChatInfo
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.web.routes.alerts import morning_label, quiet_end
+from marktplaats_bot import managed
+from marktplaats_bot.botctl import claim_pairing
+from marktplaats_bot.botctl.backend import ChatInfo
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.web.routes.alerts import morning_label, quiet_end
 from tests.fakes import listing
 from tests.integration.web_kit import Outgoing, add_search, text_of
 
@@ -505,7 +505,7 @@ def test_a_token_from_the_environment_is_changed_there(
 
     answer = _token(client, GOOD)
 
-    assert "MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN" in answer.json()["message"]
+    assert "MARKTPLAATS_BOT_TELEGRAM_BOT_TOKEN" in answer.json()["message"]
 
 
 # --- Telegram: connecting a chat --------------------------------------------------------
@@ -597,7 +597,7 @@ async def test_pairing_with_a_refused_token_says_why_and_makes_nothing(
     answer = refused_from_env.post("/destinations/telegram/pair", json={}, headers=JSON)
 
     assert (answer.status_code, await repo.destinations.all()) == (400, [])
-    assert "MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN" in answer.json()["message"]
+    assert "MARKTPLAATS_BOT_TELEGRAM_BOT_TOKEN" in answer.json()["message"]
 
 
 def test_the_page_says_a_refused_token_cannot_connect_a_chat(

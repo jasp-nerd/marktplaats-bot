@@ -7,17 +7,17 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor.deliver.base import SenderConfigError
-from marktplaats_monitor.deliver.preview import (
+from marktplaats_bot.deliver.base import SenderConfigError
+from marktplaats_bot.deliver.preview import (
     SAMPLE_PHOTO_PATH,
     SAMPLE_SEARCH,
     preview_payload,
     sample_alert,
     send_test,
 )
-from marktplaats_monitor.deliver.render import view
-from marktplaats_monitor.deliver.senders import build_sender
-from marktplaats_monitor.i18n import Language, t
+from marktplaats_bot.deliver.render import view
+from marktplaats_bot.deliver.senders import build_sender
+from marktplaats_bot.i18n import Language, t
 from tests.unit.deliver_helpers import (
     NOW,
     TOKEN,

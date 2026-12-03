@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from marktplaats_monitor.deliver.base import SendResult
-from marktplaats_monitor.deliver.ratelimit import RateLimits
-from marktplaats_monitor.deliver.sendloop import Message, Outcome, combine, send_all
+from marktplaats_bot.deliver.base import SendResult
+from marktplaats_bot.deliver.ratelimit import RateLimits
+from marktplaats_bot.deliver.sendloop import Message, Outcome, combine, send_all
 
 
 def batch() -> list[Message]:
