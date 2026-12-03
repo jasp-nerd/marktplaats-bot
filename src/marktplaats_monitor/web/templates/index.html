@@ -133,7 +133,7 @@
   {% endif %}
   {% if show == "hidden" %}<span>{{ t("web.feed.hidden_hint") }}</span>
   {% elif app.searches_active %}<span class="row"><i class="pulse" aria-hidden="true"></i>{{ t("web.feed.live_hint") }}</span>
-  {% else %}<span class="row">{{ ui.icon("pause", "i-sm") }}{{ t("web.feed.empty_paused") }} <a href="{{ url('searches') }}">{{ t("web.feed.resume_one") }}</a></span>{% endif %}
+  {% else %}<span class="row row--top resultline__note">{{ ui.icon("pause", "i-sm") }}<span>{{ t("web.feed.empty_paused") }} <a href="{{ url('searches') }}">{{ t("web.feed.resume_one") }}</a></span></span>{% endif %}
 </div>
 
 {# Also there, hidden, above a full list: hiding or blocking its last row shows it. #}
