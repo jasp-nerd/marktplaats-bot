@@ -1,0 +1,21 @@
+/* The AI provider card (setup and Settings): show the fields of the picked provider and
+ * test the connection before saving. The OpenRouter button is a plain link: the app
+ * sends the browser to OpenRouter and gets the key back on its own address. */
+import { $, $$, send, str } from "../lib/dom.js";
+
+export function init() {
+  $$("[data-ai]").forEach((box) => {
+    const result = $("[data-ai-result]", box);
+    $("[data-ai-test]", box)?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      result.className = "help";
+      result.textContent = str("ai_testing");
+      const form = box.closest("form");
+      const { ok, data } = await send("/api/ai/test", new FormData(form));
+      button.disabled = false;
+      result.className = ok ? "help help--ok" : "help help--error";
+      result.textContent = data.message || str(ok ? "ai_ok" : "failed");
+    });
+  });
+}
