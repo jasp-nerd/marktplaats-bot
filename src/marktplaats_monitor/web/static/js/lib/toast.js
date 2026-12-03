@@ -15,7 +15,15 @@ export function toast(text, { action = null, onAction = null, ms = action ? 1000
   setTimeout(() => note.remove(), ms);
 }
 
+// A confirmation that has to survive the page loading again (a form that moves on).
+export function toastAfterLoad(text) {
+  try { sessionStorage.setItem("mm-toast", text); } catch { /* private mode: no toast then */ }
+}
+
 export function init() {
   const box = $("#toasts");
   if (box && box.dataset.flash) toast(box.dataset.flash);
+  let carried = null;
+  try { carried = sessionStorage.getItem("mm-toast"); sessionStorage.removeItem("mm-toast"); } catch { /* none */ }
+  if (carried) toast(carried);
 }
