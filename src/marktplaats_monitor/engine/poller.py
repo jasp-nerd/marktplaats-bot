@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 
 from marktplaats_monitor import telemetry
 from marktplaats_monitor.db import Repo
+from marktplaats_monitor.db.listings import SearchChangedError
 from marktplaats_monitor.db.models import Decision, Search, SearchState
 from marktplaats_monitor.engine import quiet
 from marktplaats_monitor.engine.ai import GATE_WAIT_S, AiRunner
@@ -212,9 +213,14 @@ class Poller:
             decisions = self._seed(search, new, context, sample=state.last_success_at is None)
         else:
             decisions = await self._judge(search, new, context, now=now, tz=tz, details=details)
-        queued = await self._repo.listings.record_check(
-            search, decisions, at=int(now), window_from_ms=since_ms
-        )
+        try:
+            queued = await self._repo.listings.record_check(
+                search, decisions, at=int(now), window_from_ms=since_ms
+            )
+        except SearchChangedError:
+            # Edited mid-check: the next check, of the version stored, finds these again.
+            log.info("poller.search_changed", search_id=search.id)
+            return 0, 0
         if search.filters.quiet_mode == "summary" and search.filters.quiet_start is not None:
             local = datetime.fromtimestamp(now, tz)
             if (

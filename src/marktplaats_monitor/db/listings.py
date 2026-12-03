@@ -70,6 +70,15 @@ async def store_listings(
     await conn.executemany(RECORD_PRICE, [price_values(listing, at) for listing, _ in rows])
 
 
+class SearchChangedError(Exception):
+    """The search was edited while it was being checked, so the check is out of date.
+
+    An edit that changes what a search fetches makes its next check silent again; a check
+    of the old version finishing after the edit must not record a success on top of that,
+    or the first check of the new version would announce everything it finds.
+    """
+
+
 class Listings:
     def __init__(self, db: Database, *, keep_raw: bool = False) -> None:
         self._db = db
@@ -119,10 +128,13 @@ class Listings:
 
         `decisions` holds only listings the search had not seen. Listings that are sent, or
         held for a morning summary, are stored in full; the rest only in the seen-set.
+        Raises `SearchChangedError`, recording nothing, when `search` is no longer the
+        version stored.
         """
         kept = [d for d in decisions if d.verdict in ("sent", "quiet")]
         queued = 0
         async with self._db.transaction() as conn:
+            await _ensure_current(conn, search)
             if kept:
                 await store_listings(
                     conn, ((d.listing, d) for d in kept), at, keep_raw=self._keep_raw
@@ -192,6 +204,19 @@ class Listings:
             "UPDATE search_listings SET ai_state = ? WHERE search_id = ? AND dedup_key = ?",
             (state, search_id, dedup_key),
         )
+
+
+async def _ensure_current(conn: aiosqlite.Connection, search: Search) -> None:
+    async with conn.execute(
+        "SELECT spec_key, updated_at FROM searches WHERE id = ?", (search.id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+    # A search deleted meanwhile is the caller's to notice: its rows have nowhere to go.
+    if row is not None and (row["spec_key"], row["updated_at"]) != (
+        search.spec_key,
+        search.updated_at,
+    ):
+        raise SearchChangedError
 
 
 async def _queue_alerts(

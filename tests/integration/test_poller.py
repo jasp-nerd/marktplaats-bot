@@ -307,3 +307,18 @@ async def test_a_refusal_records_nothing_and_says_how_long_to_wait(setup: Setup)
 
 def _days_ago(clock: FakeClock, days: int) -> datetime:
     return datetime.fromtimestamp(clock.now, UTC) - timedelta(days=days)
+
+
+async def test_a_check_of_a_search_edited_meanwhile_is_discarded(setup: Setup) -> None:
+    """Changing what a search fetches makes its next check silent; a check of the old
+    version finishing after the edit must not undo that and announce old listings."""
+    search = await setup.search()
+    await setup.check(search)
+    setup.client.add(listing(2))
+    edited = search.draft().model_copy(update={"spec": SearchSpec(site="nl", query="racefiets")})
+    await setup.repo.searches.update(search.id, edited)
+
+    await setup.check(search)
+
+    assert await setup.outbox() == []
+    assert (await setup.repo.searches.state(search.id)).last_success_at is None
