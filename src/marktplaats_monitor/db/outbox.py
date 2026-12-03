@@ -214,14 +214,6 @@ class Outbox:
         value = await self._db.fetch_value("SELECT MAX(sent_at) FROM outbox WHERE status = 'sent'")
         return int(value) if value is not None else None
 
-    async def last_sent_by_destination(self) -> dict[int, int]:
-        """When each destination last took an alert, by destination id."""
-        rows = await self._db.fetch_all(
-            "SELECT destination_id, MAX(sent_at) AS at FROM outbox "
-            "WHERE status = 'sent' AND sent_at IS NOT NULL GROUP BY destination_id"
-        )
-        return {row["destination_id"]: int(row["at"]) for row in rows}
-
     async def failed_since(self, since: int, *, limit: int = 50) -> list[FailedAlert]:
         """Alerts given up on since `since`, newest first."""
         rows = await self._db.fetch_all(

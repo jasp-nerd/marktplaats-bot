@@ -114,6 +114,16 @@ async def test_a_find_goes_out_and_its_message_id_is_kept(telegram: Harness) -> 
     assert await telegram.refs() == ["tg:42:1:p"]
 
 
+async def test_a_delivery_is_kept_as_the_last_success(telegram: Harness) -> None:
+    search = await add_search(telegram.repo)
+    await find(telegram.repo, search, listing(2472737301))
+
+    await telegram.dispatcher.drain()
+
+    [place] = await telegram.repo.destinations.all()
+    assert place.last_success_at is not None
+
+
 async def test_the_ai_verdict_edits_the_alert_already_sent(telegram: Harness) -> None:
     repo = telegram.repo
     search = await add_search(repo)

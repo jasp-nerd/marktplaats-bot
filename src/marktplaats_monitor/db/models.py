@@ -145,6 +145,7 @@ class Destination:
     deactivated_reason: str | None = None
     paused_until: int | None = None
     paused_reason: str | None = None
+    last_success_at: int | None = None
 
     def is_paused(self, now: int) -> bool:
         return self.paused_until is not None and now < self.paused_until
