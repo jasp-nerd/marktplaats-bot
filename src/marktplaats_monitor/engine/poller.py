@@ -19,7 +19,8 @@ What counts as new rests on two things Marktplaats gives us:
 A search's first check is silent: it records what is there and announces nothing (unless
 the search asks for one sample). So is a check after a long gap, such as a laptop that
 slept through the night: listings from hours ago are not news, and a morning flood is how
-people learn to ignore a tool. A long gap is an hour, or three intervals for a search
+people learn to ignore a tool; one message then says how many matches came in meanwhile,
+with a link to the search. A long gap is an hour, or three intervals for a search
 checked less often than every twenty minutes: an hourly search's ordinary check is not a
 gap. Every check that is not silent asks for everything since the last good one, so
 nothing between two announced checks goes unjudged.
@@ -236,7 +237,15 @@ class Poller:
             decisions = await self._judge(search, new, context, now=now, tz=tz, details=details)
         try:
             queued = await self._repo.listings.record_check(
-                search, decisions, at=int(now), window_from_ms=since_ms
+                search,
+                decisions,
+                at=int(now),
+                window_from_ms=since_ms,
+                catch_up_at=(
+                    self._catch_up_at(search, now, tz)
+                    if silent and state.last_success_at is not None
+                    else None
+                ),
             )
         except SearchChangedError:
             # Edited mid-check: the next check, of the version stored, finds these again.
@@ -256,6 +265,16 @@ class Poller:
         if decisions and silent:
             log.info("poller.seeded", search_id=search.id, listings=len(decisions))
         return queued, len(new)
+
+    def _catch_up_at(self, search: Search, now: float, tz: ZoneInfo) -> int | None:
+        """When to say what a catch-up only recorded: now, after quiet hours, or never
+        (muted, or quiet hours that drop alerts)."""
+        if search.is_muted(int(now)):
+            return None
+        quiet_end = _quiet_end(search, now, tz)
+        if quiet_end is None:
+            return int(now)
+        return None if search.filters.quiet_mode == "drop" else quiet_end
 
     def _seed(
         self, search: Search, new: list[Listing], context: Context, *, sample: bool

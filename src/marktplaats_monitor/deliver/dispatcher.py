@@ -255,10 +255,12 @@ def to_alert(notification: PendingNotification, context: AlertContext) -> Alert 
 
 
 def summary_text(notification: PendingNotification, context: AlertContext) -> str:
-    """The morning message about what matched during quiet hours."""
+    """The message about what matched during quiet hours, or while checks could not run
+    (a catch-up after a long gap records its finds without announcing each)."""
     count = notification.payload.get("count")
     n = count if isinstance(count, int) else 0
-    lines = [plural("alert.summary", context.language, n, name=notification.source_name)]
+    key = "alert.catch_up" if notification.payload.get("reason") == "catch_up" else "alert.summary"
+    lines = [plural(key, context.language, n, name=notification.source_name)]
     link = (
         context.search_links.get(notification.search_id)
         if notification.search_id is not None

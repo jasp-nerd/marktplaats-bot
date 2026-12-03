@@ -123,11 +123,15 @@ class Listings:
         *,
         at: int,
         window_from_ms: int | None,
+        catch_up_at: int | None = None,
     ) -> int:
         """Store one successful check of one search. Returns how many alerts were queued.
 
         `decisions` holds only listings the search had not seen. Listings that are sent, or
         held for a morning summary, are stored in full; the rest only in the seen-set.
+        `catch_up_at`, for a check after a long gap that only recorded its finds: when to
+        send one message saying how many of them matched (a moment after `at` holds it,
+        as quiet hours do).
         Raises `SearchChangedError`, recording nothing, when `search` is no longer the
         version stored.
         """
@@ -165,6 +169,8 @@ class Listings:
             for decision in decisions:
                 if decision.verdict == "sent":
                     queued += await _queue_alerts(conn, search.id, decision, at)
+            if catch_up_at is not None:
+                await _queue_catch_up(conn, search.id, decisions, at, catch_up_at)
             await _record_success(conn, search.id, decisions, at, window_from_ms)
         return queued
 
@@ -236,6 +242,44 @@ async def _queue_alerts(
         },
     )
     return max(cursor.rowcount, 0)
+
+
+async def _queue_catch_up(
+    conn: aiosqlite.Connection,
+    search_id: int,
+    decisions: Sequence[Decision],
+    at: int,
+    due: int,
+) -> None:
+    """One `summary` per destination about the matches a catch-up only recorded."""
+    # Oldest first in `decisions`; a summary lists the newest first.
+    keys = [
+        d.listing.dedup_key
+        for d in reversed(decisions)
+        if d.verdict == "seeded" and d.reason is None
+    ]
+    if not keys:
+        return
+    payload = dumps(
+        {
+            "search_id": search_id,
+            "count": len(keys),
+            "keys": keys[:SUMMARY_KEYS],
+            "reason": "catch_up",
+        }
+    )
+    await conn.execute(
+        "INSERT INTO outbox (kind, search_id, destination_id, payload_json, held_until, "
+        "next_attempt_at, created_at) SELECT 'summary', :search, id, :payload, :held, :due, :at "
+        f"FROM ({_ROUTED})",
+        {
+            "search": search_id,
+            "payload": payload,
+            "held": due if due > at else None,
+            "due": due,
+            "at": at,
+        },
+    )
 
 
 async def _write_rejections(

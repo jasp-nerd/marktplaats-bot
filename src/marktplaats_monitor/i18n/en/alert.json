@@ -90,6 +90,8 @@
   "alert.problem.webhook_not_found": "Nothing answers at this webhook address (404). Check the link.",
   "alert.problem.webhook_refused": "The webhook refused the message. Check your receiver's log for why.",
   "alert.problem.apprise_failed": "None of the Apprise services accepted the message. Check the links, and for email the app password.",
+  "alert.catch_up.one": "{n} new listing turned up for “{name}” while the monitor could not check.",
+  "alert.catch_up.other": "{n} new listings turned up for “{name}” while the monitor could not check.",
   "alert.summary.one": "{n} new listing turned up for “{name}” during your quiet hours.",
   "alert.summary.other": "{n} new listings turned up for “{name}” during your quiet hours.",
   "alert.summary.open": "See them: {url}"

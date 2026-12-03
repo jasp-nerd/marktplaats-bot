@@ -268,6 +268,23 @@ async def test_a_morning_summary_names_the_search_and_links_it(telegram: Harness
     assert set((await telegram.statuses()).values()) == {"sent"}
 
 
+async def test_a_catch_up_message_says_the_finds_came_in_while_checks_could_not_run(
+    telegram: Harness,
+) -> None:
+    repo = telegram.repo
+    search = await add_search(repo)
+    at = int(time.time())
+    await repo.listings.record_check(search, [], at=at - 7200, window_from_ms=None)
+    seeded = [Decision(listing("m1"), "seeded"), Decision(listing("m2"), "seeded")]
+    await repo.listings.record_check(search, seeded, at=at, window_from_ms=None, catch_up_at=at)
+
+    await telegram.dispatcher.drain()
+
+    text = telegram.recorder.payload()["text"]
+    assert "Terwijl de monitor niet kon kijken, zijn er 2 advertenties bijgekomen" in text
+    assert "https://www.marktplaats.nl/q/racefiets/" in text
+
+
 async def test_a_price_drop_on_a_watched_listing_shows_the_old_price(
     telegram: Harness,
 ) -> None:

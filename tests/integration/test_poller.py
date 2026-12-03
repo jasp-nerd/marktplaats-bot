@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -174,6 +175,53 @@ async def test_a_slow_search_announces_what_its_next_check_finds(
     setup.client.add(listing(9))
 
     assert (await setup.check(search)).queued == 1
+
+
+async def test_after_a_long_gap_one_message_says_how_many_matches_came_in(
+    setup: Setup,
+) -> None:
+    search = await setup.search(filters={"exclude_terms": ["kapot"]})
+    await setup.check(search)
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(7), listing(8, title="Fiets kapot"), listing(9))
+
+    await setup.check(search)
+
+    [row] = await setup.repo.db.fetch_all("SELECT kind, payload_json FROM outbox")
+    assert (row["kind"], json.loads(row["payload_json"])) == (
+        "summary",
+        {"search_id": search.id, "count": 2, "keys": ["nl:m9", "nl:m7"], "reason": "catch_up"},
+    )
+
+
+async def test_a_catch_up_during_quiet_hours_is_told_when_they_end(setup: Setup) -> None:
+    hour = int(setup.clock.now // 3600 % 24)
+    search = await setup.search(
+        filters={"quiet_start": f"{hour:02d}:00", "quiet_end": f"{(hour + 3) % 24:02d}:00"}
+    )
+    await setup.check(search)
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(9))
+
+    await setup.check(search)
+
+    [row] = await setup.outbox()
+    assert (row["kind"], row["next_attempt_at"] % 3600) == ("summary", 0)
+    assert row["next_attempt_at"] > setup.clock.now
+
+
+async def test_a_muted_search_says_nothing_about_a_catch_up(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    await setup.repo.searches.mute(search.id, int(setup.clock.now) + 86_400)
+    muted = await setup.repo.searches.get(search.id)
+    assert muted is not None
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(9))
+
+    await setup.check(muted)
+
+    assert await setup.outbox() == []
 
 
 async def test_pages_are_followed_while_they_hold_unseen_listings(setup: Setup) -> None:

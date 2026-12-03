@@ -39,7 +39,9 @@ DESTINATION_KINDS: tuple[DestinationKind, ...] = (
 #   unreserved     ... and is available again
 #   gone           a watched listing was sold or removed
 #   seller_upload  a followed seller placed something new
-#   summary        what matched during quiet hours (payload: search_id, count, keys)
+#   summary        what matched during quiet hours, or (payload reason "catch_up") what a
+#                  check after a long gap recorded without announcing (payload: search_id,
+#                  count, keys)
 OutboxKind = Literal[
     "listing",
     "ai_update",
