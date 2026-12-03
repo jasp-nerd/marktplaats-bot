@@ -296,7 +296,16 @@ def test_the_button_is_refused_from_another_site(
 def test_the_button_starts_an_update(
     tmp_path: Path, with_install: Callable[[Install], TestClient]
 ) -> None:
-    answer = with_install(uv_install(tmp_path)).post("/api/update", headers={"Origin": BASE})
+    """The fake uv waits for the test, so the upgrade is still running when the answer is
+    read: an uv that failed at once made this depend on how fast the runner was."""
+    install = uv_install(tmp_path)
+    go = tmp_path / "go"
+    assert install.tool is not None
+    install.tool.write_text(f'#!/bin/sh\nwhile [ ! -e "{go}" ]; do sleep 0.02; done\nexit 1\n')
+    try:
+        answer = with_install(install).post("/api/update", headers={"Origin": BASE})
+    finally:
+        go.touch()
 
     assert (answer.status_code, answer.json()["phase"]) == (202, "upgrading")
 
