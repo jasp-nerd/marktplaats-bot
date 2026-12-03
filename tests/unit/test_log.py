@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 import pytest
 import structlog
 
-from marktplaats_monitor import log
-from marktplaats_monitor.log import local_timestamps
+from marktplaats_bot import log
+from marktplaats_bot.log import local_timestamps
 
 
 def test_log_timestamps_use_the_configured_time_zone_with_its_offset() -> None:

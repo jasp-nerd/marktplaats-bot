@@ -4,7 +4,7 @@ Not legal advice. This is what the project assumes and why, so you can decide fo
 
 ## Marktplaats' terms and robots.txt
 
-marktplaats-monitor reads the same public search results the Marktplaats, 2dehands and
+marktplaats-bot reads the same public search results the Marktplaats, 2dehands and
 2ememain websites load in your browser: a JSON request to `/lrp/api/search`, as a
 logged-out visitor. It does not log in, does not open pages a visitor can't, and does not
 get round any protection.
@@ -89,7 +89,7 @@ mirror is not.
 ## The name
 
 "Marktplaats", "2dehands" and "2ememain" are trademarks of their owners and are used here
-only to say which sites the app works with. marktplaats-monitor is an independent open-source
+only to say which sites the app works with. marktplaats-bot is an independent open-source
 project, not affiliated with or endorsed by Marktplaats, 2dehands, 2ememain or Adevinta, and
 it does not use their logos.
 

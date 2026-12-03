@@ -11,10 +11,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from marktplaats_monitor.ai import detect
-from marktplaats_monitor.ai.config import AiConfig, preset
-from marktplaats_monitor.ai.judge import judge
-from marktplaats_monitor.ai.providers import (
+from marktplaats_bot.ai import detect
+from marktplaats_bot.ai.config import AiConfig, preset
+from marktplaats_bot.ai.judge import judge
+from marktplaats_bot.ai.providers import (
     AiError,
     CodexCliProvider,
     CommandProvider,

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor import cli, control, instance, shortcuts
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.i18n import Language
+from marktplaats_bot import cli, control, instance, shortcuts
+from marktplaats_bot.config import Settings
+from marktplaats_bot.i18n import Language
 
 
 @pytest.fixture
@@ -44,8 +44,8 @@ def test_a_second_copy_is_refused_and_told_where_the_first_is(settings: Settings
 def test_a_run_file_left_by_a_crash_does_not_count(settings: Settings) -> None:
     where = instance.folder(settings)
     where.mkdir(parents=True)
-    (where / "marktplaats-monitor.lock").write_text("\n")
-    (where / "marktplaats-monitor.run.json").write_text(
+    (where / "marktplaats-bot.lock").write_text("\n")
+    (where / "marktplaats-bot.run.json").write_text(
         '{"pid": 1, "port": 8090, "version": "x", "started_at": 0}'
     )
 
@@ -73,7 +73,7 @@ def test_a_launch_agent_for_this_database_is_the_service(
 ) -> None:
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True)
-    plist = {"EnvironmentVariables": {"MARKTPLAATS_MONITOR_DB_PATH": str(settings.db_path)}}
+    plist = {"EnvironmentVariables": {"MARKTPLAATS_BOT_DB_PATH": str(settings.db_path)}}
     (agents / f"{control.LAUNCHD_LABEL}.plist").write_bytes(plistlib.dumps(plist))
 
     found = control.installed_service(settings, platform="darwin", home=tmp_path / "home")
@@ -87,7 +87,7 @@ def test_a_launch_agent_for_another_database_is_left_alone(
     """A copy tried out with its own database must never start the installed one."""
     agents = tmp_path / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True)
-    plist = {"EnvironmentVariables": {"MARKTPLAATS_MONITOR_DB_PATH": str(tmp_path / "other.db")}}
+    plist = {"EnvironmentVariables": {"MARKTPLAATS_BOT_DB_PATH": str(tmp_path / "other.db")}}
     (agents / f"{control.LAUNCHD_LABEL}.plist").write_bytes(plistlib.dumps(plist))
 
     assert control.installed_service(settings, platform="darwin", home=tmp_path / "home") is None
@@ -98,7 +98,7 @@ def test_a_systemd_unit_for_this_database_is_the_service(
 ) -> None:
     unit = tmp_path / "home" / ".config" / "systemd" / "user" / control.SYSTEMD_UNIT
     unit.parent.mkdir(parents=True)
-    unit.write_text(f'[Service]\nEnvironment="MARKTPLAATS_MONITOR_DB_PATH={settings.db_path}"\n')
+    unit.write_text(f'[Service]\nEnvironment="MARKTPLAATS_BOT_DB_PATH={settings.db_path}"\n')
 
     found = control.installed_service(
         settings, platform="linux", home=tmp_path / "home", environ={}
@@ -136,7 +136,7 @@ def test_a_browser_only_opens_where_someone_can_see_it(
 
 def test_with_an_icon_people_are_sent_to_it(settings: Settings) -> None:
     instance.folder(settings).mkdir(parents=True)
-    (instance.folder(settings) / "marktplaats-monitor.shortcuts").write_text("{}")
+    (instance.folder(settings) / "marktplaats-bot.shortcuts").write_text("{}")
 
     assert "Applications" in control.how_to_start(settings, "en", "darwin")
     assert "Start menu" in control.how_to_start(settings, "en", "win32")
@@ -144,16 +144,16 @@ def test_with_an_icon_people_are_sent_to_it(settings: Settings) -> None:
 
 def test_without_an_icon_people_are_sent_to_the_terminal(settings: Settings) -> None:
     assert control.how_to_start(settings, "en", "darwin") == (
-        "To start it again, type marktplaats-monitor in Terminal."
+        "To start it again, type marktplaats-bot in Terminal."
     )
     assert control.how_to_start(settings, "en", "win32") == (
-        "To start it again, type marktplaats-monitor in PowerShell."
+        "To start it again, type marktplaats-bot in PowerShell."
     )
 
 
 @pytest.mark.parametrize(
     ("language", "words"),
-    [("nl", "Typ marktplaats-monitor in Terminal"), ("fr", "tapez marktplaats-monitor")],
+    [("nl", "Typ marktplaats-bot in Terminal"), ("fr", "tapez marktplaats-bot")],
 )
 def test_how_to_start_speaks_the_readers_language(
     settings: Settings, language: Language, words: str
@@ -167,22 +167,22 @@ def test_how_to_start_speaks_the_readers_language(
 def test_the_mac_icon_is_an_app_that_opens_the_dashboard(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-monitor"))
+    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-bot"))
     home = tmp_path / "home"
 
     made = shortcuts.make(settings, platform="darwin", home=home)
 
-    app = home / "Applications" / "marktplaats-monitor.app"
+    app = home / "Applications" / "marktplaats-bot.app"
     assert made == [app]
     info = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
-    assert info["CFBundleExecutable"] == "marktplaats-monitor"
-    script = (app / "Contents" / "MacOS" / "marktplaats-monitor").read_text()
+    assert info["CFBundleExecutable"] == "marktplaats-bot"
+    script = (app / "Contents" / "MacOS" / "marktplaats-bot").read_text()
     assert script == (
         "#!/bin/sh\n"
-        f"export MARKTPLAATS_MONITOR_DB_PATH={settings.db_path.resolve()}\n"
-        "exec /opt/vb/bin/marktplaats-monitor open --gui\n"
+        f"export MARKTPLAATS_BOT_DB_PATH={settings.db_path.resolve()}\n"
+        "exec /opt/vb/bin/marktplaats-bot open --gui\n"
     )
-    assert (app / "Contents" / "Resources" / "marktplaats-monitor.icns").stat().st_size > 0
+    assert (app / "Contents" / "Resources" / "marktplaats-bot.icns").stat().st_size > 0
     assert shortcuts.made(settings)
 
     shortcuts.remove(settings, platform="darwin", home=home)
@@ -198,8 +198,8 @@ def test_the_windows_icons_are_read_back_on_a_german_windows(
     # (0x81 in cp850) is no character at all.
     places = [
         r"C:\Users\Jürgen\AppData\Roaming\Microsoft\Windows\Start Menu\Programs"
-        r"\marktplaats-monitor.lnk",
-        r"C:\Users\Jürgen\Desktop\marktplaats-monitor.lnk",
+        r"\marktplaats-bot.lnk",
+        r"C:\Users\Jürgen\Desktop\marktplaats-bot.lnk",
     ]
 
     def powershell(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -209,7 +209,7 @@ def test_the_windows_icons_are_read_back_on_a_german_windows(
         encoding = str(kwargs.get("encoding") or "cp1252")
         return subprocess.CompletedProcess(command, 0, out.decode(encoding), "")
 
-    monkeypatch.setattr(shortcuts, "executable", lambda: Path(r"C:\vb\marktplaats-monitor.exe"))
+    monkeypatch.setattr(shortcuts, "executable", lambda: Path(r"C:\vb\marktplaats-bot.exe"))
     monkeypatch.setattr(subprocess, "run", powershell)
 
     assert shortcuts.make(settings, platform="win32") == [Path(place) for place in places]
@@ -218,7 +218,7 @@ def test_the_windows_icons_are_read_back_on_a_german_windows(
 def test_the_linux_icon_is_a_menu_entry(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-monitor"))
+    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-bot"))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     home = tmp_path / "home"
 
@@ -226,8 +226,8 @@ def test_the_linux_icon_is_a_menu_entry(
 
     exec_line = next(line for line in entry.read_text().splitlines() if line.startswith("Exec="))
     assert exec_line == (
-        f'Exec="env" "MARKTPLAATS_MONITOR_DB_PATH={settings.db_path.resolve()}" '
-        '"/opt/vb/bin/marktplaats-monitor" "open" "--gui"'
+        f'Exec="env" "MARKTPLAATS_BOT_DB_PATH={settings.db_path.resolve()}" '
+        '"/opt/vb/bin/marktplaats-bot" "open" "--gui"'
     )
     assert icon.exists()
 
@@ -235,18 +235,16 @@ def test_the_linux_icon_is_a_menu_entry(
 def test_odd_characters_in_paths_cannot_run_anything(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        shortcuts, "executable", lambda: Path('/opt/v$b`x`"/bin/marktplaats-monitor')
-    )
+    monkeypatch.setattr(shortcuts, "executable", lambda: Path('/opt/v$b`x`"/bin/marktplaats-bot'))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     home = tmp_path / "home"
 
     app = shortcuts.make(settings, platform="darwin", home=home)[0]
     entry = shortcuts.make(settings, platform="linux", home=home)[0]
 
-    script = (app / "Contents" / "MacOS" / "marktplaats-monitor").read_text()
-    assert "exec '/opt/v$b`x`\"/bin/marktplaats-monitor' open --gui" in script
-    assert '"/opt/v\\\\$b\\\\`x\\\\`\\\\"/bin/marktplaats-monitor"' in entry.read_text()
+    script = (app / "Contents" / "MacOS" / "marktplaats-bot").read_text()
+    assert "exec '/opt/v$b`x`\"/bin/marktplaats-bot' open --gui" in script
+    assert '"/opt/v\\\\$b\\\\`x\\\\`\\\\"/bin/marktplaats-bot"' in entry.read_text()
 
 
 def test_the_icon_is_made_once_so_a_deleted_one_stays_deleted(
@@ -259,7 +257,7 @@ def test_the_icon_is_made_once_so_a_deleted_one_stays_deleted(
         shortcuts._write_marker(settings)
         return []
 
-    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-monitor"))
+    monkeypatch.setattr(shortcuts, "executable", lambda: Path("/opt/vb/bin/marktplaats-bot"))
     monkeypatch.setattr(shortcuts, "make", make)
 
     assert shortcuts.ensure(settings)
@@ -276,8 +274,8 @@ def _launch_agent(settings: Settings, home: Path, **extra: object) -> Path:
     plist = agents / f"{control.LAUNCHD_LABEL}.plist"
     data: dict[str, object] = {
         "Label": control.LAUNCHD_LABEL,
-        "ProgramArguments": ["/opt/vb/bin/marktplaats-monitor", "run"],
-        "EnvironmentVariables": {"MARKTPLAATS_MONITOR_DB_PATH": str(settings.db_path)},
+        "ProgramArguments": ["/opt/vb/bin/marktplaats-bot", "run"],
+        "EnvironmentVariables": {"MARKTPLAATS_BOT_DB_PATH": str(settings.db_path)},
         "KeepAlive": {"SuccessfulExit": False},
         **extra,
     }
@@ -330,8 +328,8 @@ def test_the_icon_finds_the_port_the_service_runs_on(
         settings,
         tmp_path / "home",
         EnvironmentVariables={
-            "MARKTPLAATS_MONITOR_DB_PATH": str(settings.db_path),
-            "MARKTPLAATS_MONITOR_WEB_PORT": "8001",
+            "MARKTPLAATS_BOT_DB_PATH": str(settings.db_path),
+            "MARKTPLAATS_BOT_WEB_PORT": "8001",
         },
     )
 
@@ -343,7 +341,7 @@ def test_the_icon_finds_the_port_the_service_runs_on(
 def test_when_launchd_refuses_it_starts_on_its_own(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """macOS with "Allow in the background" off for marktplaats-monitor refuses both commands."""
+    """macOS with "Allow in the background" off for marktplaats-bot refuses both commands."""
     monkeypatch.setattr("sys.platform", "darwin")
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     _launch_agent(settings, tmp_path / "home")
@@ -394,7 +392,7 @@ def test_the_windows_startup_shortcut_runs_pythonw_rather_than_powershell(
 
     assert made[0]["VB_TARGET"] == str(pythonw)
     module, *command = made[0]["VB_ARGS"].split()[1:]
-    assert module == "marktplaats_monitor"
+    assert module == "marktplaats_bot"
     args = cli.build_parser().parse_args(command)
     assert (args.command, args.login) == ("start", True)
 

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor.marktplaats.errors import InvalidSearchError
-from marktplaats_monitor.marktplaats.urls import (
+from marktplaats_bot.marktplaats.errors import InvalidSearchError
+from marktplaats_bot.marktplaats.urls import (
     SearchSpec,
     app_listing_url,
     listing_id_of_url,
@@ -135,7 +135,7 @@ def test_same_search_entered_in_another_order_compares_equal() -> None:
     assert first == second
 
 
-def test_offered_since_and_sort_in_a_link_are_left_to_the_monitor() -> None:
+def test_offered_since_and_sort_in_a_link_are_left_to_the_app() -> None:
     spec = parse_search_url(
         "https://www.marktplaats.nl/q/fiets/#offeredSince:Gisteren|sortBy:PRICE|sortOrder:INCREASING"
     )

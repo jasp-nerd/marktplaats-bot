@@ -13,14 +13,14 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor import __version__, telemetry
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.engine.update.detect import Install, InstallKind
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft, SearchFilters
-from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.telemetry.service import (
+from marktplaats_bot import __version__, telemetry
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.engine.update.detect import Install, InstallKind
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft, SearchFilters
+from marktplaats_bot.telemetry import recorder
+from marktplaats_bot.telemetry.service import (
     HEARTBEAT_EVERY_S,
     PROJECT_KEY,
     Telemetry,
@@ -298,7 +298,7 @@ async def test_a_failed_send_is_retried_later_and_a_refused_one_dropped(
 async def test_switching_off_in_the_dashboard_stops_at_once(
     make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
 ) -> None:
-    from marktplaats_monitor.telemetry.service import set_switch  # noqa: PLC0415
+    from marktplaats_bot.telemetry.service import set_switch  # noqa: PLC0415
 
     usage = make_telemetry()
     await usage.tick()
@@ -316,7 +316,7 @@ async def test_switching_off_in_the_dashboard_stops_at_once(
 async def test_switching_off_and_on_again_before_a_send_records_again(
     make_telemetry: Callable[..., Telemetry], repo: Repo
 ) -> None:
-    from marktplaats_monitor.telemetry.service import set_switch  # noqa: PLC0415
+    from marktplaats_bot.telemetry.service import set_switch  # noqa: PLC0415
 
     usage = make_telemetry()
     await usage.tick()

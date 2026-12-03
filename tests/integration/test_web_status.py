@@ -7,12 +7,12 @@ from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.engine.health import HEARTBEAT_STALE_S
-from marktplaats_monitor.i18n import t
-from marktplaats_monitor.marktplaats.models import Diagnosis, SiteKey
-from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.engine.health import HEARTBEAT_STALE_S
+from marktplaats_bot.i18n import t
+from marktplaats_bot.marktplaats.models import Diagnosis, SiteKey
+from marktplaats_bot.marktplaats.urls import SearchSpec
 from tests.fakes import listing
 from tests.integration.web_kit import MarketFake, add_search, text_of
 
@@ -175,7 +175,7 @@ def test_check_now_without_the_app_running_says_so(make_web: Callable[..., TestC
 def test_the_health_check_names_the_app(web: TestClient) -> None:
     answer = web.get("/healthz")
 
-    assert answer.json()["app"] == "marktplaats-monitor"
+    assert answer.json()["app"] == "marktplaats-bot"
 
 
 async def test_the_health_check_is_503_while_nothing_runs(web: TestClient, repo: Repo) -> None:

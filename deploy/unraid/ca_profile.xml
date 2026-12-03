@@ -1,7 +1,7 @@
 <CommunityApplications>
   <Profile>
-    marktplaats-monitor: alerts on Telegram, Discord and more within seconds of a new Marktplaats, 2dehands or 2ememain listing. Support and bug reports go to the GitHub issues of the project.
+    marktplaats-bot: alerts on Telegram, Discord and more within seconds of a new Marktplaats, 2dehands or 2ememain listing. Support and bug reports go to the GitHub issues of the project.
   </Profile>
-  <Icon>https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/icon.png</Icon>
-  <WebPage>https://github.com/jasp-nerd/marktplaats-monitor</WebPage>
+  <Icon>https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/media/icon.png</Icon>
+  <WebPage>https://github.com/jasp-nerd/marktplaats-bot</WebPage>
 </CommunityApplications>

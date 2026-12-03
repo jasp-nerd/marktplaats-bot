@@ -1,6 +1,6 @@
-# marktplaats-monitor
+# marktplaats-bot
 
-A free, open-source, self-hosted Marktplaats monitor: it watches your Marktplaats, 2dehands
+A free, open-source, self-hosted Marktplaats bot: it watches your Marktplaats, 2dehands
 and 2ememain searches and sends new listings to Telegram, Discord or your phone within
 seconds, with a web dashboard and an optional AI verdict. The goal is to be the best free
 alternative to paid Marktplaats alert services (€4 to €50 a month) and to Marktplaats' own
@@ -26,7 +26,7 @@ conventions, same quality bar.
 
 ## How the code is organised
 
-`src/marktplaats_monitor/`: `marktplaats/` talks to Marktplaats, `engine/` decides what is new
+`src/marktplaats_bot/`: `marktplaats/` talks to Marktplaats, `engine/` decides what is new
 and what to send, `ai/` asks a model for a verdict, `deliver/` sends alerts, `db/` holds all
 SQL, `web/` is the dashboard, `botctl/` is the Telegram bot, `i18n/` holds the Dutch, English
 and French strings. `docs/` holds the user and contributor docs (`docs/architecture.md`

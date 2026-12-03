@@ -11,13 +11,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai.config import preset as ai_preset
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.marktplaats import taxonomy
-from marktplaats_monitor.marktplaats.errors import BlockedError
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.web import preview, security
+from marktplaats_bot.ai.config import preset as ai_preset
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.marktplaats import taxonomy
+from marktplaats_bot.marktplaats.errors import BlockedError
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.web import preview, security
 from tests.fakes import listing
 from tests.integration.web_kit import MarketFake, Outgoing, add_search, text_of
 
@@ -573,7 +573,7 @@ def test_without_marktplaats_the_preview_says_why(make_web: object) -> None:
 
     data = web.post("/api/preview", data=form(query="fiets")).json()
 
-    assert "alleen als de monitor zelf draait" in data["error"]
+    assert "alleen als marktplaats-bot zelf draait" in data["error"]
 
 
 # --- Categories --------------------------------------------------------------------------

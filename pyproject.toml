@@ -1,16 +1,16 @@
 [project]
-name = "marktplaats-monitor"
+name = "marktplaats-bot"
 version = "2.0.0"
-description = "Free, self-hosted Marktplaats monitor: alerts within seconds of new Marktplaats, 2dehands and 2ememain listings on Telegram, Discord, ntfy or email, with a web dashboard, a Telegram bot and an optional AI verdict."
+description = "Free Marktplaats bot: alerts (meldingen) within seconds of new Marktplaats, 2dehands and 2ememain listings on Telegram, Discord, ntfy or email, with a price tracker, a web dashboard and an optional AI verdict. Self-hosted."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
-authors = [{ name = "marktplaats-monitor contributors" }]
+authors = [{ name = "marktplaats-bot contributors" }]
 keywords = [
-    "marktplaats", "marktplaats-monitor", "marktplaats-alert", "marktplaats-melding",
-    "marktplaats-bot", "marktplaats-telegram-bot", "marktplaats-scraper", "2dehands", "2ememain",
-    "second-hand", "tweedehands", "monitor", "notifier", "telegram", "discord", "ntfy",
-    "self-hosted", "openrouter", "ollama",
+    "marktplaats", "marktplaats-bot", "marktplaats-alert", "marktplaats-meldingen",
+    "marktplaats-telegram-bot", "marktplaats-scraper", "marktplaats-monitor",
+    "marktplaats-price-tracker", "2dehands", "2ememain", "second-hand", "tweedehands",
+    "notifier", "telegram", "discord", "ntfy", "self-hosted", "openrouter", "ollama",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -51,7 +51,7 @@ dependencies = [
     # Email, and the long tail of services (Slack, Pushover, Gotify, Matrix, Signal, Home
     # Assistant...) through one URL each. A core dependency so email works out of the box.
     "apprise>=2.1",
-    # The QR code `marktplaats-monitor address` prints, for opening the dashboard on a phone from
+    # The QR code `marktplaats-bot address` prints, for opening the dashboard on a phone from
     # a Raspberry Pi or server with no screen. Pure Python, no dependencies.
     "segno>=1.6",
 ]
@@ -62,14 +62,14 @@ dependencies = [
 impersonate = ["curl_cffi>=0.7"]
 
 [project.scripts]
-marktplaats-monitor = "marktplaats_monitor.cli:main"
+marktplaats-bot = "marktplaats_bot.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/jasp-nerd/marktplaats-monitor"
-Source = "https://github.com/jasp-nerd/marktplaats-monitor"
-Documentation = "https://github.com/jasp-nerd/marktplaats-monitor/tree/main/docs"
-Changelog = "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/CHANGELOG.md"
-Issues = "https://github.com/jasp-nerd/marktplaats-monitor/issues"
+Homepage = "https://github.com/jasp-nerd/marktplaats-bot"
+Source = "https://github.com/jasp-nerd/marktplaats-bot"
+Documentation = "https://github.com/jasp-nerd/marktplaats-bot/tree/main/docs"
+Changelog = "https://github.com/jasp-nerd/marktplaats-bot/blob/main/CHANGELOG.md"
+Issues = "https://github.com/jasp-nerd/marktplaats-bot/issues"
 
 [dependency-groups]
 dev = [
@@ -93,7 +93,7 @@ build-backend = "hatchling.build"
 exclude = ["/deploy", "/docs/media", "/scripts", "/.github"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/marktplaats_monitor"]
+packages = ["src/marktplaats_bot"]
 
 [tool.ruff]
 line-length = 100
@@ -127,11 +127,11 @@ ignore = [
 "tests/**" = ["PLR2004", "ARG001", "ARG002"]
 # A route table and a command table are long and branchy by nature. Splitting them to
 # satisfy a complexity metric would scatter related handlers across files for no gain.
-"src/marktplaats_monitor/web/server.py" = ["C901", "PLR0915", "PLR0917", "PLR0913"]
-"src/marktplaats_monitor/cli/*.py" = ["C901", "PLR0911", "PLR0912"]
+"src/marktplaats_bot/web/server.py" = ["C901", "PLR0915", "PLR0917", "PLR0913"]
+"src/marktplaats_bot/cli/*.py" = ["C901", "PLR0911", "PLR0912"]
 # One send attempt has several distinct outcomes — delivered, paused, gone, retry, gave
 # up — and each needs its own early exit. Splitting them would hide the flow, not clarify it.
-"src/marktplaats_monitor/deliver/dispatcher.py" = ["C901", "PLR0911"]
+"src/marktplaats_bot/deliver/dispatcher.py" = ["C901", "PLR0911"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -155,14 +155,14 @@ addopts = "-q --strict-markers --strict-config"
 filterwarnings = ["error"]
 
 [tool.coverage.run]
-source = ["src/marktplaats_monitor"]
+source = ["src/marktplaats_bot"]
 branch = true
 
 [tool.coverage.report]
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
 
 [tool.deptry]
-known_first_party = ["marktplaats_monitor"]
+known_first_party = ["marktplaats_bot"]
 
 [tool.deptry.per_rule_ignores]
 # curl_cffi is imported lazily behind a config flag; python-multipart and jinja2 are loaded

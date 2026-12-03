@@ -8,7 +8,7 @@ from importlib import resources
 
 import pytest
 
-from marktplaats_monitor.i18n import LANGUAGES, Language, catalog, normalise, t
+from marktplaats_bot.i18n import LANGUAGES, Language, catalog, normalise, t
 
 
 def placeholders(text: str) -> set[str]:
@@ -33,7 +33,7 @@ def test_keys_are_dotted_lowercase_names() -> None:
 
 
 def test_every_language_has_the_same_files() -> None:
-    root = resources.files("marktplaats_monitor.i18n")
+    root = resources.files("marktplaats_bot.i18n")
     names = {
         lang: sorted(e.name for e in root.joinpath(lang).iterdir() if e.name.endswith(".json"))
         for lang in LANGUAGES
@@ -53,7 +53,7 @@ def test_missing_key_falls_back_to_the_key() -> None:
 
 
 def test_missing_placeholder_value_keeps_the_text() -> None:
-    assert t("app.name", "nl", unused=1) == "marktplaats-monitor"
+    assert t("app.name", "nl", unused=1) == "marktplaats-bot"
 
 
 @pytest.mark.parametrize(

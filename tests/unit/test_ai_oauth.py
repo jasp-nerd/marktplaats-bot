@@ -9,7 +9,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai import openrouter_oauth as oauth
+from marktplaats_bot.ai import openrouter_oauth as oauth
 from tests.unit.test_ai_fakes import Endpoint
 
 
@@ -38,7 +38,7 @@ def test_start_builds_the_authorisation_url() -> None:
             "code_challenge_method": "S256",
             "state": pending.state,
             "limit": "5.00",
-            "key_label": "Marktplaats monitor",
+            "key_label": "marktplaats-bot",
         },
     )
 

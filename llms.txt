@@ -1,8 +1,8 @@
-# marktplaats-monitor
+# marktplaats-bot
 
-> Free, open-source app that watches Marktplaats (marktplaats.nl), 2dehands (2dehands.be) and 2ememain (2ememain.be) searches and sends a message (Telegram, Discord, ntfy, email and other apps, RSS or a webhook) within seconds of a new listing that matches. It runs on the user's own computer or server and has a web dashboard at http://localhost:8090 where all setup happens, plus an optional Telegram bot to manage searches from the phone. An AI verdict per listing is optional. The app is in Dutch, English and French. Not affiliated with Marktplaats or Adevinta. MIT licensed. Source: https://github.com/jasp-nerd/marktplaats-monitor
+> Free, open-source app that watches Marktplaats (marktplaats.nl), 2dehands (2dehands.be) and 2ememain (2ememain.be) searches and sends a message (Telegram, Discord, ntfy, email and other apps, RSS or a webhook) within seconds of a new listing that matches. It runs on the user's own computer or server and has a web dashboard at http://localhost:8090 where all setup happens, plus an optional Telegram bot to manage searches from the phone. An AI verdict per listing is optional. The app is in Dutch, English and French. Not affiliated with Marktplaats or Adevinta. MIT licensed. Source: https://github.com/jasp-nerd/marktplaats-bot
 
-This file is a complete guide for an AI assistant helping someone install and use marktplaats-monitor. The person is often not technical and often Dutch or Belgian: answer in the language they write in. Use only the commands in this file; do not invent commands, flags or settings. If something here doesn't match what the person sees, say so and point them to the issue tracker rather than guessing.
+This file is a complete guide for an AI assistant helping someone install and use marktplaats-bot. The person is often not technical and often Dutch or Belgian: answer in the language they write in. Use only the commands in this file; do not invent commands, flags or settings. If something here doesn't match what the person sees, say so and point them to the issue tracker rather than guessing.
 
 ## How to help
 
@@ -13,31 +13,31 @@ This file is a complete guide for an AI assistant helping someone install and us
 
 ## Facts that matter
 
-- Alerts only arrive while the computer running marktplaats-monitor is on, awake and online. A laptop that sleeps sends nothing while asleep. Always-on options: a Raspberry Pi, a NAS, a mini PC, an old laptop left plugged in, or a small rented server (a few euros a month; Marktplaats refuses some of those, see Troubleshooting).
+- Alerts only arrive while the computer running marktplaats-bot is on, awake and online. A laptop that sleeps sends nothing while asleep. Always-on options: a Raspberry Pi, a NAS, a mini PC, an old laptop left plugged in, or a small rented server (a few euros a month; Marktplaats refuses some of those, see Troubleshooting).
 - No Marktplaats account is involved: it reads public search results as a logged-out visitor. It never buys, bids or sends messages to sellers.
 - No configuration file is needed, ever. Searches, alert destinations, the Telegram bot token, the dashboard password, phone access, the language and the AI provider are all set in the dashboard. Never tell the person to create or edit a .env file for these.
-- Speed: Marktplaats shows a new listing in its search 4 to 8 seconds after it is placed, and no tool can see it before that. marktplaats-monitor checks each search every 5 seconds by default (2 at the fastest), so alerts usually arrive within about 15 seconds of the seller placing the ad. Marktplaats' own saved search only sends new results once a day.
+- Speed: Marktplaats shows a new listing in its search 4 to 8 seconds after it is placed, and no tool can see it before that. marktplaats-bot checks each search every 5 seconds by default (2 at the fastest), so alerts usually arrive within about 15 seconds of the seller placing the ad. Marktplaats' own saved search only sends new results once a day.
 - The first check of a new search is silent on purpose, so there is no flood of listings that were already there. Alerts start with listings placed after that.
 - Old paid listings (topadvertenties, dagtoppers) that resurface are not treated as new.
 - One search is for one site. marktplaats.nl is the Netherlands; 2dehands.be (Dutch) and 2ememain.be (French) are the same Belgian listings, so an ad is announced once.
-- The dashboard is at http://localhost:8090 on the computer it runs on. It has no password until one is set in Settings, Phone and password. That is fine on the person's own computer. To open it on a phone: Settings, Phone and password, set a password (it suggests one), then "Open on your phone", Allow; it shows a QR code and the address to type. It only reaches devices on the same Wi-Fi or home network, not the internet. (Servers and Docker can instead fix MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN and MARKTPLAATS_MONITOR_WEB_HOST in the environment; those win over the dashboard.)
-- Forgot the dashboard password: run `marktplaats-monitor reset-password` on the computer running it (Docker: `docker compose exec marktplaats-monitor marktplaats-monitor reset-password`). It prints a new one.
+- The dashboard is at http://localhost:8090 on the computer it runs on. It has no password until one is set in Settings, Phone and password. That is fine on the person's own computer. To open it on a phone: Settings, Phone and password, set a password (it suggests one), then "Open on your phone", Allow; it shows a QR code and the address to type. It only reaches devices on the same Wi-Fi or home network, not the internet. (Servers and Docker can instead fix MARKTPLAATS_BOT_WEB_AUTH_TOKEN and MARKTPLAATS_BOT_WEB_HOST in the environment; those win over the dashboard.)
+- Forgot the dashboard password: run `marktplaats-bot reset-password` on the computer running it (Docker: `docker compose exec marktplaats-bot marktplaats-bot reset-password`). It prints a new one.
 - Version 2.0 is a complete rebuild. Version 1.x (configured with a config.yaml file) is not read; someone coming from 1.x installs 2.0 and adds their searches again by pasting their links.
 - It uses port 8090, so it can run next to vinted-bot (port 8000) on the same computer.
 
 ## Install
 
-Pick exactly one. The installers need no admin rights and no Docker. They install uv (a helper that downloads Python) and marktplaats-monitor into the user's own folder, set it to start at login, add an icon, start the app, and open the dashboard.
+Pick exactly one. The installers need no admin rights and no Docker. They install uv (a helper that downloads Python) and marktplaats-bot into the user's own folder, set it to start at login, add an icon, start the app, and open the dashboard.
 
 ### Windows 10 or 11
 
 1. Open PowerShell: Start menu, type PowerShell, press Enter.
 2. Paste this and press Enter:
 
-    powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex"
+    powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex"
 
-3. It asks nothing: it starts marktplaats-monitor at every sign-in (a switch in the dashboard's Settings, General).
-4. The browser opens http://localhost:8090. The app runs in the background with no window. To open the dashboard again later: the marktplaats-monitor icon in the Start menu or on the desktop, or type `marktplaats-monitor` in PowerShell.
+3. It asks nothing: it starts marktplaats-bot at every sign-in (a switch in the dashboard's Settings, General).
+4. The browser opens http://localhost:8090. The app runs in the background with no window. To open the dashboard again later: the marktplaats-bot icon in the Start menu or on the desktop, or type `marktplaats-bot` in PowerShell.
 
 Keep the PC awake: Windows Settings, System, Power, set "Make my device sleep" to Never while plugged in.
 
@@ -46,44 +46,44 @@ Keep the PC awake: Windows Settings, System, Power, set "Make my device sleep" t
 1. Open Terminal: press Cmd+Space, type Terminal, press Enter.
 2. Paste this and press Enter:
 
-    curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+    curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 
-3. It asks nothing: marktplaats-monitor starts at every login and keeps the Mac awake while plugged in (both are switches in the dashboard's Settings, General). macOS may then show a "Background Items Added" notice; that is expected.
-4. The browser opens http://localhost:8090. To open the dashboard again later: marktplaats-monitor in Applications or Launchpad (or Cmd+Space, type marktplaats), or type `marktplaats-monitor` in Terminal.
+3. It asks nothing: marktplaats-bot starts at every login and keeps the Mac awake while plugged in (both are switches in the dashboard's Settings, General). macOS may then show a "Background Items Added" notice; that is expected.
+4. The browser opens http://localhost:8090. To open the dashboard again later: marktplaats-bot in Applications or Launchpad (or Cmd+Space, type marktplaats), or type `marktplaats-bot` in Terminal.
 
 ### Linux, or a Raspberry Pi (64-bit Raspberry Pi OS)
 
-    curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+    curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 
 To make it start at boot with nobody logged in (useful on a Pi), the installer may ask them to run:
 
     sudo loginctl enable-linger $USER
 
-A Pi without a screen: installing over SSH, the installer asks whether phones and other devices on the network may open the dashboard; yes sets a password and prints the address and a QR code. Later, `marktplaats-monitor address --allow-network` does the same, and `marktplaats-monitor address` shows the address again. To keep it on the Pi only, open a tunnel from another computer and visit http://localhost:8090 there (replace pi and raspberrypi.local with their user and Pi name):
+A Pi without a screen: installing over SSH, the installer asks whether phones and other devices on the network may open the dashboard; yes sets a password and prints the address and a QR code. Later, `marktplaats-bot address --allow-network` does the same, and `marktplaats-bot address` shows the address again. To keep it on the Pi only, open a tunnel from another computer and visit http://localhost:8090 there (replace pi and raspberrypi.local with their user and Pi name):
 
     ssh -L 8090:localhost:8090 pi@raspberrypi.local
 
 ### Docker (any computer that already has Docker)
 
-    mkdir marktplaats-monitor && cd marktplaats-monitor
-    curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docker-compose.yml
+    mkdir marktplaats-bot && cd marktplaats-bot
+    curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docker-compose.yml
     docker compose up -d
 
-Then open http://localhost:8090 on that computer. With Docker, put `docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command below. Settings such as a dashboard password go in the `environment:` block of docker-compose.yml (the common ones are there, commented out); after changing it, run `docker compose up -d`.
+Then open http://localhost:8090 on that computer. With Docker, put `docker compose exec marktplaats-bot` in front of any `marktplaats-bot` command below. Settings such as a dashboard password go in the `environment:` block of docker-compose.yml (the common ones are there, commented out); after changing it, run `docker compose up -d`.
 
 ### Python already installed
 
-    uvx marktplaats-monitor run --open
+    uvx marktplaats-bot run --open
 
-or `pipx install marktplaats-monitor`, then `marktplaats-monitor`. These don't start at login by themselves; the installers above do.
+or `pipx install marktplaats-bot`, then `marktplaats-bot`. These don't start at login by themselves; the installers above do.
 
 ### NAS
 
 - Unraid: not in Community Applications yet. In the Unraid terminal run
-      curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-marktplaats-monitor.xml https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/unraid/marktplaats-monitor.xml
-  then Docker, Add Container, and pick marktplaats-monitor under Template.
+      curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-marktplaats-bot.xml https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/deploy/unraid/marktplaats-bot.xml
+  then Docker, Add Container, and pick marktplaats-bot under Template.
 - Umbrel: not in an Umbrel app store yet. Use the Docker steps above over SSH (ssh umbrel@umbrel.local).
-- CasaOS or ZimaOS: App Store, Custom Install, import https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/casaos/docker-compose.yml and change the example dashboard password in it first.
+- CasaOS or ZimaOS: App Store, Custom Install, import https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/deploy/casaos/docker-compose.yml and change the example dashboard password in it first.
 - Synology (DSM 7.2+): Container Manager, Project, Create, paste the docker-compose.yml from the Docker section.
 
 On a NAS the dashboard is reachable from the whole home network, so set a dashboard password first: in the dashboard, Settings, Phone and password, Set a password.
@@ -103,8 +103,8 @@ Useful options per search, in the dashboard: words a listing must have or must n
 ### Telegram (recommended)
 
 1. In Telegram, open @BotFather (blue tick), tap Start, send /newbot, choose any name, then a username ending in "bot". BotFather replies with a token under "Use this token to access the HTTP API". Tapping the token copies it.
-2. In the dashboard: the Telegram option in setup, or Alerts, Add a place, Telegram. Paste the token in "Token from BotFather". marktplaats-monitor checks it with Telegram straight away and shows the bot's @name. A made-up or mistyped token gets a clear error instead.
-3. The Connect step: scan the QR code with the phone or press "Open Telegram"; it opens the bot with a one-time code; press Start. The dashboard notices within seconds and says Connected. For a group, press "Add to a group" and pick the group; for a topic or a channel, add the bot there and send the code shown under "Or send your bot". The code expires after 30 minutes. `marktplaats-monitor pair-telegram --bot-username THEBOTNAME` prints the same link from the command line.
+2. In the dashboard: the Telegram option in setup, or Alerts, Add a place, Telegram. Paste the token in "Token from BotFather". marktplaats-bot checks it with Telegram straight away and shows the bot's @name. A made-up or mistyped token gets a clear error instead.
+3. The Connect step: scan the QR code with the phone or press "Open Telegram"; it opens the bot with a one-time code; press Start. The dashboard notices within seconds and says Connected. For a group, press "Add to a group" and pick the group; for a topic or a channel, add the bot there and send the code shown under "Or send your bot". The code expires after 30 minutes. `marktplaats-bot pair-telegram --bot-username THEBOTNAME` prints the same link from the command line.
 
 A Telegram bot cannot message someone first; that is a Telegram rule, which is why the link step exists. The bot belongs to the person; nobody else sees its messages.
 
@@ -143,56 +143,56 @@ What the AI sees: only the public listing (title, description, price, photos if 
 
 ## Updating
 
-- Installed with the Windows, macOS or Linux installer: click "Update now" in the dashboard's banner (or Settings, Updates), or run the same install command again. Both keep all searches. If the dashboard then asks for a restart (it was not set to start at login), run `marktplaats-monitor run` again.
+- Installed with the Windows, macOS or Linux installer: click "Update now" in the dashboard's banner (or Settings, Updates), or run the same install command again. Both keep all searches. If the dashboard then asks for a restart (it was not set to start at login), run `marktplaats-bot run` again.
 - Docker: `docker compose pull && docker compose up -d`
 - NAS: pull the new image with the NAS's own container update (Unraid: Docker, Check for Updates).
 
-To see whether it is behind, run `marktplaats-monitor --version`: when a newer version is out it prints a second line with that version and how to install it. `marktplaats-monitor status` says the same, and `http://localhost:8090/api/health` has `version`, `latest_version`, `update_available` and `how_to_update`. Installs from the installers install updates by themselves at night unless that was switched off in Settings, Updates.
+To see whether it is behind, run `marktplaats-bot --version`: when a newer version is out it prints a second line with that version and how to install it. `marktplaats-bot status` says the same, and `http://localhost:8090/api/health` has `version`, `latest_version`, `update_available` and `how_to_update`. Installs from the installers install updates by themselves at night unless that was switched off in Settings, Updates.
 
 ## Stopping and removing
 
 Day to day (installed with the installers, uv or pipx):
-- Open the dashboard, starting it first if needed: `marktplaats-monitor` (or the marktplaats-monitor icon). Over SSH it prints the address.
-- Stop: `marktplaats-monitor stop`, or Settings, About, Stop marktplaats-monitor. It stays stopped, even after a restart, until opened again.
-- Start without the browser: `marktplaats-monitor start`. Restart: `marktplaats-monitor restart`. Log: `marktplaats-monitor logs` (`-f` to follow).
-- Only one copy runs at a time; `marktplaats-monitor run` while one runs says so and exits.
+- Open the dashboard, starting it first if needed: `marktplaats-bot` (or the marktplaats-bot icon). Over SSH it prints the address.
+- Stop: `marktplaats-bot stop`, or Settings, About, Stop marktplaats-bot. It stays stopped, even after a restart, until opened again.
+- Start without the browser: `marktplaats-bot start`. Restart: `marktplaats-bot restart`. Log: `marktplaats-bot logs` (`-f` to follow).
+- Only one copy runs at a time; `marktplaats-bot run` while one runs says so and exits.
 - Docker: `docker compose stop` / `docker compose up -d` instead.
 
 Remove (searches are kept in the data folder until it is deleted):
-- Windows: `powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_MONITOR_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex'`
-- macOS and Linux: `curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh -s -- --uninstall`
+- Windows: `powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_BOT_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex'`
+- macOS and Linux: `curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh -s -- --uninstall`
 - Docker: `docker compose down -v` (the -v also deletes the searches)
 
-To keep a copy of the searches first: `marktplaats-monitor backup marktplaats-monitor-backup.db` (Docker: `docker compose exec marktplaats-monitor marktplaats-monitor backup /data/backup.db`, then `docker compose cp marktplaats-monitor:/data/backup.db ./marktplaats-monitor-backup.db`). Never copy app.db itself while the app runs.
+To keep a copy of the searches first: `marktplaats-bot backup marktplaats-bot-backup.db` (Docker: `docker compose exec marktplaats-bot marktplaats-bot backup /data/backup.db`, then `docker compose cp marktplaats-bot:/data/backup.db ./marktplaats-bot-backup.db`). Never copy app.db itself while the app runs.
 
 ## Troubleshooting
 
 Go in this order.
 
-1. Old version: run `marktplaats-monitor --version` and update if it says a newer one is out (see Updating). Anything below 2.0.0 is the old 1.x program; install 2.0 instead.
-2. Is it running? Run `marktplaats-monitor`: it opens the dashboard, starting it first if needed, and says why if it can't. (Docker: `docker compose up -d`.) Then look at the log (step 7).
-3. Search health: the dashboard's Searches and Status pages show each search's state, or run `marktplaats-monitor status`. Watching or Quiet means it works (quiet just means nothing new for a while); Slowed down means Marktplaats is refusing or rate limiting and the app is pausing by itself; Stuck means checks fail for another reason (often a network problem on this side), and the search's page says which; Behind means the app itself isn't running.
-4. Marktplaats reachable from this machine: run `marktplaats-monitor check --url "PASTE A MARKTPLAATS SEARCH URL"`. Listings printed means the connection is fine; "Refused" means Marktplaats is refusing this connection. To test without the app:
+1. Old version: run `marktplaats-bot --version` and update if it says a newer one is out (see Updating). Anything below 2.0.0 is the old 1.x program; install 2.0 instead.
+2. Is it running? Run `marktplaats-bot`: it opens the dashboard, starting it first if needed, and says why if it can't. (Docker: `docker compose up -d`.) Then look at the log (step 7).
+3. Search health: the dashboard's Searches and Status pages show each search's state, or run `marktplaats-bot status`. Watching or Quiet means it works (quiet just means nothing new for a while); Slowed down means Marktplaats is refusing or rate limiting and the app is pausing by itself; Stuck means checks fail for another reason (often a network problem on this side), and the search's page says which; Behind means the app itself isn't running.
+4. Marktplaats reachable from this machine: run `marktplaats-bot check --url "PASTE A MARKTPLAATS SEARCH URL"`. Listings printed means the connection is fine; "Refused" means Marktplaats is refusing this connection. To test without the app:
        macOS/Linux:  curl -s -o /dev/null -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
        Windows:      curl.exe -s -o NUL -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
    (for Belgium use www.2dehands.be instead). 200 = fine. 403 = Marktplaats refuses this internet connection, which is common on cloud servers and some VPNs. Fixes: wait (it is often temporary, and the app pauses by itself), check less often, turn off a VPN, or run it at home.
 5. Working but nothing arrives: open the search in the dashboard and look at its "Skipped" tab, which gives the reason for each skipped listing. Common causes: a price type filter that leaves out "Bieden" or "Zie omschrijving"; words to skip catching more than intended; private sellers only hiding a business; or the search simply has nothing new (compare on the website, sorted by newest).
 6. No AI verdict: dashboard, Settings, AI verdict, press Test; it names the problem (no credit, revoked key, local model not running, daily maximum reached). Also check the search has a wish and "When the AI joins in" is not Off.
-7. Logs: `marktplaats-monitor logs -n 200` (Windows %LOCALAPPDATA%\marktplaats-monitor\marktplaats-monitor.log; macOS ~/Library/Application Support/marktplaats-monitor/marktplaats-monitor.log; Linux with the systemd service `journalctl --user -u marktplaats-monitor`; Docker `docker compose logs --tail 200 marktplaats-monitor`).
+7. Logs: `marktplaats-bot logs -n 200` (Windows %LOCALAPPDATA%\marktplaats-bot\marktplaats-bot.log; macOS ~/Library/Application Support/marktplaats-bot/marktplaats-bot.log; Linux with the systemd service `journalctl --user -u marktplaats-bot`; Docker `docker compose logs --tail 200 marktplaats-bot`).
 8. Alerts stopped but searches are fine: the destination may have been switched off because Telegram or Discord said it no longer exists (deleted webhook, blocked bot). Remove it and add it again in the dashboard.
-9. "Port 8090 is taken" during install: another program uses it. Stop that, or install with MARKTPLAATS_MONITOR_WEB_PORT=8091 (macOS/Linux: put it before `sh` in the install command; Windows: run `$env:MARKTPLAATS_MONITOR_WEB_PORT = 8091` first) and use http://localhost:8091.
+9. "Port 8090 is taken" during install: another program uses it. Stop that, or install with MARKTPLAATS_BOT_WEB_PORT=8091 (macOS/Linux: put it before `sh` in the install command; Windows: run `$env:MARKTPLAATS_BOT_WEB_PORT = 8091` first) and use http://localhost:8091.
 10. "command not found" right after installing: open a new terminal window.
 11. Windows "running scripts is disabled": use the install command exactly as given, including -ExecutionPolicy ByPass.
 12. Docker "/data is not writable": set PUID and PGID in docker-compose.yml to the owner of the data folder (`id` prints it).
 
-Still stuck: open an issue at https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose (Dutch is fine) with the output of `marktplaats-monitor status` and the last part of the log. Check the log has no tokens, keys or webhook links before posting.
+Still stuck: open an issue at https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose (Dutch is fine) with the output of `marktplaats-bot status` and the last part of the log. Check the log has no tokens, keys or webhook links before posting.
 
 ## More detail
 
-- [README](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/README.md) and [README in Dutch](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/README.nl.md)
-- [Self-hosting: Pi, NAS, VPS, Tailscale, backups, updating](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/self-hosting.md)
-- [Troubleshooting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/troubleshooting.md)
-- [Configuration: every setting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/configuration.md)
-- [The AI verdict: providers, costs, privacy](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/ai.md)
-- [NAS and cloud templates](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/README.md)
-- [Legal notes](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/legal.md)
+- [README](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/README.md) and [README in Dutch](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/README.nl.md)
+- [Self-hosting: Pi, NAS, VPS, Tailscale, backups, updating](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/self-hosting.md)
+- [Troubleshooting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/troubleshooting.md)
+- [Configuration: every setting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/configuration.md)
+- [The AI verdict: providers, costs, privacy](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/ai.md)
+- [NAS and cloud templates](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/deploy/README.md)
+- [Legal notes](https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/legal.md)

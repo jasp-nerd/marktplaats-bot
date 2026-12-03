@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.marktplaats.models import ParseError, SiteKey
-from marktplaats_monitor.marktplaats.parse import (
+from marktplaats_bot.marktplaats.models import ParseError, SiteKey
+from marktplaats_bot.marktplaats.parse import (
     html_to_text,
     looks_wanted,
     parse_listing,

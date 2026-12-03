@@ -8,11 +8,11 @@ from datetime import date
 import httpx
 import pytest
 
-from marktplaats_monitor.ai import providers
-from marktplaats_monitor.ai.budget import Budget, BudgetExceededError, MemorySpendStore
-from marktplaats_monitor.ai.cache import MemoryVerdictStore, cache_key, wish_hash
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.ai.service import CONCURRENCY, AiService
+from marktplaats_bot.ai import providers
+from marktplaats_bot.ai.budget import Budget, BudgetExceededError, MemorySpendStore
+from marktplaats_bot.ai.cache import MemoryVerdictStore, cache_key, wish_hash
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.ai.service import CONCURRENCY, AiService
 from tests.unit.test_ai_fakes import (
     WISH,
     Endpoint,

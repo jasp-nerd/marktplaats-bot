@@ -17,13 +17,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from marktplaats_monitor.ai.hub import AiHub
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.marktplaats import taxonomy, urls
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
-from marktplaats_monitor.web.server import SESSION_COOKIE, create_app
+from marktplaats_bot.ai.hub import AiHub
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.marktplaats import taxonomy, urls
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
+from marktplaats_bot.web.server import SESSION_COOKIE, create_app
 from tests.conftest import LOCAL_CLIENT
 from tests.fakes import FakeClient
 

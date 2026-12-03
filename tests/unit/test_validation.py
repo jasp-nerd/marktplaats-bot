@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor import validation
-from marktplaats_monitor.rules import SearchFilters, checked
-from marktplaats_monitor.validation import InvalidInputError
+from marktplaats_bot import validation
+from marktplaats_bot.rules import SearchFilters, checked
+from marktplaats_bot.validation import InvalidInputError
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
 # Deployment templates
 
 Ready-made files for app stores and hosting platforms. Each runs the published image,
-`ghcr.io/jasp-nerd/marktplaats-monitor`, with its database on a persistent volume at `/data`.
+`ghcr.io/jasp-nerd/marktplaats-bot`, with its database on a persistent volume at `/data`.
 For a plain Docker host, use the [docker-compose.yml](../docker-compose.yml) in the root.
 
 | Folder | For | How it gets used |
@@ -19,22 +19,22 @@ Two things are true everywhere:
   The app never runs as root.
 - **Anything reachable beyond the machine itself needs a password.** On a home NAS, set
   one in the dashboard's Settings before opening the port wider; on a host reachable from
-  the internet, set `MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN` so it is locked from the first request.
+  the internet, set `MARKTPLAATS_BOT_WEB_AUTH_TOKEN` so it is locked from the first request.
   The dashboard shows your webhook links.
 
 ## Unraid
 
-[unraid/marktplaats-monitor.xml](unraid/marktplaats-monitor.xml) is a Community Applications template.
+[unraid/marktplaats-bot.xml](unraid/marktplaats-bot.xml) is a Community Applications template.
 
 To use it before it is listed, save it where Unraid looks for your own templates. In the
 Unraid terminal:
 
 ```bash
-curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-marktplaats-monitor.xml \
-  https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/unraid/marktplaats-monitor.xml
+curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-marktplaats-bot.xml \
+  https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/deploy/unraid/marktplaats-bot.xml
 ```
 
-then Docker, Add Container, and pick `marktplaats-monitor` under Template (the same steps as
+then Docker, Add Container, and pick `marktplaats-bot` under Template (the same steps as
 [docs/self-hosting.md](../docs/self-hosting.md#on-a-nas)). To get it listed, Community Applications wants a repository with
 `ca_profile.xml` at its root and one XML per app, so:
 
@@ -55,7 +55,7 @@ repository made from
 [getumbrel/umbrel-community-app-store](https://github.com/getumbrel/umbrel-community-app-store),
 then in Umbrel: App Store, the three dots, Community App Stores, and paste the repository URL.
 
-Before each store update, set the image in `jasp-marktplaats-monitor/docker-compose.yml` to the
+Before each store update, set the image in `jasp-marktplaats-bot/docker-compose.yml` to the
 release tag and its digest, and bump `version` in `umbrel-app.yml` to match. Umbrel puts its
 own sign-in in front of the app, so no dashboard password is needed there.
 
@@ -67,10 +67,10 @@ Getting into the official store is a pull request to
 
 In the CasaOS dashboard: App Store, Custom Install, the import button at the top right, and
 paste [casaos/docker-compose.yml](casaos/docker-compose.yml). Change the dashboard password
-(`MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN`) from the example before installing: the file always sets one,
+(`MARKTPLAATS_BOT_WEB_AUTH_TOKEN`) from the example before installing: the file always sets one,
 because CasaOS opens the app from every device on your network. The `x-casaos` block is the metadata community stores such as
 [BigBear's](https://github.com/bigbeartechworld/big-bear-casaos) expect, so the same file is
-the start of a pull request there (as `Apps/marktplaats-monitor/docker-compose.yml` with a
+the start of a pull request there (as `Apps/marktplaats-bot/docker-compose.yml` with a
 `config.json` beside it).
 
 ## Synology
@@ -85,7 +85,7 @@ change two things:
 
 ## Portainer
 
-Stacks, Add stack, Repository: `https://github.com/jasp-nerd/marktplaats-monitor`, compose path
+Stacks, Add stack, Repository: `https://github.com/jasp-nerd/marktplaats-bot`, compose path
 `docker-compose.yml`. Or Web editor and paste the file. Turn on "Re-pull image" when
 updating.
 
@@ -98,7 +98,7 @@ it is under Environment.
 
 ## Coolify
 
-[coolify/marktplaats-monitor.yaml](coolify/marktplaats-monitor.yaml) follows Coolify's service template
+[coolify/marktplaats-bot.yaml](coolify/marktplaats-bot.yaml) follows Coolify's service template
 format: Coolify generates the dashboard password and the public URL. Paste it as a new
 Docker Compose resource, or submit it to `templates/compose/` in
 [coollabsio/coolify](https://github.com/coollabsio/coolify) with an icon in `svgs/`.
@@ -107,10 +107,10 @@ Docker Compose resource, or submit it to `templates/compose/` in
 
 Railway templates are made in its web interface rather than from a file:
 
-1. New project, Deploy a Docker image: `ghcr.io/jasp-nerd/marktplaats-monitor:latest`.
+1. New project, Deploy a Docker image: `ghcr.io/jasp-nerd/marktplaats-bot:latest`.
 2. Add a volume mounted at `/data`.
-3. Variables: `MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN` set to a long random value (the template
-   editor can generate one), `MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` set to
+3. Variables: `MARKTPLAATS_BOT_WEB_AUTH_TOKEN` set to a long random value (the template
+   editor can generate one), `MARKTPLAATS_BOT_WEB_PUBLIC_URL` set to
    `https://${{RAILWAY_PUBLIC_DOMAIN}}`, and `TZ`.
 4. Networking: generate a domain on port 8090.
 5. Publish it as a template to get a Deploy on Railway button.

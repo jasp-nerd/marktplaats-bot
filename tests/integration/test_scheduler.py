@@ -8,18 +8,18 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.engine.pacing import PROBE_EVERY_S, Pacer
-from marktplaats_monitor.engine.poller import Poller
-from marktplaats_monitor.engine.scheduler import HEADROOM, Group, Scheduler, ladder, stretch
-from marktplaats_monitor.marktplaats.errors import (
+from marktplaats_bot.db import Repo
+from marktplaats_bot.engine.pacing import PROBE_EVERY_S, Pacer
+from marktplaats_bot.engine.poller import Poller
+from marktplaats_bot.engine.scheduler import HEADROOM, Group, Scheduler, ladder, stretch
+from marktplaats_bot.marktplaats.errors import (
     ApiChangedError,
     BlockedError,
     InvalidSearchError,
     NetworkError,
 )
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import FakeClient, FakeClock, listing
 
 

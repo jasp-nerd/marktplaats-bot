@@ -9,8 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.engine.update.detect import Install, InstallKind, detect
+from marktplaats_bot.config import Settings
+from marktplaats_bot.engine.update.detect import Install, InstallKind, detect
 
 
 def settings(**overrides: Any) -> Settings:
@@ -19,15 +19,15 @@ def settings(**overrides: Any) -> Settings:
 
 def uv_tool_env(tmp_path: Path, bin_dir: Path | None = None) -> Path:
     """A uv tool environment as `uv tool install` lays it out."""
-    prefix = tmp_path / "tools" / "marktplaats-monitor"
+    prefix = tmp_path / "tools" / "marktplaats-bot"
     prefix.mkdir(parents=True)
-    command = (bin_dir or tmp_path / "bin") / "marktplaats-monitor"
+    command = (bin_dir or tmp_path / "bin") / "marktplaats-bot"
     (prefix / "uv-receipt.toml").write_text(
         "[tool]\n"
-        'requirements = [{ name = "marktplaats-monitor" }]\n'
+        'requirements = [{ name = "marktplaats-bot" }]\n'
         "entrypoints = [\n"
-        f'    {{ name = "marktplaats-monitor", install-path = "{command}", '
-        f'from = "marktplaats-monitor" }},\n'
+        f'    {{ name = "marktplaats-bot", install-path = "{command}", '
+        f'from = "marktplaats-bot" }},\n'
         "]\n"
     )
     return prefix
@@ -43,7 +43,7 @@ def executable(path: Path) -> Path:
 def detect_in(tmp_path: Path, prefix: Path, **overrides: Any) -> Install:
     kwargs: dict[str, Any] = {
         "prefix": prefix,
-        "package_dir": tmp_path / "site-packages" / "marktplaats_monitor",
+        "package_dir": tmp_path / "site-packages" / "marktplaats_bot",
         "container": False,
         "environ": {"PATH": ""},
         "home": tmp_path / "home",
@@ -104,7 +104,7 @@ def test_without_uv_anywhere_it_cannot_update_itself(tmp_path: Path) -> None:
 
 
 def test_a_pipx_install_is_recognised_by_its_metadata(tmp_path: Path) -> None:
-    prefix = tmp_path / "pipx" / "venvs" / "marktplaats-monitor"
+    prefix = tmp_path / "pipx" / "venvs" / "marktplaats-bot"
     prefix.mkdir(parents=True)
     (prefix / "pipx_metadata.json").write_text("{}")
     pipx = executable(tmp_path / "home" / ".local" / "bin" / "pipx")
@@ -133,9 +133,7 @@ def test_a_git_checkout_is_a_source_install(tmp_path: Path) -> None:
     (root / ".git").mkdir(parents=True)
     (root / "pyproject.toml").write_text("")
 
-    install = detect_in(
-        tmp_path, tmp_path / ".venv", package_dir=root / "src" / "marktplaats_monitor"
-    )
+    install = detect_in(tmp_path, tmp_path / ".venv", package_dir=root / "src" / "marktplaats_bot")
 
     assert install.kind is InstallKind.SOURCE
 
@@ -151,7 +149,7 @@ def test_anything_else_is_a_plain_pip_install(tmp_path: Path) -> None:
 
     assert (install.kind, install.manual_command) == (
         InstallKind.OTHER,
-        "pip install --upgrade marktplaats-monitor",
+        "pip install --upgrade marktplaats-bot",
     )
 
 
@@ -193,6 +191,6 @@ def test_the_upgrade_command_is_fixed_and_names_only_the_package(tmp_path: Path)
         str(uv),
         "tool",
         "upgrade",
-        "marktplaats-monitor",
+        "marktplaats-bot",
         "--no-progress",
     ]

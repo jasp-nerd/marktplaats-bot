@@ -13,13 +13,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai.judge import Requirement, Verdict
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.i18n import t
-from marktplaats_monitor.marktplaats.models import Listing
-from marktplaats_monitor.web import security
-from marktplaats_monitor.web.routes import finds
+from marktplaats_bot.ai.judge import Requirement, Verdict
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.i18n import t
+from marktplaats_bot.marktplaats.models import Listing
+from marktplaats_bot.web import security
+from marktplaats_bot.web.routes import finds
 from tests.conftest import LOCAL_CLIENT
 from tests.fakes import listing
 from tests.integration.web_kit import BASE, add_search, text_of

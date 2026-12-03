@@ -117,7 +117,7 @@ jobs:
     # repository settings.
     environment:
       name: pypi
-      url: https://pypi.org/project/marktplaats-monitor/
+      url: https://pypi.org/project/marktplaats-bot/
     permissions:
       id-token: write
     steps:

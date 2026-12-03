@@ -4,10 +4,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.png">
-  <img src="docs/media/banner.png" alt="marktplaats-monitor: alerts for new Marktplaats listings, on your phone. Rein the heron next to a phone showing an alert for a racing bike." width="820">
+  <img src="docs/media/banner.png" alt="marktplaats-bot: alerts for new Marktplaats listings, on your phone. Rein the heron next to a phone showing an alert for a racing bike." width="820">
 </picture>
 
-# marktplaats-monitor: free Marktplaats alerts within seconds
+# marktplaats-bot: free Marktplaats alerts on Telegram and Discord
 
 **Marktplaats sends your saved search's new listings once a day. This sends them within seconds.**
 
@@ -15,13 +15,13 @@ Paste a Marktplaats, 2dehands or 2ememain search and get a message on Telegram, 
 seconds after a matching listing goes up, with the photo, the price and how far away it is.<br>
 Free and open source, on your own computer, with no Marktplaats account. Paid alert services charge €4 to €50 a month.
 
-[![CI](https://github.com/jasp-nerd/marktplaats-monitor/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jasp-nerd/marktplaats-monitor/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jasp-nerd/marktplaats-monitor?color=116db4)](https://github.com/jasp-nerd/marktplaats-monitor/releases)
-[![PyPI](https://img.shields.io/pypi/v/marktplaats-monitor?color=116db4&label=pypi)](https://pypi.org/project/marktplaats-monitor/)
-[![Container image](https://img.shields.io/badge/ghcr.io-marktplaats--monitor-2496ED?logo=docker&logoColor=white)](https://github.com/jasp-nerd/marktplaats-monitor/pkgs/container/marktplaats-monitor)
+[![CI](https://github.com/jasp-nerd/marktplaats-bot/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jasp-nerd/marktplaats-bot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jasp-nerd/marktplaats-bot?color=116db4)](https://github.com/jasp-nerd/marktplaats-bot/releases)
+[![PyPI](https://img.shields.io/pypi/v/marktplaats-bot?color=116db4&label=pypi)](https://pypi.org/project/marktplaats-bot/)
+[![Container image](https://img.shields.io/badge/ghcr.io-marktplaats--bot-2496ED?logo=docker&logoColor=white)](https://github.com/jasp-nerd/marktplaats-bot/pkgs/container/marktplaats-bot)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**[Install](#install)** · **[Let an AI help](#let-an-ai-walk-you-through-it)** · [Features](#what-you-get) · [FAQ](#faq) · [Docs](#docs) · [Report a problem](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose)
+**[Install](#install)** · **[Let an AI help](#let-an-ai-walk-you-through-it)** · [Features](#what-you-get) · [FAQ](#faq) · [Docs](#docs) · [Report a problem](https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose)
 
 </div>
 
@@ -47,7 +47,7 @@ Free and open source, on your own computer, with no Marktplaats account. Paid al
 Rein the heron checks each search every 5 seconds. Marktplaats adds a new listing to its search 4 to 8 seconds after it is placed, and no tool can see it before that, so faster checking gains nothing. The first check of a new search is silent on purpose: you only hear about listings placed after you added it.
 
 > [!NOTE]
-> Version 2.0 is a complete rebuild. Coming from 1.x (the one with `config.yaml`)? Install it below and add your searches again by pasting their links: nothing from 1.x is read.
+> Version 2.0 is a complete rebuild. Coming from 1.x (called marktplaats-monitor, the one with `config.yaml`)? Install it below and add your searches again by pasting their links: nothing from 1.x is read.
 
 ## Install
 
@@ -58,7 +58,7 @@ Rein the heron checks each search every 5 seconds. Marktplaats adds a new listin
 | A Raspberry Pi or a Linux machine | [Linux and Raspberry Pi](#linux-and-raspberry-pi) | Yes |
 | Docker already installed | [Docker](#docker) | Yes, if the machine stays on |
 | Unraid, Synology, Umbrel or CasaOS | [NAS](#nas) | Yes |
-| Python already installed | `uvx marktplaats-monitor run --open` or `pipx install marktplaats-monitor` | While it's on and awake |
+| Python already installed | `uvx marktplaats-bot run --open` or `pipx install marktplaats-bot` | While it's on and awake |
 
 The installers need no admin rights and no Docker, start it at login, put an icon on your desktop or in your apps, and open the dashboard at http://localhost:8090 when they finish. Run the same command again to update.
 
@@ -67,7 +67,7 @@ The installers need no admin rights and no Docker, start it at login, put an ico
 Open **PowerShell** (Start menu, type `PowerShell`, press Enter), paste this and press Enter:
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex"
 ```
 
 ### macOS
@@ -75,7 +75,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jas
 Open **Terminal** (press Cmd+Space, type `Terminal`, press Enter), paste this and press Enter:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 ```
 
 ### Linux and Raspberry Pi
@@ -83,16 +83,16 @@ curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/
 The same command works on any Linux and on a Raspberry Pi with 64-bit Raspberry Pi OS:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 ```
 
-Closing the browser doesn't stop it. To open the dashboard again, click the **marktplaats-monitor** icon or type `marktplaats-monitor` in a terminal. Prefer to read a script before running it? Download [install.sh](install.sh) or [install.ps1](install.ps1) first; each explains its steps at the top.
+Closing the browser doesn't stop it. To open the dashboard again, click the **marktplaats-bot** icon or type `marktplaats-bot` in a terminal. Prefer to read a script before running it? Download [install.sh](install.sh) or [install.ps1](install.ps1) first; each explains its steps at the top.
 
 ### Docker
 
 ```bash
-mkdir marktplaats-monitor && cd marktplaats-monitor
-curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docker-compose.yml
+mkdir marktplaats-bot && cd marktplaats-bot
+curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docker-compose.yml
 docker compose up -d
 ```
 
@@ -109,9 +109,9 @@ Already running [vinted-bot](https://github.com/jasp-nerd/vinted-bot)? They run 
 Never opened a terminal? Copy this into ChatGPT, Claude or Gemini and it will guide you one step at a time:
 
 ```text
-Please help me install and set up marktplaats-monitor, a free open-source app that watches my Marktplaats or 2dehands searches and sends me a message on Telegram, Discord or my phone when a new listing matches.
+Please help me install and set up marktplaats-bot, a free open-source app that watches my Marktplaats or 2dehands searches and sends me a message on Telegram, Discord or my phone when a new listing matches.
 
-First read its setup guide: https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/llms.txt
+First read its setup guide: https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/llms.txt
 If you can't open links, tell me and I'll paste it in.
 
 How I'd like you to help:
@@ -124,7 +124,7 @@ How I'd like you to help:
 Once it's installed, help me add my first search and check that a test alert arrives on my phone.
 ```
 
-Or open it directly: **[Open in Claude](https://claude.ai/new?q=Please%20help%20me%20install%20and%20set%20up%20marktplaats-monitor%2C%20a%20free%20open-source%20app%20that%20watches%20my%20Marktplaats%20or%202dehands%20searches%20and%20sends%20me%20a%20message%20on%20Telegram%2C%20Discord%20or%20my%20phone%20when%20a%20new%20listing%20matches.%0A%0AFirst%20read%20its%20setup%20guide%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-monitor%2Fmain%2Fllms.txt%0AIf%20you%20can%27t%20open%20links%2C%20tell%20me%20and%20I%27ll%20paste%20it%20in.%0A%0AHow%20I%27d%20like%20you%20to%20help%3A%0A-%20I%27m%20not%20technical.%20Start%20by%20asking%20what%20computer%20I%20have%20and%20whether%20it%20stays%20switched%20on.%0A-%20Give%20me%20one%20small%20step%20at%20a%20time.%20Tell%20me%20exactly%20where%20to%20click%20or%20what%20to%20paste%2C%20and%20what%20I%20should%20see%20afterwards.%20Wait%20for%20me%20to%20say%20it%20worked%20before%20the%20next%20step.%0A-%20Only%20use%20the%20commands%20from%20the%20guide.%20Don%27t%20invent%20commands%20or%20settings.%0A-%20Never%20ask%20me%20to%20paste%20my%20Telegram%20token%2C%20Discord%20webhook%20link%2C%20AI%20key%20or%20any%20password%20into%20this%20chat.%20Tell%20me%20where%20to%20put%20them%20in%20the%20app%20instead.%0A-%20If%20something%20goes%20wrong%2C%20ask%20me%20for%20the%20exact%20error%20message%2C%20then%20help%20using%20the%20troubleshooting%20part%20of%20the%20guide.%0A%0AOnce%20it%27s%20installed%2C%20help%20me%20add%20my%20first%20search%20and%20check%20that%20a%20test%20alert%20arrives%20on%20my%20phone.)** · **[Open in ChatGPT](https://chatgpt.com/?q=Please%20help%20me%20install%20and%20set%20up%20marktplaats-monitor%2C%20a%20free%20open-source%20app%20that%20watches%20my%20Marktplaats%20or%202dehands%20searches%20and%20sends%20me%20a%20message%20on%20Telegram%2C%20Discord%20or%20my%20phone%20when%20a%20new%20listing%20matches.%0A%0AFirst%20read%20its%20setup%20guide%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-monitor%2Fmain%2Fllms.txt%0AIf%20you%20can%27t%20open%20links%2C%20tell%20me%20and%20I%27ll%20paste%20it%20in.%0A%0AHow%20I%27d%20like%20you%20to%20help%3A%0A-%20I%27m%20not%20technical.%20Start%20by%20asking%20what%20computer%20I%20have%20and%20whether%20it%20stays%20switched%20on.%0A-%20Give%20me%20one%20small%20step%20at%20a%20time.%20Tell%20me%20exactly%20where%20to%20click%20or%20what%20to%20paste%2C%20and%20what%20I%20should%20see%20afterwards.%20Wait%20for%20me%20to%20say%20it%20worked%20before%20the%20next%20step.%0A-%20Only%20use%20the%20commands%20from%20the%20guide.%20Don%27t%20invent%20commands%20or%20settings.%0A-%20Never%20ask%20me%20to%20paste%20my%20Telegram%20token%2C%20Discord%20webhook%20link%2C%20AI%20key%20or%20any%20password%20into%20this%20chat.%20Tell%20me%20where%20to%20put%20them%20in%20the%20app%20instead.%0A-%20If%20something%20goes%20wrong%2C%20ask%20me%20for%20the%20exact%20error%20message%2C%20then%20help%20using%20the%20troubleshooting%20part%20of%20the%20guide.%0A%0AOnce%20it%27s%20installed%2C%20help%20me%20add%20my%20first%20search%20and%20check%20that%20a%20test%20alert%20arrives%20on%20my%20phone.)**
+Or open it directly: **[Open in Claude](https://claude.ai/new?q=Please%20help%20me%20install%20and%20set%20up%20marktplaats-bot%2C%20a%20free%20open-source%20app%20that%20watches%20my%20Marktplaats%20or%202dehands%20searches%20and%20sends%20me%20a%20message%20on%20Telegram%2C%20Discord%20or%20my%20phone%20when%20a%20new%20listing%20matches.%0A%0AFirst%20read%20its%20setup%20guide%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-bot%2Fmain%2Fllms.txt%0AIf%20you%20can%27t%20open%20links%2C%20tell%20me%20and%20I%27ll%20paste%20it%20in.%0A%0AHow%20I%27d%20like%20you%20to%20help%3A%0A-%20I%27m%20not%20technical.%20Start%20by%20asking%20what%20computer%20I%20have%20and%20whether%20it%20stays%20switched%20on.%0A-%20Give%20me%20one%20small%20step%20at%20a%20time.%20Tell%20me%20exactly%20where%20to%20click%20or%20what%20to%20paste%2C%20and%20what%20I%20should%20see%20afterwards.%20Wait%20for%20me%20to%20say%20it%20worked%20before%20the%20next%20step.%0A-%20Only%20use%20the%20commands%20from%20the%20guide.%20Don%27t%20invent%20commands%20or%20settings.%0A-%20Never%20ask%20me%20to%20paste%20my%20Telegram%20token%2C%20Discord%20webhook%20link%2C%20AI%20key%20or%20any%20password%20into%20this%20chat.%20Tell%20me%20where%20to%20put%20them%20in%20the%20app%20instead.%0A-%20If%20something%20goes%20wrong%2C%20ask%20me%20for%20the%20exact%20error%20message%2C%20then%20help%20using%20the%20troubleshooting%20part%20of%20the%20guide.%0A%0AOnce%20it%27s%20installed%2C%20help%20me%20add%20my%20first%20search%20and%20check%20that%20a%20test%20alert%20arrives%20on%20my%20phone.)** · **[Open in ChatGPT](https://chatgpt.com/?q=Please%20help%20me%20install%20and%20set%20up%20marktplaats-bot%2C%20a%20free%20open-source%20app%20that%20watches%20my%20Marktplaats%20or%202dehands%20searches%20and%20sends%20me%20a%20message%20on%20Telegram%2C%20Discord%20or%20my%20phone%20when%20a%20new%20listing%20matches.%0A%0AFirst%20read%20its%20setup%20guide%3A%20https%3A%2F%2Fraw.githubusercontent.com%2Fjasp-nerd%2Fmarktplaats-bot%2Fmain%2Fllms.txt%0AIf%20you%20can%27t%20open%20links%2C%20tell%20me%20and%20I%27ll%20paste%20it%20in.%0A%0AHow%20I%27d%20like%20you%20to%20help%3A%0A-%20I%27m%20not%20technical.%20Start%20by%20asking%20what%20computer%20I%20have%20and%20whether%20it%20stays%20switched%20on.%0A-%20Give%20me%20one%20small%20step%20at%20a%20time.%20Tell%20me%20exactly%20where%20to%20click%20or%20what%20to%20paste%2C%20and%20what%20I%20should%20see%20afterwards.%20Wait%20for%20me%20to%20say%20it%20worked%20before%20the%20next%20step.%0A-%20Only%20use%20the%20commands%20from%20the%20guide.%20Don%27t%20invent%20commands%20or%20settings.%0A-%20Never%20ask%20me%20to%20paste%20my%20Telegram%20token%2C%20Discord%20webhook%20link%2C%20AI%20key%20or%20any%20password%20into%20this%20chat.%20Tell%20me%20where%20to%20put%20them%20in%20the%20app%20instead.%0A-%20If%20something%20goes%20wrong%2C%20ask%20me%20for%20the%20exact%20error%20message%2C%20then%20help%20using%20the%20troubleshooting%20part%20of%20the%20guide.%0A%0AOnce%20it%27s%20installed%2C%20help%20me%20add%20my%20first%20search%20and%20check%20that%20a%20test%20alert%20arrives%20on%20my%20phone.)**
 
 ## What you get
 
@@ -180,7 +180,7 @@ Or open it directly: **[Open in Claude](https://claude.ai/new?q=Please%20help%20
 
 ### Compared with the alternatives
 
-| | marktplaats-monitor | Marktplaats' own saved search | Paid alert services |
+| | marktplaats-bot | Marktplaats' own saved search | Paid alert services |
 |---|---|---|---|
 | Price | Free | Free | About €4 to €50 a month |
 | New listings arrive | Within seconds | Once a day [^daily] | Every 10 seconds to every hour, depending on the plan |
@@ -203,19 +203,23 @@ Your searches are kept. What changed is in the [changelog](CHANGELOG.md).
 
 ## Stopping and uninstalling
 
-To stop it, use **Stop marktplaats-monitor** in Settings, or type `marktplaats-monitor stop`. It stays stopped, even after a restart, until you open it again. To remove it, run the uninstaller for your system. It keeps your searches in case you come back: they stay in `%LOCALAPPDATA%\marktplaats-monitor` on Windows, `~/Library/Application Support/marktplaats-monitor` on macOS and `~/.local/share/marktplaats-monitor` on Linux, until you delete that folder.
+To stop it, use **Stop marktplaats-bot** in Settings, or type `marktplaats-bot stop`. It stays stopped, even after a restart, until you open it again. To remove it, run the uninstaller for your system. It keeps your searches in case you come back: they stay in `%LOCALAPPDATA%\marktplaats-bot` on Windows, `~/Library/Application Support/marktplaats-bot` on macOS and `~/.local/share/marktplaats-bot` on Linux, until you delete that folder.
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_MONITOR_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.ps1 | iex'
+powershell -ExecutionPolicy ByPass -c '$env:MARKTPLAATS_BOT_UNINSTALL=1; irm https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.ps1 | iex'
 ```
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh -s -- --uninstall
+curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh -s -- --uninstall
 ```
 
 With Docker: `docker compose down` stops it; `docker compose down -v` also deletes its data.
 
 ## FAQ
+
+**Can I get a Marktplaats alert for new listings?** Yes. Marktplaats' own saved searches send new results about once a day. This checks every 5 seconds and messages you on Telegram, Discord, ntfy, email or a webhook.
+
+**Is it a Marktplaats scraper or price tracker too?** It reads search results to find new listings, watches the price of any listing you pick, and can export its finds. To query Marktplaats from an AI assistant, see [marktplaats-mcp](https://github.com/jasp-nerd/marktplaats-mcp).
 
 **Is this allowed?** It reads the same public search results the Marktplaats website loads in your browser, as a logged-out visitor, at a polite pace. Marktplaats' terms and its robots.txt don't welcome automated visitors, so running it is your own call. More in [the rules](docs/legal.md).
 
@@ -242,7 +246,7 @@ With Docker: `docker compose down` stops it; `docker compose down -v` also delet
 
 ## Contributing
 
-Bug reports with the log attached help most: the [issue form](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose) asks for what's needed. For code, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through [SECURITY.md](SECURITY.md).
+Bug reports with the log attached help most: the [issue form](https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose) asks for what's needed. For code, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through [SECURITY.md](SECURITY.md).
 
 ## Support
 

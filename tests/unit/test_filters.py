@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.engine.judge import Context, Verdict, describe, euros, judge
-from marktplaats_monitor.marktplaats.models import ListingDetail
-from marktplaats_monitor.rules import SearchFilters
+from marktplaats_bot.engine.judge import Context, Verdict, describe, euros, judge
+from marktplaats_bot.marktplaats.models import ListingDetail
+from marktplaats_bot.rules import SearchFilters
 from tests.fakes import listing
 
 NOW = datetime(2026, 12, 3, 14, 0, tzinfo=UTC)

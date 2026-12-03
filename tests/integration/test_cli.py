@@ -17,13 +17,13 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor import cli
-from marktplaats_monitor.cli import admin, searches
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, Repo, apply_pending
-from marktplaats_monitor.db.models import Decision, Search
-from marktplaats_monitor.marktplaats.client import MarktplaatsClient
-from marktplaats_monitor.marktplaats.transport import Response, TransportError
+from marktplaats_bot import cli
+from marktplaats_bot.cli import admin, searches
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Database, Repo, apply_pending
+from marktplaats_bot.db.models import Decision, Search
+from marktplaats_bot.marktplaats.client import MarktplaatsClient
+from marktplaats_bot.marktplaats.transport import Response, TransportError
 from tests.conftest import ScriptedTransport
 from tests.fakes import listing
 
@@ -34,7 +34,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "marktplaats"
 @pytest.fixture
 def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "cli.db"
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_DB_PATH", str(path))
+    monkeypatch.setenv("MARKTPLAATS_BOT_DB_PATH", str(path))
     return path
 
 
@@ -259,12 +259,12 @@ def test_export_writes_found_listings_as_json(
 
 
 def test_export_into_a_reader_that_stops_early_ends_quietly(db_path: Path) -> None:
-    """`marktplaats-monitor export | head` ended in a BrokenPipeError traceback.
+    """`marktplaats-bot export | head` ended in a BrokenPipeError traceback.
 
     A real process, since the fix rewires the process's own standard output.
     """
-    command = [sys.executable, "-m", "marktplaats_monitor", "export"]
-    env = {**os.environ, "MARKTPLAATS_MONITOR_DB_PATH": str(db_path)}
+    command = [sys.executable, "-m", "marktplaats_bot", "export"]
+    env = {**os.environ, "MARKTPLAATS_BOT_DB_PATH": str(db_path)}
     with subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env
     ) as export:
@@ -296,12 +296,12 @@ def test_a_bad_setting_ends_with_a_sentence_not_a_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_WEB_PORT", "abc")
+    monkeypatch.setenv("MARKTPLAATS_BOT_WEB_PORT", "abc")
 
     code = cli.main(["status"])
 
     error = capsys.readouterr().err
-    assert (code, "MARKTPLAATS_MONITOR_WEB_PORT is set to 'abc'" in error) == (2, True)
+    assert (code, "MARKTPLAATS_BOT_WEB_PORT is set to 'abc'" in error) == (2, True)
 
 
 def test_a_backup_holds_what_is_still_in_the_write_ahead_log(

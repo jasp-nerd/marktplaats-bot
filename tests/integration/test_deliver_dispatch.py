@@ -9,15 +9,15 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor import managed
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision, Search
-from marktplaats_monitor.deliver.dispatcher import RETRY_MAX_S, Dispatcher, retry_delay
-from marktplaats_monitor.marktplaats.models import Listing
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot import managed
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision, Search
+from marktplaats_bot.deliver.dispatcher import RETRY_MAX_S, Dispatcher, retry_delay
+from marktplaats_bot.marktplaats.models import Listing
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import listing
 from tests.unit.deliver_helpers import TOKEN, Recorder, instant_limits, telegram_error
 
@@ -330,7 +330,7 @@ async def test_a_catch_up_message_says_the_finds_came_in_while_checks_could_not_
     await telegram.dispatcher.drain()
 
     text = telegram.recorder.payload()["text"]
-    assert "Terwijl de monitor niet kon kijken, zijn er 2 advertenties bijgekomen" in text
+    assert "Terwijl marktplaats-bot niet kon kijken, zijn er 2 advertenties bijgekomen" in text
     assert "https://www.marktplaats.nl/q/racefiets/" in text
 
 

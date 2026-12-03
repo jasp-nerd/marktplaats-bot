@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from marktplaats_monitor.engine.wakeups import wait_for_any, woke_reason
+from marktplaats_bot.engine.wakeups import wait_for_any, woke_reason
 
 
 def test_the_wall_clock_running_ahead_means_the_computer_slept() -> None:

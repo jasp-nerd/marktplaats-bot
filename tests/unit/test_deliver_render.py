@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.deliver.render import (
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.deliver.render import (
     BRAND_COLOUR,
     DEAL_COLOUR,
     INK_COLOUR,
@@ -22,8 +22,8 @@ from marktplaats_monitor.deliver.render import (
     price_text,
     view,
 )
-from marktplaats_monitor.i18n import Language
-from marktplaats_monitor.marktplaats.models import ListingDetail, PriceType
+from marktplaats_bot.i18n import Language
+from marktplaats_bot.marktplaats.models import ListingDetail, PriceType
 from tests.unit.deliver_helpers import NOW, alert, listing
 
 # --- Money and distance ---------------------------------------------------------------

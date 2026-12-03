@@ -19,17 +19,17 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from marktplaats_monitor import __version__, managed
-from marktplaats_monitor.cli import admin
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, Repo
-from marktplaats_monitor.engine.update.detect import Install, InstallKind
-from marktplaats_monitor.engine.update.releases import LATEST_KEY
-from marktplaats_monitor.engine.update.runner import Updater
-from marktplaats_monitor.i18n import t
-from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.web import security
-from marktplaats_monitor.web.server import SESSION_COOKIE, serve
+from marktplaats_bot import __version__, managed
+from marktplaats_bot.cli import admin
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Database, Repo
+from marktplaats_bot.engine.update.detect import Install, InstallKind
+from marktplaats_bot.engine.update.releases import LATEST_KEY
+from marktplaats_bot.engine.update.runner import Updater
+from marktplaats_bot.i18n import t
+from marktplaats_bot.telemetry import recorder
+from marktplaats_bot.web import security
+from marktplaats_bot.web.server import SESSION_COOKIE, serve
 from tests.integration.web_kit import BASE, text_of
 
 PASSWORD = "plum-tree-42"
@@ -40,7 +40,7 @@ JSON = {"Accept": "application/json"}
 @pytest.fixture(autouse=True)
 def home_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """This computer is on a home network, whatever network the test runs on."""
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: ["192.168.1.20"])
 
 
 def save(web: TestClient, **field: str) -> Any:
@@ -142,7 +142,7 @@ def test_the_request_budget_is_shown_but_not_changed_here(
     answer = save(web, request_budget="9")
 
     assert "2.5" in text_of(page)
-    assert "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S" in page
+    assert "MARKTPLAATS_BOT_MAX_REQUESTS_PER_S" in page
     assert answer.status_code == 400
 
 
@@ -215,7 +215,7 @@ async def test_usage_statistics_set_in_the_environment_stay(
     answer = save(web, telemetry="off")
 
     assert answer.status_code == 400
-    assert "MARKTPLAATS_MONITOR_TELEMETRY" in web.get("/settings").text
+    assert "MARKTPLAATS_BOT_TELEMETRY" in web.get("/settings").text
 
 
 # --- Updates -------------------------------------------------------------------------------
@@ -262,7 +262,7 @@ def test_the_banner_offers_the_button_where_it_can_update_itself(
     page = with_install(uv_install(tmp_path)).get("/").text
 
     assert "data-update-now" in page
-    assert f"https://github.com/jasp-nerd/marktplaats-monitor/releases/tag/v{NEWER}" in page
+    assert f"https://github.com/jasp-nerd/marktplaats-bot/releases/tag/v{NEWER}" in page
 
 
 @pytest.mark.usefixtures("released")
@@ -382,7 +382,7 @@ def test_settings_in_docker_explain_the_port_instead_of_a_switch(
     make_web: Callable[..., TestClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(security, "in_container", lambda: True)
-    monkeypatch.setattr("marktplaats_monitor.web.routes.settings_page.in_container", lambda: True)
+    monkeypatch.setattr("marktplaats_bot.web.routes.settings_page.in_container", lambda: True)
 
     page = make_web(web_host="0.0.0.0").get("/settings").text
 
@@ -398,7 +398,7 @@ def test_settings_in_docker_explain_the_port_instead_of_a_switch(
 
 
 def test_stop_in_docker_says_how_instead(web: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("marktplaats_monitor.web.routes.settings_page.in_container", lambda: True)
+    monkeypatch.setattr("marktplaats_bot.web.routes.settings_page.in_container", lambda: True)
 
     answer = web.post("/settings/stop", follow_redirects=False)
 
@@ -594,7 +594,7 @@ def test_a_password_from_the_environment_cannot_be_changed_here(pinned: TestClie
 def test_settings_say_the_password_comes_from_the_environment(pinned: TestClient) -> None:
     page = text_of(pinned.get("/settings").text)
 
-    assert t("web.settings.locked", "nl", var="MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN") in page
+    assert t("web.settings.locked", "nl", var="MARKTPLAATS_BOT_WEB_AUTH_TOKEN") in page
 
 
 def test_the_sign_in_page_says_where_a_forgotten_password_is(web: TestClient) -> None:
@@ -602,18 +602,18 @@ def test_the_sign_in_page_says_where_a_forgotten_password_is(web: TestClient) ->
 
     page = from_address(web, "127.0.0.1").get("/login").text
 
-    assert "marktplaats-monitor reset-password" in page
+    assert "marktplaats-bot reset-password" in page
 
 
 def test_in_docker_the_sign_in_page_gives_the_docker_command(
     web: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marktplaats_monitor.web.routes.auth.in_container", lambda: True)
+    monkeypatch.setattr("marktplaats_bot.web.routes.auth.in_container", lambda: True)
     set_password(web, PASSWORD)
 
     page = from_address(web, "127.0.0.1").get("/login").text
 
-    assert "docker compose exec marktplaats-monitor marktplaats-monitor reset-password" in page
+    assert "docker compose exec marktplaats-bot marktplaats-bot reset-password" in page
 
 
 # --- Phone access ---------------------------------------------------------------------------
@@ -688,7 +688,7 @@ def test_phone_access_is_refused_on_a_network_with_only_a_public_address(
     web: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A university network gave a tester's laptop 130.37.84.245, and the switch offered it."""
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: [])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: [])
 
     answer = phone(web, True, new_password=PASSWORD)
 
@@ -698,7 +698,7 @@ def test_phone_access_is_refused_on_a_network_with_only_a_public_address(
 async def test_a_refused_switch_stays_off(
     web: TestClient, repo: Repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: [])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: [])
 
     phone(web, True, new_password=PASSWORD)
 
@@ -709,7 +709,7 @@ def test_turning_phone_access_off_works_without_a_private_address(
     web: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     phone(web, True, new_password=PASSWORD)
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: [])
+    monkeypatch.setattr("marktplaats_bot.network.lan_addresses", lambda: [])
 
     assert phone(web, False).status_code == 200
 

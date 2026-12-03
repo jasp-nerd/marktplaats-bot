@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor.deliver.ratelimit import Gate, TokenBucket
+from marktplaats_bot.deliver.ratelimit import Gate, TokenBucket
 
 # --- Pacing ------------------------------------------------------------------------
 

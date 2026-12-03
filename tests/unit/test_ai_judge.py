@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from marktplaats_monitor.ai import prompts
-from marktplaats_monitor.ai.judge import Verdict, draft_offer, judge, plan_search
-from marktplaats_monitor.ai.providers import AiError
-from marktplaats_monitor.marktplaats.models import ListingDetail
+from marktplaats_bot.ai import prompts
+from marktplaats_bot.ai.judge import Verdict, draft_offer, judge, plan_search
+from marktplaats_bot.ai.providers import AiError
+from marktplaats_bot.marktplaats.models import ListingDetail
 from tests.unit.test_ai_fakes import (
     WISH,
     Endpoint,

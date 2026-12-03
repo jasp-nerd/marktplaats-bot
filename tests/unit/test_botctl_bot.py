@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from marktplaats_monitor.botctl.backend import (
+from marktplaats_bot.botctl.backend import (
     Access,
     AddedSearch,
     AiRequest,
@@ -23,13 +23,13 @@ from marktplaats_monitor.botctl.backend import (
     StatusReport,
     WatchResult,
 )
-from marktplaats_monitor.botctl.bot import TelegramBot, describe, done_markup, with_max_price
-from marktplaats_monitor.deliver import actions
-from marktplaats_monitor.deliver.render import view
-from marktplaats_monitor.deliver.telegram import TelegramApi, TelegramError, keyboard
-from marktplaats_monitor.marktplaats.errors import InvalidSearchError
-from marktplaats_monitor.marktplaats.models import SiteKey
-from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_bot.botctl.bot import TelegramBot, describe, done_markup, with_max_price
+from marktplaats_bot.deliver import actions
+from marktplaats_bot.deliver.render import view
+from marktplaats_bot.deliver.telegram import TelegramApi, TelegramError, keyboard
+from marktplaats_bot.marktplaats.errors import InvalidSearchError
+from marktplaats_bot.marktplaats.models import SiteKey
+from marktplaats_bot.marktplaats.urls import SearchSpec
 from tests.unit.deliver_helpers import NOW, TOKEN, Recorder, alert, telegram_error
 
 KEY = actions.callback_key(TOKEN)
@@ -339,7 +339,7 @@ async def test_status_reads_plainly() -> None:
     harness = Harness()
     await harness.say("/status")
     assert harness.last_text().splitlines() == [
-        "<b>marktplaats-monitor draait.</b>",
+        "<b>marktplaats-bot draait.</b>",
         "Laatst gecontroleerd: 4 s geleden.",
         "2 zoekopdrachten, 1 met een probleem.",
         "Bakfiets &lt;cargo&gt;: Marktplaats weigert",

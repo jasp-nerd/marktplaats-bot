@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from marktplaats_monitor.db.models import SupportState
-from marktplaats_monitor.web import support
+from marktplaats_bot.db.models import SupportState
+from marktplaats_bot.web import support
 
 DAY = 24 * 60 * 60
 NOW = 1_900_000_000
@@ -51,5 +51,5 @@ def test_only_dont_show_again_stops_it() -> None:
 
 def test_links_say_where_they_were_clicked() -> None:
     assert support.links("settings")["kofi"] == (
-        "https://ko-fi.com/jaspnerd?utm_source=marktplaats-monitor&utm_medium=settings"
+        "https://ko-fi.com/jaspnerd?utm_source=marktplaats-bot&utm_medium=settings"
     )

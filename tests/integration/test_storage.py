@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision, Search
-from marktplaats_monitor.db.searches import DuplicateSearchError
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision, Search
+from marktplaats_bot.db.searches import DuplicateSearchError
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import listing
 
 NOW = 1_780_000_000

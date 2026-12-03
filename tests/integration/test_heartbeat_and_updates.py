@@ -8,13 +8,13 @@ from collections.abc import Callable
 
 import httpx
 
-from marktplaats_monitor.db import Database, Repo
-from marktplaats_monitor.db.models import Decision
-from marktplaats_monitor.engine import health
-from marktplaats_monitor.engine.health import HEARTBEAT_STALE_S, Heartbeat
-from marktplaats_monitor.engine.update import releases
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.db import Database, Repo
+from marktplaats_bot.db.models import Decision
+from marktplaats_bot.engine import health
+from marktplaats_bot.engine.health import HEARTBEAT_STALE_S, Heartbeat
+from marktplaats_bot.engine.update import releases
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 
 NOW = 1_780_000_000
 

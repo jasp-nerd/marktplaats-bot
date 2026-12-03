@@ -1,47 +1,47 @@
 #!/bin/sh
-# Installs marktplaats-monitor on macOS or Linux (including a Raspberry Pi). No Docker, no admin
+# Installs marktplaats-bot on macOS or Linux (including a Raspberry Pi). No Docker, no admin
 # password, nothing outside your home folder.
 #
-#   curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh
 #
 # What it does, in order:
 #   1. installs uv (https://docs.astral.sh/uv/), the tool that fetches Python and
-#      marktplaats-monitor, if you don't have it yet
-#   2. installs marktplaats-monitor with its own private copy of Python
+#      marktplaats-bot, if you don't have it yet
+#   2. installs marktplaats-bot with its own private copy of Python
 #   3. sets it to start by itself when you log in (a switch in its Settings)
 #   4. starts it and opens the dashboard in your browser
 #
 # Run the same command again to update. To remove it (your searches are kept):
 #
-#   curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh -s -- --uninstall
+#   curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh | sh -s -- --uninstall
 #
 # Options (after `sh -s --` when piping):
-#   --uninstall        remove marktplaats-monitor and its start-at-login entry
+#   --uninstall        remove marktplaats-bot and its start-at-login entry
 #   --autostart        start at login (the default)
 #   --no-autostart     don't start at login
 #   --no-browser       don't open the dashboard at the end
 #
 # Environment variables, for anyone scripting this:
-#   MARKTPLAATS_MONITOR_AUTOSTART=yes|no   same as --autostart / --no-autostart
-#   MARKTPLAATS_MONITOR_NO_BROWSER=1       same as --no-browser
-#   MARKTPLAATS_MONITOR_DATA_DIR=...       where the database and log live
-#   MARKTPLAATS_MONITOR_WEB_PORT=...       dashboard port, if 8090 is taken
-#   MARKTPLAATS_MONITOR_PACKAGE=...        what to install (see PACKAGE below)
+#   MARKTPLAATS_BOT_AUTOSTART=yes|no   same as --autostart / --no-autostart
+#   MARKTPLAATS_BOT_NO_BROWSER=1       same as --no-browser
+#   MARKTPLAATS_BOT_DATA_DIR=...       where the database and log live
+#   MARKTPLAATS_BOT_WEB_PORT=...       dashboard port, if 8090 is taken
+#   MARKTPLAATS_BOT_PACKAGE=...        what to install (see PACKAGE below)
 #   UV_NO_MODIFY_PATH=1                    leave your shell's PATH settings alone
-#   MARKTPLAATS_MONITOR_ALLOW_ROOT=1       install as root anyway (not recommended)
+#   MARKTPLAATS_BOT_ALLOW_ROOT=1       install as root anyway (not recommended)
 
 # Everything is inside functions and only `main "$@"` at the very end runs anything, so a
 # download cut off halfway can never run half an install.
 
 set -eu
 
-# Where marktplaats-monitor comes from: the latest release on PyPI. Set MARKTPLAATS_MONITOR_PACKAGE to
+# Where marktplaats-bot comes from: the latest release on PyPI. Set MARKTPLAATS_BOT_PACKAGE to
 # install something else, such as a GitHub archive of an unreleased branch.
-PACKAGE="${MARKTPLAATS_MONITOR_PACKAGE:-marktplaats-monitor}"
-PORT="${MARKTPLAATS_MONITOR_WEB_PORT:-8090}"
+PACKAGE="${MARKTPLAATS_BOT_PACKAGE:-marktplaats-bot}"
+PORT="${MARKTPLAATS_BOT_WEB_PORT:-8090}"
 URL="http://localhost:$PORT"
-LABEL="io.github.jasp-nerd.marktplaats-monitor"
-SCRIPT_URL="https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh"
+LABEL="io.github.jasp-nerd.marktplaats-bot"
+SCRIPT_URL="https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/install.sh"
 
 say() { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
@@ -49,24 +49,24 @@ die() {
     warn ""
     warn "Sorry, that didn't work: $*"
     warn "If you're stuck, open an issue and paste everything above:"
-    warn "  https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose"
+    warn "  https://github.com/jasp-nerd/marktplaats-bot/issues/new/choose"
     exit 1
 }
 
 os() { uname -s; }
 
 data_dir() {
-    if [ -n "${MARKTPLAATS_MONITOR_DATA_DIR:-}" ]; then
-        printf '%s\n' "$MARKTPLAATS_MONITOR_DATA_DIR"
+    if [ -n "${MARKTPLAATS_BOT_DATA_DIR:-}" ]; then
+        printf '%s\n' "$MARKTPLAATS_BOT_DATA_DIR"
     elif [ "$(os)" = Darwin ]; then
-        printf '%s\n' "$HOME/Library/Application Support/marktplaats-monitor"
+        printf '%s\n' "$HOME/Library/Application Support/marktplaats-bot"
     else
-        printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/marktplaats-monitor"
+        printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/marktplaats-bot"
     fi
 }
 
 systemd_unit() {
-    printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/marktplaats-monitor.service"
+    printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/marktplaats-bot.service"
 }
 
 launchd_plist() {
@@ -94,7 +94,7 @@ ensure_uv() {
     if find_uv; then
         return 0
     fi
-    warn "Installing uv, the helper that downloads Python and marktplaats-monitor for you..."
+    warn "Installing uv, the helper that downloads Python and marktplaats-bot for you..."
     curl -LsSf https://astral.sh/uv/install.sh | sh >&2 || die "uv could not be installed."
     find_uv || die "uv installed but can't be found. Open a new terminal and run this again."
 }
@@ -138,12 +138,12 @@ stop_everything() {
     if [ "$(os)" = Darwin ]; then
         launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
     elif command -v systemctl >/dev/null 2>&1 && [ -f "$(systemd_unit)" ]; then
-        systemctl --user stop marktplaats-monitor.service 2>/dev/null || true
+        systemctl --user stop marktplaats-bot.service 2>/dev/null || true
     fi
     # A copy started in the background by an earlier run of this script.
     if command -v pkill >/dev/null 2>&1; then
-        pkill -f "$bin/marktplaats-monitor run" 2>/dev/null || true
-        pkill -f "marktplaats_monitor run" 2>/dev/null || true
+        pkill -f "$bin/marktplaats-bot run" 2>/dev/null || true
+        pkill -f "marktplaats_bot run" 2>/dev/null || true
     fi
     # Give it a moment to let go of the port.
     i=0
@@ -158,7 +158,7 @@ remove_autostart() {
         launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
         rm -f "$(launchd_plist)" "$(data_dir)/$LABEL.plist"
     elif [ -f "$(systemd_unit)" ]; then
-        systemctl --user disable --now marktplaats-monitor.service >/dev/null 2>&1 || true
+        systemctl --user disable --now marktplaats-bot.service >/dev/null 2>&1 || true
         rm -f "$(systemd_unit)"
         systemctl --user daemon-reload >/dev/null 2>&1 || true
     fi
@@ -172,8 +172,8 @@ xml_escape() {
 #
 # KeepAlive with SuccessfulExit=false starts it again after any exit except a clean one
 # (code 0): a crash, and the exit with code 75 that ends an update from the dashboard;
-# MARKTPLAATS_MONITOR_SUPERVISED tells the app it can count on that. A clean exit is someone
-# stopping it (Settings, or `marktplaats-monitor stop`), and that has to stick. ThrottleInterval
+# MARKTPLAATS_BOT_SUPERVISED tells the app it can count on that. A clean exit is someone
+# stopping it (Settings, or `marktplaats-bot stop`), and that has to stick. ThrottleInterval
 # only delays a restart when the app exits within 30 seconds of starting, which keeps a
 # crash at startup from spinning.
 write_plist() {
@@ -195,11 +195,11 @@ write_plist() {
   <string>$dir</string>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>MARKTPLAATS_MONITOR_DB_PATH</key>
+    <key>MARKTPLAATS_BOT_DB_PATH</key>
     <string>$dir/app.db</string>
-    <key>MARKTPLAATS_MONITOR_WEB_PORT</key>
+    <key>MARKTPLAATS_BOT_WEB_PORT</key>
     <string>$PORT</string>
-    <key>MARKTPLAATS_MONITOR_SUPERVISED</key>
+    <key>MARKTPLAATS_BOT_SUPERVISED</key>
     <string>launchd</string>
   </dict>
   <key>RunAtLoad</key>
@@ -212,9 +212,9 @@ write_plist() {
   <key>ThrottleInterval</key>
   <integer>30</integer>
   <key>StandardOutPath</key>
-  <string>$dir/marktplaats-monitor.log</string>
+  <string>$dir/marktplaats-bot.log</string>
   <key>StandardErrorPath</key>
-  <string>$dir/marktplaats-monitor.log</string>
+  <string>$dir/marktplaats-bot.log</string>
 </dict>
 </plist>
 EOF
@@ -255,9 +255,9 @@ autostart_macos() {
 }
 
 # Restart=on-failure starts it again after any exit but a clean one: a crash, and the
-# exit with code 75 that ends an update from the dashboard; MARKTPLAATS_MONITOR_SUPERVISED tells
+# exit with code 75 that ends an update from the dashboard; MARKTPLAATS_BOT_SUPERVISED tells
 # the app it can count on that. A clean exit (code 0) is someone stopping it (Settings,
-# or `marktplaats-monitor stop`), and that has to stick. Three seconds
+# or `marktplaats-bot stop`), and that has to stick. Three seconds
 # between starts keeps a crash at startup under systemd's limit of five starts in ten
 # seconds, so it keeps trying instead of giving up.
 write_unit() {
@@ -265,14 +265,14 @@ write_unit() {
     dir=$2
     cat <<EOF
 [Unit]
-Description=marktplaats-monitor (alerts for new Marktplaats listings)
+Description=marktplaats-bot (alerts for new Marktplaats listings)
 
 [Service]
 ExecStart="$exe" run
 WorkingDirectory=$dir
-Environment="MARKTPLAATS_MONITOR_DB_PATH=$dir/app.db"
-Environment="MARKTPLAATS_MONITOR_WEB_PORT=$PORT"
-Environment="MARKTPLAATS_MONITOR_SUPERVISED=systemd"
+Environment="MARKTPLAATS_BOT_DB_PATH=$dir/app.db"
+Environment="MARKTPLAATS_BOT_WEB_PORT=$PORT"
+Environment="MARKTPLAATS_BOT_SUPERVISED=systemd"
 Restart=on-failure
 RestartSec=3
 
@@ -291,16 +291,16 @@ autostart_linux() {
     # Starting at login switched off in Settings: an update keeps that choice.
     was_disabled=no
     if [ "$setting" = default ] && [ -f "$(systemd_unit)" ] &&
-        [ "$(systemctl --user is-enabled marktplaats-monitor.service 2>/dev/null)" = disabled ]; then
+        [ "$(systemctl --user is-enabled marktplaats-bot.service 2>/dev/null)" = disabled ]; then
         was_disabled=yes
     fi
     mkdir -p "$(dirname "$(systemd_unit)")"
     write_unit "$exe" "$dir" >"$(systemd_unit)"
     systemctl --user daemon-reload
     if [ $was_disabled = no ]; then
-        systemctl --user enable marktplaats-monitor.service >/dev/null 2>&1
+        systemctl --user enable marktplaats-bot.service >/dev/null 2>&1
     fi
-    systemctl --user restart marktplaats-monitor.service
+    systemctl --user restart marktplaats-bot.service
     if [ $was_disabled = no ]; then
         say "It starts by itself whenever you log in (switch that off in Settings, General)."
     fi
@@ -321,8 +321,8 @@ start_in_background() {
     set -- "$exe" run
     (
         cd "$dir"
-        MARKTPLAATS_MONITOR_DB_PATH="$dir/app.db" MARKTPLAATS_MONITOR_WEB_PORT="$PORT" \
-            nohup "$@" >>"$dir/marktplaats-monitor.log" 2>&1 &
+        MARKTPLAATS_BOT_DB_PATH="$dir/app.db" MARKTPLAATS_BOT_WEB_PORT="$PORT" \
+            nohup "$@" >>"$dir/marktplaats-bot.log" 2>&1 &
     )
 }
 
@@ -330,7 +330,7 @@ port_answers() {
     curl -s -o /dev/null --max-time 2 "$URL/" 2>/dev/null
 }
 
-# Waits for marktplaats-monitor's own health endpoint, not just anything on the port, so another
+# Waits for marktplaats-bot's own health endpoint, not just anything on the port, so another
 # program on 8090 isn't mistaken for a successful start. It answers 503 until the first
 # check completes, which still counts as up.
 wait_for_dashboard() {
@@ -348,7 +348,7 @@ wait_for_dashboard() {
 open_dashboard() {
     exe=$1
     dir=$2
-    if [ -n "${MARKTPLAATS_MONITOR_NO_BROWSER:-}" ]; then
+    if [ -n "${MARKTPLAATS_BOT_NO_BROWSER:-}" ]; then
         return 0
     fi
     if [ -n "${SSH_CONNECTION:-}" ]; then
@@ -362,12 +362,12 @@ open_dashboard() {
         say ""
         if ask "Allow that? Type y and press Enter for yes, or just press Enter to skip." no; then
             say ""
-            MARKTPLAATS_MONITOR_DB_PATH="$dir/app.db" "$exe" address --allow-network ||
-                warn "That didn't work; run this later to try again: marktplaats-monitor address --allow-network"
+            MARKTPLAATS_BOT_DB_PATH="$dir/app.db" "$exe" address --allow-network ||
+                warn "That didn't work; run this later to try again: marktplaats-bot address --allow-network"
         else
             say "To see it from your own computer, run this there, then open $URL:"
             say "  ssh -L $PORT:localhost:$PORT $(id -un)@$(hostname)"
-            say "Or later, to open it from your phone: marktplaats-monitor address --allow-network"
+            say "Or later, to open it from your phone: marktplaats-bot address --allow-network"
         fi
     elif [ "$(os)" = Darwin ]; then
         open "$URL" || true
@@ -379,20 +379,20 @@ open_dashboard() {
 # --- The two things this script does --------------------------------------------------
 
 uninstall() {
-    say "Removing marktplaats-monitor..."
+    say "Removing marktplaats-bot..."
     remove_autostart
     if uv=$(find_uv); then
         bin=$("$uv" tool dir --bin 2>/dev/null || true)
         if [ -n "$bin" ]; then
             stop_everything "$bin"
-            if [ -x "$bin/marktplaats-monitor" ]; then
-                MARKTPLAATS_MONITOR_DB_PATH="$(data_dir)/app.db" "$bin/marktplaats-monitor" shortcuts --remove >/dev/null 2>&1 || true
+            if [ -x "$bin/marktplaats-bot" ]; then
+                MARKTPLAATS_BOT_DB_PATH="$(data_dir)/app.db" "$bin/marktplaats-bot" shortcuts --remove >/dev/null 2>&1 || true
             fi
         fi
-        "$uv" tool uninstall marktplaats-monitor >/dev/null 2>&1 || true
+        "$uv" tool uninstall marktplaats-bot >/dev/null 2>&1 || true
     fi
     say ""
-    say "marktplaats-monitor is removed."
+    say "marktplaats-bot is removed."
     say "Your searches and settings are still here, in case you come back:"
     say "  $(data_dir)"
     say "Delete that folder if you want them gone too."
@@ -409,40 +409,40 @@ install() {
     mkdir -p "$dir"
     uv=$(ensure_uv)
     bin=$("$uv" tool dir --bin)
-    exe="$bin/marktplaats-monitor"
+    exe="$bin/marktplaats-bot"
 
     already=no
     if [ -x "$exe" ]; then
         already=yes
-        say "marktplaats-monitor is already installed. Updating it to the newest version..."
+        say "marktplaats-bot is already installed. Updating it to the newest version..."
         stop_everything "$bin"
     else
-        say "Installing marktplaats-monitor. The first time this also downloads Python (about 30 MB),"
+        say "Installing marktplaats-bot. The first time this also downloads Python (about 30 MB),"
         say "so give it a minute..."
     fi
 
     # --managed-python: a Python that uv looks after itself, so a system or Homebrew Python
     # update can never break the install. --reinstall-package: the archive URL never
     # changes, so without it a re-run would keep the old copy.
-    "$uv" tool install --quiet --upgrade --reinstall-package marktplaats-monitor \
+    "$uv" tool install --quiet --upgrade --reinstall-package marktplaats-bot \
         --managed-python --python 3.13 "$PACKAGE" ||
         die "the download or install failed (see the messages above)."
     [ -x "$exe" ] || die "the install finished, but $exe is missing."
 
-    # So that typing `marktplaats-monitor` in a new terminal works.
+    # So that typing `marktplaats-bot` in a new terminal works.
     if [ -z "${UV_NO_MODIFY_PATH:-}" ]; then
         "$uv" tool update-shell >/dev/null 2>&1 || true
     fi
-    version=$("$exe" --version 2>/dev/null || echo "marktplaats-monitor")
+    version=$("$exe" --version 2>/dev/null || echo "marktplaats-bot")
 
     # Installing (or updating) is asking for it to run, even if it was stopped before.
-    rm -f "$dir/marktplaats-monitor.stopped"
+    rm -f "$dir/marktplaats-bot.stopped"
 
     if port_answers; then
         warn ""
         warn "Something else is already using port $PORT on this computer (maybe an older copy"
         warn "running in Docker?). Stop it, or choose another port by running this again as:"
-        warn "  curl -LsSf $SCRIPT_URL | MARKTPLAATS_MONITOR_WEB_PORT=8001 sh"
+        warn "  curl -LsSf $SCRIPT_URL | MARKTPLAATS_BOT_WEB_PORT=8001 sh"
         die "port $PORT is taken."
     fi
 
@@ -450,7 +450,7 @@ install() {
     # what nearly everyone wants, and both are switches in the dashboard's Settings,
     # where there is room to explain them. --no-autostart still skips the first.
     autostarted=no
-    if wants "$autostart_setting" "Start marktplaats-monitor by itself whenever you log in?"; then
+    if wants "$autostart_setting" "Start marktplaats-bot by itself whenever you log in?"; then
         if [ "$(os)" = Darwin ]; then
             autostart_macos "$exe" "$dir" "$autostart_setting" && autostarted=yes
         else
@@ -469,7 +469,7 @@ install() {
 
     say ""
     if ! wait_for_dashboard; then
-        die "it installed, but didn't start. The log may say why: $dir/marktplaats-monitor.log"
+        die "it installed, but didn't start. The log may say why: $dir/marktplaats-bot.log"
     fi
 
     if [ $already = yes ]; then
@@ -479,14 +479,14 @@ install() {
     fi
     # The icon that opens it again later: Applications on a Mac, the apps menu on Linux.
     icon=no
-    if MARKTPLAATS_MONITOR_DB_PATH="$dir/app.db" "$exe" shortcuts >/dev/null 2>&1; then
+    if MARKTPLAATS_BOT_DB_PATH="$dir/app.db" "$exe" shortcuts >/dev/null 2>&1; then
         icon=yes
     fi
     open_dashboard "$exe" "$dir"
     say ""
     say "  Dashboard:     $URL"
     say "  Your data:     $dir"
-    say "  Log file:      $dir/marktplaats-monitor.log"
+    say "  Log file:      $dir/marktplaats-bot.log"
     say ""
     if [ $already = yes ]; then
         say "Your searches and alert settings are as you left them. Alerts arrive while this"
@@ -499,16 +499,16 @@ install() {
     say ""
     say "Closing the browser doesn't stop it. To get back to the dashboard later:"
     if [ $icon = yes ] && [ "$(os)" = Darwin ]; then
-        say "  open marktplaats-monitor from Applications or Launchpad (or ⌘ Space, type marktplaats),"
-        say "  or type marktplaats-monitor in a new Terminal window."
+        say "  open marktplaats-bot from Applications or Launchpad (or ⌘ Space, type marktplaats),"
+        say "  or type marktplaats-bot in a new Terminal window."
     elif [ $icon = yes ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-        say "  open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a new terminal."
+        say "  open marktplaats-bot from your apps menu, or type marktplaats-bot in a new terminal."
     else
-        say "  type marktplaats-monitor in a new terminal (it prints the address when there's no browser)."
+        say "  type marktplaats-bot in a new terminal (it prints the address when there's no browser)."
     fi
     say ""
-    say "  Stop:          marktplaats-monitor stop   (it stays stopped until you open it again)"
-    say "  Log:           marktplaats-monitor logs"
+    say "  Stop:          marktplaats-bot stop   (it stays stopped until you open it again)"
+    say "  Log:           marktplaats-bot logs"
     say "  Update:        the dashboard's Update button, or run the install command again"
     if [ $autostarted = no ]; then
         say "                 (not started at login: after a restart, open it again)"
@@ -521,14 +521,14 @@ usage() {
 }
 
 main() {
-    autostart="${MARKTPLAATS_MONITOR_AUTOSTART:-default}"
+    autostart="${MARKTPLAATS_BOT_AUTOSTART:-default}"
     action=install
     for arg in "$@"; do
         case "$arg" in
             --uninstall) action=uninstall ;;
             --autostart) autostart=yes ;;
             --no-autostart) autostart=no ;;
-            --no-browser) MARKTPLAATS_MONITOR_NO_BROWSER=1 ;;
+            --no-browser) MARKTPLAATS_BOT_NO_BROWSER=1 ;;
             -h | --help)
                 usage
                 return 0
@@ -541,7 +541,7 @@ main() {
         Darwin | Linux) ;;
         *) die "this installer is for macOS and Linux. On Windows, use install.ps1 (see the README)." ;;
     esac
-    if [ "$(id -u)" = 0 ] && [ -z "${MARKTPLAATS_MONITOR_ALLOW_ROOT:-}" ]; then
+    if [ "$(id -u)" = 0 ] && [ -z "${MARKTPLAATS_BOT_ALLOW_ROOT:-}" ]; then
         die "please run this as your normal user, without sudo. It installs into your home folder."
     fi
 

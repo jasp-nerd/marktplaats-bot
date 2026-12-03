@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from marktplaats_monitor.deliver import actions
+from marktplaats_bot.deliver import actions
 
 KEY = actions.callback_key("123456:test-token")
 

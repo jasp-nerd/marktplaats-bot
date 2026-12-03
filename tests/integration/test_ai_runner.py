@@ -9,13 +9,13 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Decision, Search
-from marktplaats_monitor.engine.ai import AiRunner, AiVerdictLike
-from marktplaats_monitor.engine.pacing import Pacer
-from marktplaats_monitor.marktplaats.models import Listing, ListingDetail
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.db import Repo
+from marktplaats_bot.db.models import Decision, Search
+from marktplaats_bot.engine.ai import AiRunner, AiVerdictLike
+from marktplaats_bot.engine.pacing import Pacer
+from marktplaats_bot.marktplaats.models import Listing, ListingDetail
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 from tests.fakes import FakeClient, listing
 
 

@@ -25,14 +25,14 @@ from typing import Any
 
 import httpx
 
-from marktplaats_monitor.deliver import actions
-from marktplaats_monitor.deliver.base import SendResult
-from marktplaats_monitor.deliver.discord import DiscordSender
-from marktplaats_monitor.deliver.discord import parse_ref as discord_ref
-from marktplaats_monitor.deliver.preview import sample_alert
-from marktplaats_monitor.deliver.render import Alert
-from marktplaats_monitor.deliver.telegram import TelegramApi, TelegramSender
-from marktplaats_monitor.marktplaats.parse import parse_listing
+from marktplaats_bot.deliver import actions
+from marktplaats_bot.deliver.base import SendResult
+from marktplaats_bot.deliver.discord import DiscordSender
+from marktplaats_bot.deliver.discord import parse_ref as discord_ref
+from marktplaats_bot.deliver.preview import sample_alert
+from marktplaats_bot.deliver.render import Alert
+from marktplaats_bot.deliver.telegram import TelegramApi, TelegramSender
+from marktplaats_bot.marktplaats.parse import parse_listing
 
 FIXTURE = Path(__file__).parent.parent / "tests" / "fixtures" / "marktplaats" / "search_nl.json"
 

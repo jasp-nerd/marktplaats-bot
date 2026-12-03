@@ -33,12 +33,12 @@ places for alerts under Alerts.
 
 ## Environment variables
 
-Every variable is prefixed `MARKTPLAATS_MONITOR_`. All of them are optional.
+Every variable is prefixed `MARKTPLAATS_BOT_`. All of them are optional.
 [`.env.example`](../.env.example) has the same list with comments, ready to copy. With
 Docker, set them in the `environment:` block of `docker-compose.yml` and run
 `docker compose up -d` afterwards.
 
-A `MARKTPLAATS_MONITOR_` name the app doesn't know, such as a typo or a setting from an
+A `MARKTPLAATS_BOT_` name the app doesn't know, such as a typo or a setting from an
 older version, is ignored, and the log lists it at startup. Other programs' variables in a
 shared `.env` (`PUID` and the like) are ignored without a word. A value it can't use stops
 it with a one-paragraph message naming the setting and what is wrong with it.
@@ -58,10 +58,10 @@ checkout's `.env`, Telegram token and all.
 | `KEEP_RAW_JSON` | `false` | Keep each listing's full API payload. Handy when debugging a parsing problem; stores more seller data than notifications need. |
 
 Unset outside a container, the database goes in your user data folder:
-`~/.local/share/marktplaats-monitor/app.db` on Linux,
-`~/Library/Application Support/marktplaats-monitor/app.db` on macOS,
-`%LOCALAPPDATA%\marktplaats-monitor\app.db` on Windows. That way it doesn't matter which
-folder you start the app from. `marktplaats-monitor migrate` prints the path it used.
+`~/.local/share/marktplaats-bot/app.db` on Linux,
+`~/Library/Application Support/marktplaats-bot/app.db` on macOS,
+`%LOCALAPPDATA%\marktplaats-bot\app.db` on Windows. That way it doesn't matter which
+folder you start the app from. `marktplaats-bot migrate` prints the path it used.
 
 ### Time
 
@@ -106,7 +106,7 @@ A search's first check records everything it finds and tells you about none of i
 
 | Variable | Default | What it does |
 |---|---|---|
-| `MAX_REQUESTS_PER_S` | `4` | Search requests per second from this computer, for all three sites together: Marktplaats counts them per address, about 1,500 a minute. Requests are spaced evenly, never sent in bursts. When your searches would need more, the most frequent ones are checked a little less often instead of all of them being refused: 30 searches every 5 seconds need 6 a second, so each is checked about every 9 seconds. The dashboard and `marktplaats-monitor status` show the interval actually used. Identical searches are fetched once. The highest allowed is 15. |
+| `MAX_REQUESTS_PER_S` | `4` | Search requests per second from this computer, for all three sites together: Marktplaats counts them per address, about 1,500 a minute. Requests are spaced evenly, never sent in bursts. When your searches would need more, the most frequent ones are checked a little less often instead of all of them being refused: 30 searches every 5 seconds need 6 a second, so each is checked about every 9 seconds. The dashboard and `marktplaats-bot status` show the interval actually used. Identical searches are fetched once. The highest allowed is 15. |
 | `DETAIL_REQUESTS_PER_S` | `0.5` | Listing pages read per second, for filters that need one (seller account age, bids), watched listings and AI verdicts. Marktplaats refuses more than about one a second for these, so the highest allowed is 1. An alert never waits for a listing page unless its search uses such a filter. |
 | `HTTP_IMPERSONATE` | `false` | Make requests present a real browser's TLS fingerprint. Needs the `impersonate` extra. Marktplaats doesn't ask for this today; only worth turning on if you are being refused while the same search loads fine in a browser. |
 | `PROXY` | unset | Send every request through this proxy URL, such as `http://user:pass@host:3128`. Rarely needed. |
@@ -158,7 +158,7 @@ maximum (`$0.50` until you change it) are all set in the dashboard.
 | Variable | Default | What it does |
 |---|---|---|
 | `WEB_ENABLED` | `true` | The dashboard. Turn it off if you only use the CLI and the Telegram bot. |
-| `WEB_AUTH_TOKEN` | unset | A dashboard password fixed by the environment. Normally the password is set in Settings, Phone and password (stored as a salted scrypt fingerprint, never the password itself), and turning on phone access asks for one. Set here, it wins over that one and Settings cannot change it. Generate with `openssl rand -hex 32`. Either way: signing in gives that browser a random session (30 days) that signing out revokes; changing the password signs every browser out; after five wrong passwords from one address, sign-in waits 15 minutes. Forgot the dashboard's own password? `marktplaats-monitor reset-password` prints a new one. |
+| `WEB_AUTH_TOKEN` | unset | A dashboard password fixed by the environment. Normally the password is set in Settings, Phone and password (stored as a salted scrypt fingerprint, never the password itself), and turning on phone access asks for one. Set here, it wins over that one and Settings cannot change it. Generate with `openssl rand -hex 32`. Either way: signing in gives that browser a random session (30 days) that signing out revokes; changing the password signs every browser out; after five wrong passwords from one address, sign-in waits 15 minutes. Forgot the dashboard's own password? `marktplaats-bot reset-password` prints a new one. |
 | `WEB_HOST` | `127.0.0.1` | Unset, the "Open on your phone" switch in Settings, Phone and password decides: `127.0.0.1` (this computer only) or `0.0.0.0` (every device on your network; visitors from the internet are refused, see `WEB_ALLOW_PUBLIC`, and the switch refuses to turn on where the network hands out only public addresses). The switch takes effect at once: the web server listens again on the new address inside the running app, no restart. It needs a password, and the password cannot be removed while it is on. Set here, it wins over the switch; widen it only behind a reverse proxy you trust. |
 | `WEB_PORT` | `8090` | 8090 rather than 8000, so [vinted-bot](https://github.com/jasp-nerd/vinted-bot) can run on the same computer. |
 | `WEB_PUBLIC_URL` | unset | The address the dashboard is reachable at from wherever you read your alerts. Set it when the dashboard sits behind a reverse proxy or a tunnel. It is the dashboard address the Telegram bot hands out (when it tells you to connect the AI there, for one). Unset, the bot uses this computer's address on your home network while phone access is on, and `http://<WEB_HOST>:<WEB_PORT>` otherwise. Its host name is also one the dashboard answers to (see `WEB_ALLOWED_HOSTS`). |
@@ -187,57 +187,57 @@ in [Running it somewhere: Updating](self-hosting.md#updating).
 ## Commands
 
 ```
-marktplaats-monitor                    open the dashboard, starting marktplaats-monitor
+marktplaats-bot                    open the dashboard, starting marktplaats-bot
                                        first if it isn't running (same as
-                                       `marktplaats-monitor open`; prints the address
+                                       `marktplaats-bot open`; prints the address
                                        instead over SSH or without a screen)
-marktplaats-monitor open [--no-browser]
+marktplaats-bot open [--no-browser]
                                        the same, spelled out
-marktplaats-monitor start              start it in the background, through the installers'
+marktplaats-bot start              start it in the background, through the installers'
                                        start-at-login entry when there is one
-marktplaats-monitor stop               stop it; it stays stopped, even at the next login,
+marktplaats-bot stop               stop it; it stays stopped, even at the next login,
                                        until it is opened or started again
-marktplaats-monitor restart            stop, then start
-marktplaats-monitor logs [-n N] [-f]   the end of the log the installers' copy writes
-marktplaats-monitor address [--allow-network]
+marktplaats-bot restart            stop, then start
+marktplaats-bot logs [-n N] [-f]   the end of the log the installers' copy writes
+marktplaats-bot address [--allow-network]
                                        where to open the dashboard, with a QR code for a
                                        phone; --allow-network lets devices on your network
                                        in (setting a password if there is none)
-marktplaats-monitor shortcuts [--remove]
-                                       make (or remove) the marktplaats-monitor icon in
+marktplaats-bot shortcuts [--remove]
+                                       make (or remove) the marktplaats-bot icon in
                                        Applications, the Start menu or the apps menu
-marktplaats-monitor run [--open]       start watching (what the container runs);
+marktplaats-bot run [--open]       start watching (what the container runs);
                                        --open also opens the dashboard in your browser
-marktplaats-monitor check --url <url> [options]
+marktplaats-bot check --url <url> [options]
                                        fetch one search once and say, for each
                                        listing, whether it would be sent and why not
                                        (takes the same filter options as watch)
-marktplaats-monitor watch <url> [options]
+marktplaats-bot watch <url> [options]
                                        add a search
-marktplaats-monitor searches           list searches
-marktplaats-monitor unwatch <id>       remove one
-marktplaats-monitor destination <kind> <target> [--name N] [--status]
+marktplaats-bot searches           list searches
+marktplaats-bot unwatch <id>       remove one
+marktplaats-bot destination <kind> <target> [--name N] [--status]
                                        add somewhere to send: discord, telegram,
                                        webhook, ntfy or apprise
-marktplaats-monitor destinations       list them
-marktplaats-monitor export [--format csv|json] [--search ID] [--output FILE]
+marktplaats-bot destinations       list them
+marktplaats-bot export [--format csv|json] [--search ID] [--output FILE]
                                        write found listings for a spreadsheet
-marktplaats-monitor backup <file>      write a complete copy of the database to <file>,
+marktplaats-bot backup <file>      write a complete copy of the database to <file>,
                                        safe while the app is running
-marktplaats-monitor pair-telegram      print a link that connects a Telegram chat
-marktplaats-monitor reset-password     give the dashboard a new password and print it
-marktplaats-monitor status             how each search is doing
-marktplaats-monitor migrate            create or update the database, then exit
-marktplaats-monitor heartbeat          exit 0 if the app is alive (the health check)
+marktplaats-bot pair-telegram      print a link that connects a Telegram chat
+marktplaats-bot reset-password     give the dashboard a new password and print it
+marktplaats-bot status             how each search is doing
+marktplaats-bot migrate            create or update the database, then exit
+marktplaats-bot heartbeat          exit 0 if the app is alive (the health check)
 ```
 
 For example, to try a search once before adding it:
 
 ```bash
-marktplaats-monitor check --url "https://www.marktplaats.nl/q/racefiets/"
+marktplaats-bot check --url "https://www.marktplaats.nl/q/racefiets/"
 ```
 
-Only one copy runs per database: `marktplaats-monitor run` while another runs says where
+Only one copy runs per database: `marktplaats-bot run` while another runs says where
 that one is and exits. In Docker, start, stop and restart the container instead
 (`docker compose up -d`, `stop`, `restart`); the commands above say so.
 
@@ -287,7 +287,7 @@ seller, the AI saying skip, and the rest.
 Search on marktplaats.nl, 2dehands.be or 2ememain.be the way you always do, set your
 filters (category, price, postcode and distance, condition, delivery and the rest), copy
 the whole address from the address bar, and paste it into the dashboard, into
-`marktplaats-monitor watch`, or into a chat with your Telegram bot. Everything after the
+`marktplaats-bot watch`, or into a chat with your Telegram bot. Everything after the
 `#` in the address, where Marktplaats keeps the postcode, the distance and some filters,
 carries over. The dashboard can also build the search for you, from Marktplaats' own
 categories and filters, with a live count of what it would find now.
@@ -306,7 +306,7 @@ The distance in an alert is only known when the search has a postcode: add one o
 Marktplaats (or in the dashboard) if you want "4 km" in your alerts.
 
 **The same link twice.** Adding a link that is already watched is refused, in the
-dashboard, with `marktplaats-monitor watch` and in Telegram alike, and the message names
+dashboard, with `marktplaats-bot watch` and in Telegram alike, and the message names
 the search that already watches it. To watch the same link with different filters or
 destinations, use **Duplicate** on that search and change the copy. Editing a search
 without changing what it asks Marktplaats (its link, the filters in the link) keeps what it
@@ -318,8 +318,8 @@ Where to get each kind of target:
 
 | Kind | Setup |
 |---|---|
-| `telegram` | In the dashboard: Alerts, Add a place, Telegram. It walks you through making a bot with [@BotFather](https://t.me/BotFather), checks the token you paste, then gives you a link that connects your chat (no chat id to look up). From the command line, `marktplaats-monitor pair-telegram` prints the same link. Once connected, the chat is also a remote control: paste a Marktplaats link to add a search, and use the buttons under each alert. |
-| `discord` | In your server: Settings, Integrations, Webhooks, New Webhook, Copy URL. Nothing to invite, nothing to host. `marktplaats-monitor destination discord` checks that it is a webhook link, like the dashboard does. |
+| `telegram` | In the dashboard: Alerts, Add a place, Telegram. It walks you through making a bot with [@BotFather](https://t.me/BotFather), checks the token you paste, then gives you a link that connects your chat (no chat id to look up). From the command line, `marktplaats-bot pair-telegram` prints the same link. Once connected, the chat is also a remote control: paste a Marktplaats link to add a search, and use the buttons under each alert. |
+| `discord` | In your server: Settings, Integrations, Webhooks, New Webhook, Copy URL. Nothing to invite, nothing to host. `marktplaats-bot destination discord` checks that it is a webhook link, like the dashboard does. |
 | `ntfy` | A topic name, or the full topic address (`https://ntfy.example.org/my-topic`) for your own server. Install the ntfy app; no account. The public ntfy.sh server allows about 250 messages a day per internet address, so it suits focused searches; use Telegram or Discord for busy ones. |
 | `apprise` | Email, Slack, Pushover, Gotify, Matrix, Home Assistant and more: one [Apprise URL](https://github.com/caronc/apprise/wiki) per service, such as `mailtos://user:app-password@gmail.com`. |
 | `webhook` | Any URL you control: n8n, Home Assistant, a script. Payload below. |
@@ -336,7 +336,7 @@ active destination, including ones added later, so the order you set things up i
 matter. Watches follow the same rule. When two searches match the same listing, each
 destination still hears about it once.
 
-What is stored per destination (the dashboard and `marktplaats-monitor destination` fill
+What is stored per destination (the dashboard and `marktplaats-bot destination` fill
 these in for you):
 
 | Kind | Fields |
@@ -453,8 +453,8 @@ request; 5xx and network trouble are tried again.
 With a `secret` set on the destination, every request carries two headers:
 
 ```
-X-Marktplaats-Monitor-Timestamp: 1796300000
-X-Marktplaats-Monitor-Signature: sha256=<hex>
+X-Marktplaats-Bot-Timestamp: 1796300000
+X-Marktplaats-Bot-Signature: sha256=<hex>
 ```
 
 The signature is the HMAC-SHA256, under the secret, of the timestamp, a full stop, and the

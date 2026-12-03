@@ -10,9 +10,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from marktplaats_monitor.marktplaats.client import PAGE_SIZE, SearchPage
-from marktplaats_monitor.marktplaats.models import Listing, ListingDetail, SiteKey
-from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_bot.marktplaats.client import PAGE_SIZE, SearchPage
+from marktplaats_bot.marktplaats.models import Listing, ListingDetail, SiteKey
+from marktplaats_bot.marktplaats.urls import SearchSpec
 
 SPEC = SearchSpec(site="nl", query="fiets")
 

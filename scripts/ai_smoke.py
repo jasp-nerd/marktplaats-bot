@@ -27,10 +27,10 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from marktplaats_monitor.ai.config import AiConfig
-from marktplaats_monitor.ai.judge import Verdict
-from marktplaats_monitor.ai.service import AiService
-from marktplaats_monitor.marktplaats.models import Listing
+from marktplaats_bot.ai.config import AiConfig
+from marktplaats_bot.ai.judge import Verdict
+from marktplaats_bot.ai.service import AiService
+from marktplaats_bot.marktplaats.models import Listing
 
 SEARCH = (
     "https://www.marktplaats.nl/lrp/api/search?query=racefiets"

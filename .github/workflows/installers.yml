@@ -28,7 +28,7 @@ permissions:
 
 # The installed app sees CI too and stays quiet, but a test install is never an install.
 env:
-  MARKTPLAATS_MONITOR_TELEMETRY: "false"
+  MARKTPLAATS_BOT_TELEMETRY: "false"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -71,34 +71,34 @@ jobs:
 
       - name: Install
         run: |
-          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          export MARKTPLAATS_BOT_PACKAGE="marktplaats-bot @ file://$GITHUB_WORKSPACE"
           sh install.sh --no-autostart --no-browser
 
       - name: Check it runs
         run: |
           curl -sS --max-time 5 http://localhost:8090/healthz | grep '"alive"'
-          "$HOME/.local/bin/marktplaats-monitor" --version
+          "$HOME/.local/bin/marktplaats-bot" --version
 
       # What someone does after closing the browser tab: open it, stop it, open it again.
       - name: Check open, stop and start from the command line
         run: |
-          vb="$HOME/.local/bin/marktplaats-monitor"
+          vb="$HOME/.local/bin/marktplaats-bot"
           "$vb" open --no-browser | tee open.txt
           grep -q "http://localhost:8090" open.txt
           if [ "$RUNNER_OS" = macOS ]; then
-            test -x "$HOME/Applications/marktplaats-monitor.app/Contents/MacOS/marktplaats-monitor"
+            test -x "$HOME/Applications/marktplaats-bot.app/Contents/MacOS/marktplaats-bot"
           else
-            test -f "$HOME/.local/share/applications/marktplaats-monitor.desktop"
+            test -f "$HOME/.local/share/applications/marktplaats-bot.desktop"
           fi
           "$vb" run && { echo "a second copy started"; exit 1; } || true
           "$vb" stop
           if curl -s --max-time 2 http://localhost:8090/healthz; then echo "still running"; exit 1; fi
           "$vb" open --no-browser
-          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-bot"'
 
       - name: Run it again, as an update would
         run: |
-          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          export MARKTPLAATS_BOT_PACKAGE="marktplaats-bot @ file://$GITHUB_WORKSPACE"
           sh install.sh --no-autostart --no-browser
           curl -sS --max-time 5 http://localhost:8090/healthz | grep '"alive"'
 
@@ -106,9 +106,9 @@ jobs:
         run: |
           sh install.sh --uninstall
           sleep 3
-          if [ -e "$HOME/.local/bin/marktplaats-monitor" ]; then echo "still installed"; exit 1; fi
-          if [ -e "$HOME/Applications/marktplaats-monitor.app" ]; then echo "icon left behind"; exit 1; fi
-          if [ -e "$HOME/.local/share/applications/marktplaats-monitor.desktop" ]; then echo "menu entry left behind"; exit 1; fi
+          if [ -e "$HOME/.local/bin/marktplaats-bot" ]; then echo "still installed"; exit 1; fi
+          if [ -e "$HOME/Applications/marktplaats-bot.app" ]; then echo "icon left behind"; exit 1; fi
+          if [ -e "$HOME/.local/share/applications/marktplaats-bot.desktop" ]; then echo "menu entry left behind"; exit 1; fi
           if curl -s --max-time 2 http://localhost:8090/healthz; then echo "still running"; exit 1; fi
 
       # The default install: started at login by launchd or systemd. A stop has to stick
@@ -117,15 +117,15 @@ jobs:
       - name: Install with start at login, stop it, open it again
         run: |
           if [ "$RUNNER_OS" = Linux ]; then export XDG_RUNTIME_DIR="/run/user/$(id -u)"; fi
-          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          export MARKTPLAATS_BOT_PACKAGE="marktplaats-bot @ file://$GITHUB_WORKSPACE"
           sh install.sh --no-browser
-          vb="$HOME/.local/bin/marktplaats-monitor"
-          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+          vb="$HOME/.local/bin/marktplaats-bot"
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-bot"'
           "$vb" stop
           sleep 40
           if curl -s --max-time 2 http://localhost:8090/healthz; then echo "started again after a stop"; exit 1; fi
           "$vb" open --no-browser
-          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-bot"'
           sh install.sh --uninstall
 
   windows:
@@ -146,7 +146,7 @@ jobs:
       - name: Install
         shell: powershell
         run: |
-          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $env:MARKTPLAATS_BOT_PACKAGE = 'marktplaats-bot @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
           # The installer never exits with an error (that would close an `irm | iex` window),
           # so its message is what says whether it worked.
           $out = powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -NoAutostart -NoBrowser *>&1 | Out-String
@@ -158,16 +158,16 @@ jobs:
         run: |
           $response = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 5
           if ($response.Content -notmatch '"alive"') { throw "unexpected answer: $($response.Content)" }
-          & "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe" --version
+          & "$env:USERPROFILE\.local\bin\marktplaats-bot.exe" --version
 
       # What someone does after closing the browser tab: open it, stop it, open it again.
       - name: Check open, stop and start from the command line
         shell: powershell
         run: |
-          $vb = "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe"
-          $env:MARKTPLAATS_MONITOR_DB_PATH = "$env:LOCALAPPDATA\marktplaats-monitor\app.db"
+          $vb = "$env:USERPROFILE\.local\bin\marktplaats-bot.exe"
+          $env:MARKTPLAATS_BOT_DB_PATH = "$env:LOCALAPPDATA\marktplaats-bot\app.db"
           $programs = [Environment]::GetFolderPath('Programs')
-          if (-not (Test-Path (Join-Path $programs 'marktplaats-monitor.lnk'))) { throw 'no Start menu icon' }
+          if (-not (Test-Path (Join-Path $programs 'marktplaats-bot.lnk'))) { throw 'no Start menu icon' }
           & $vb open --no-browser
           if ($LASTEXITCODE -ne 0) { throw 'open failed' }
           & $vb stop
@@ -175,14 +175,14 @@ jobs:
           try { Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 3 | Out-Null; throw 'still running' } catch { if ($_.Exception.Message -eq 'still running') { throw } }
           & $vb open --no-browser
           $response = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 5
-          if ($response.Content -notmatch '"app":"marktplaats-monitor"') { throw "unexpected answer: $($response.Content)" }
+          if ($response.Content -notmatch '"app":"marktplaats-bot"') { throw "unexpected answer: $($response.Content)" }
 
       - name: Install through irm | iex, as an update would
         shell: powershell
         run: |
-          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
-          $env:MARKTPLAATS_MONITOR_AUTOSTART = 'no'
-          $env:MARKTPLAATS_MONITOR_NO_BROWSER = '1'
+          $env:MARKTPLAATS_BOT_PACKAGE = 'marktplaats-bot @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $env:MARKTPLAATS_BOT_AUTOSTART = 'no'
+          $env:MARKTPLAATS_BOT_NO_BROWSER = '1'
           $out = Get-Content -Raw install.ps1 | Invoke-Expression *>&1 | Out-String
           Write-Host $out
           if ($out -match "Sorry, that didn't work") { throw 'the installer reported a failure' }
@@ -194,15 +194,15 @@ jobs:
         run: |
           powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Uninstall
           Start-Sleep -Seconds 3
-          if (Test-Path "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe") { throw 'still installed' }
-          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-monitor.lnk')) { throw 'Start menu icon left behind' }
-          if (Get-Process marktplaats-monitor -ErrorAction SilentlyContinue) { throw 'still running' }
-          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-monitor.lnk')) { throw 'desktop icon left behind' }
+          if (Test-Path "$env:USERPROFILE\.local\bin\marktplaats-bot.exe") { throw 'still installed' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-bot.lnk')) { throw 'Start menu icon left behind' }
+          if (Get-Process marktplaats-bot -ErrorAction SilentlyContinue) { throw 'still running' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-bot.lnk')) { throw 'desktop icon left behind' }
 
       # What CI's plain ASCII folders hid from the first Windows testers: a user folder with an
       # umlaut (PowerShell 5.1 reads programs' output in the console's code page, so uv's and
       # the icon maker's answers came back garbled), and the icons, which run pythonw, with no
-      # console at all. So: install with an umlaut in every folder marktplaats-monitor uses, then start
+      # console at all. So: install with an umlaut in every folder marktplaats-bot uses, then start
       # it the way people do, through the Startup shortcut and the Start menu icon.
       - name: Install into folders with umlauts and start it through its icons
         shell: powershell
@@ -210,20 +210,20 @@ jobs:
           $odd = 'C:\T' + [char]0xEB + 'st ' + [char]0xDC    # C:\T(e-umlaut)st (U-umlaut)
           $env:UV_TOOL_DIR = "$odd\tools"
           $env:UV_TOOL_BIN_DIR = "$odd\bin"
-          $env:MARKTPLAATS_MONITOR_DATA_DIR = "$odd\data"
-          $env:MARKTPLAATS_MONITOR_DB_PATH = "$odd\data\app.db"
+          $env:MARKTPLAATS_BOT_DATA_DIR = "$odd\data"
+          $env:MARKTPLAATS_BOT_DB_PATH = "$odd\data\app.db"
           # A desktop moved into OneDrive, as on many PCs.
           New-Item -ItemType Directory -Force -Path "$odd\OneDrive - Universit$([char]0xE4)t\Desktop" | Out-Null
           Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name Desktop -Value "$odd\OneDrive - Universit$([char]0xE4)t\Desktop"
-          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $env:MARKTPLAATS_BOT_PACKAGE = 'marktplaats-bot @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
           $out = powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Autostart -NoBrowser *>&1 | Out-String
           Write-Host $out
           if ($out -match "Sorry, that didn't work") { throw 'the installer reported a failure' }
 
-          $vb = "$odd\bin\marktplaats-monitor.exe"
+          $vb = "$odd\bin\marktplaats-bot.exe"
           $made = (& $vb shortcuts) | Out-String
           if ($LASTEXITCODE -ne 0) { throw "making the icons failed: $made" }
-          $desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-monitor.lnk'
+          $desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-bot.lnk'
           if (-not (Test-Path -LiteralPath $desktop)) { throw "no desktop icon at $desktop" }
 
           function Wait-Healthy {
@@ -234,33 +234,33 @@ jobs:
               } catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 503) { return } }
               Start-Sleep -Seconds 1
             }
-            Get-Content -LiteralPath "$odd\data\marktplaats-monitor-icon.log" -ErrorAction SilentlyContinue
+            Get-Content -LiteralPath "$odd\data\marktplaats-bot-icon.log" -ErrorAction SilentlyContinue
             throw 'it did not start'
           }
 
           # Signing in: the Startup shortcut. A stop by hand doesn't count as stopped on purpose
           # here, so clear the note it leaves.
           & $vb stop
-          Remove-Item -LiteralPath "$odd\data\marktplaats-monitor.stopped" -ErrorAction SilentlyContinue
-          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-monitor.lnk')
+          Remove-Item -LiteralPath "$odd\data\marktplaats-bot.stopped" -ErrorAction SilentlyContinue
+          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-bot.lnk')
           Wait-Healthy
 
           # The Start menu icon, after Stop.
           & $vb stop
           Start-Sleep -Seconds 2
-          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-monitor.lnk')
+          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-bot.lnk')
           Wait-Healthy
-          $icon = Get-Content -Raw -LiteralPath "$odd\data\marktplaats-monitor-icon.log" -ErrorAction SilentlyContinue
+          $icon = Get-Content -Raw -LiteralPath "$odd\data\marktplaats-bot-icon.log" -ErrorAction SilentlyContinue
           if ($icon -match 'Traceback') { throw "the icon ran into an error: $icon" }
 
           powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Uninstall
           Start-Sleep -Seconds 3
           if (Test-Path -LiteralPath $vb) { throw 'still installed' }
           if (Test-Path -LiteralPath $desktop) { throw 'desktop icon left behind' }
-          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-monitor.lnk')) { throw 'Startup shortcut left behind' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-bot.lnk')) { throw 'Startup shortcut left behind' }
 
       # The app runs hidden on Windows, so its own log is the only record of why it stopped.
       - name: Show the app's log
         if: failure()
         shell: powershell
-        run: Get-Content -Tail 80 "$env:LOCALAPPDATA\marktplaats-monitor\marktplaats-monitor.log" -ErrorAction SilentlyContinue
+        run: Get-Content -Tail 80 "$env:LOCALAPPDATA\marktplaats-bot\marktplaats-bot.log" -ErrorAction SilentlyContinue

@@ -1,6 +1,6 @@
 # The AI verdict
 
-marktplaats-monitor works fully without AI. If you want it, a language model can read each
+marktplaats-bot works fully without AI. If you want it, a language model can read each
 new listing for a search and tell you, in a few lines, whether it's what you're after. It
 is off until you turn it on, it never holds up an alert unless you ask it to, and you choose
 who runs the model: a service you pay per use, your own computer, or a subscription you
@@ -40,7 +40,7 @@ one of the first two:
   or unreachable, the alert goes out anyway.
 - **Off**: alerts without an AI line, even with a wish written down.
 
-With the command line, `marktplaats-monitor watch --wish "..."` sets **Add it after**, and
+With the command line, `marktplaats-bot watch --wish "..."` sets **Add it after**, and
 `--ai-mode gate` sets **Only what fits**.
 
 On Telegram, the **AI verdict** button under an alert asks for one on any listing, and
@@ -84,13 +84,13 @@ per use. You need an account there with some credit.
    change it if you like.
 3. You come back to the dashboard, connected. There is nothing to copy or paste.
 
-The key is made for marktplaats-monitor alone, so you can see its spending and revoke it
+The key is made for marktplaats-bot alone, so you can see its spending and revoke it
 on OpenRouter's Keys page without touching anything else. The default model is
 **Claude Haiku 5.5** (`anthropic/claude-haiku-5.5`): fast, cheap, and the most accurate of
 the ones tested on real Marktplaats listings.
 
 OpenRouter sends you back to the address you opened the dashboard on. That always works on
-the computer running marktplaats-monitor (`http://localhost:8090`). Opened from another
+the computer running marktplaats-bot (`http://localhost:8090`). Opened from another
 device (the dashboard of a Pi or a NAS, say), connect from the machine itself, open the
 dashboard through an SSH tunnel so it is on `localhost` (see
 [self-hosting](self-hosting.md#on-a-raspberry-pi-or-any-linux-box)), or make a key on
@@ -110,7 +110,7 @@ is slower.
 Expect 5 to 30 seconds per listing on a laptop without a graphics card, so keep **Add it
 after**: the alert arrives straight away and the verdict when it's ready. Small models
 make more mistakes than Claude Haiku. The local model has to run on the same computer as
-marktplaats-monitor. In Docker, the app also looks on the computer running Docker
+marktplaats-bot. In Docker, the app also looks on the computer running Docker
 (`host.docker.internal`, which the shipped `docker-compose.yml` sets up on Linux too). On
 Linux, Ollama only listens to the computer itself by default: start it with
 `OLLAMA_HOST=0.0.0.0` so the container can reach it. In LM Studio, turn on **Serve on Local
@@ -120,7 +120,7 @@ Network**.
 
 If you pay for ChatGPT and have OpenAI's [Codex CLI](https://github.com/openai/codex)
 installed and signed in (`codex login`) on the same computer, Settings, AI verdict offers
-**ChatGPT through Codex**. marktplaats-monitor then runs `codex exec` for you, which uses
+**ChatGPT through Codex**. marktplaats-bot then runs `codex exec` for you, which uses
 your plan's allowance instead of a key. The choice only appears when `codex` is installed.
 
 It is slow (about 18 seconds per listing in testing) and uses a fair share of your
@@ -156,7 +156,7 @@ own scripts or a model runner not listed above.
 One example is your own Claude Code install, signed in through Anthropic's own sign-in,
 running `claude -p` on your computer. That counts against your Claude plan's limits, and
 how you use your subscription is between you and Anthropic.
-marktplaats-monitor never offers a "Sign in with Claude" and never reads Claude's stored
+marktplaats-bot never offers a "Sign in with Claude" and never reads Claude's stored
 sign-in: Anthropic doesn't allow other apps to do that. For Claude in this app, use
 OpenRouter.
 
@@ -227,7 +227,7 @@ has already reached you.
 **No verdict appears under an alert.** Open Settings, AI verdict and press **Test**. It
 names the problem: no credit left, a key that was revoked, a model that doesn't exist or
 can't answer in JSON, a local model that isn't running, or today's maximum reached. The log
-has the same message (`marktplaats-monitor logs`, look for lines starting with `ai.`). Also
+has the same message (`marktplaats-bot logs`, look for lines starting with `ai.`). Also
 check that the search has a wish and that **When the AI joins in** isn't Off.
 
 **The verdict arrives long after the alert.** Local models and the Codex CLI are slow by

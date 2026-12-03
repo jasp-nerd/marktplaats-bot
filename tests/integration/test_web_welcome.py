@@ -12,11 +12,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from marktplaats_monitor import managed
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Repo
-from marktplaats_monitor.telemetry import service as telemetry
-from marktplaats_monitor.web import ai_forms
+from marktplaats_bot import managed
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Repo
+from marktplaats_bot.telemetry import service as telemetry
+from marktplaats_bot.web import ai_forms
 from tests.integration.web_kit import Outgoing, add_search, text_of
 
 HOOK = "https://discord.com/api/webhooks/123456/secret-hook-token-x9Zq"

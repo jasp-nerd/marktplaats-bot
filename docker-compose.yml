@@ -1,11 +1,11 @@
 services:
-  marktplaats-monitor:
+  marktplaats-bot:
     # `latest` is the newest release. `edge` follows the main branch: newer, less tested.
-    image: ghcr.io/jasp-nerd/marktplaats-monitor:latest
+    image: ghcr.io/jasp-nerd/marktplaats-bot:latest
     # To run your own build instead of the published image, comment out `image:` above
     # and uncomment this:
     # build: .
-    container_name: marktplaats-monitor
+    container_name: marktplaats-bot
     restart: unless-stopped
     environment:
       # Times in the dashboard, quiet hours and the log use this. Pick yours from
@@ -14,25 +14,25 @@ services:
       # Everything else runs on defaults. To change a setting, uncomment its line, then
       # run `docker compose up -d` (a plain restart does not pick up changes). Every
       # setting is listed in docs/configuration.md. A few you may want:
-      # MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN: "123456:your-token-from-BotFather"
+      # MARKTPLAATS_BOT_TELEGRAM_BOT_TOKEN: "123456:your-token-from-BotFather"
       # A password for the dashboard. Needed before you open it to other devices:
-      # MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN: "something-long-and-random"
+      # MARKTPLAATS_BOT_WEB_AUTH_TOKEN: "something-long-and-random"
       # Where the dashboard is reached from elsewhere; it becomes the link in alerts:
-      # MARKTPLAATS_MONITOR_WEB_PUBLIC_URL: "https://finds.example.org"
+      # MARKTPLAATS_BOT_WEB_PUBLIC_URL: "https://finds.example.org"
       # Extra names the dashboard answers to, besides IP addresses and nas.local-style names:
-      # MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS: "finds.example.org"
+      # MARKTPLAATS_BOT_WEB_ALLOWED_HOSTS: "finds.example.org"
       # Who owns the files in /data. Leave these alone with the named volume below. If you
       # swap it for a folder on your disk, set them to that folder's owner: run `id` on
       # the host to see yours (Unraid: 99 and 100, Synology: usually 1026 and 100).
       # PUID: "10001"
       # PGID: "10001"
     volumes:
-      - marktplaats-monitor-data:/data
+      - marktplaats-bot-data:/data
       # A folder next to this file instead, easier to back up (set PUID/PGID above):
       # - ./data:/data
     ports:
       # The dashboard, reachable from this machine only. To open it from your phone,
-      # set a password in the dashboard's Settings first (or MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN),
+      # set a password in the dashboard's Settings first (or MARKTPLAATS_BOT_WEB_AUTH_TOKEN),
       # then change this to "8090:8090". It shows your webhook URLs.
       - "127.0.0.1:8090:8090"
     # Lets the app find Ollama or LM Studio running on this machine (for the AI verdict).
@@ -75,4 +75,4 @@ services:
     command: --label-enable --cleanup --schedule "0 0 4 * * *"
 
 volumes:
-  marktplaats-monitor-data:
+  marktplaats-bot-data:

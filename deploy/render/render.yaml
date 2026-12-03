@@ -1,4 +1,4 @@
-# Render Blueprint for marktplaats-monitor. In the Render dashboard: New, Blueprint, connect a fork
+# Render Blueprint for marktplaats-bot. In the Render dashboard: New, Blueprint, connect a fork
 # of this repository and set "Blueprint Path" to deploy/render/render.yaml.
 #
 # This is a paid setup. A persistent disk, which holds your searches, only attaches to a
@@ -10,10 +10,10 @@
 # refused more often than home connections.
 services:
   - type: web
-    name: marktplaats-monitor
+    name: marktplaats-bot
     runtime: image
     image:
-      url: ghcr.io/jasp-nerd/marktplaats-monitor:latest
+      url: ghcr.io/jasp-nerd/marktplaats-bot:latest
     # Render's smallest paid instance; the app needs well under 512 MB.
     plan: 0.5c-512mb
     # Closest to the Netherlands and Belgium.
@@ -29,17 +29,17 @@ services:
     envVars:
       # The dashboard is on the public internet here, so it gets a password. Render makes
       # one up; find it under Environment in the Render dashboard and use it to sign in.
-      - key: MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN
+      - key: MARKTPLAATS_BOT_WEB_AUTH_TOKEN
         generateValue: true
       # And it is meant to be reachable from anywhere, not just a private network.
-      - key: MARKTPLAATS_MONITOR_WEB_ALLOW_PUBLIC
+      - key: MARKTPLAATS_BOT_WEB_ALLOW_PUBLIC
         value: "true"
       # Render sends traffic to port 10000 unless told otherwise.
-      - key: MARKTPLAATS_MONITOR_WEB_PORT
+      - key: MARKTPLAATS_BOT_WEB_PORT
         value: "10000"
       - key: TZ
         value: Europe/Amsterdam
       # Your https://<name>.onrender.com address, so links in alerts lead back to the
       # dashboard. Render asks for it when the Blueprint is first created.
-      - key: MARKTPLAATS_MONITOR_WEB_PUBLIC_URL
+      - key: MARKTPLAATS_BOT_WEB_PUBLIC_URL
         sync: false

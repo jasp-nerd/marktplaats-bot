@@ -8,11 +8,11 @@ from typing import Any
 import httpx
 import pytest
 
-from marktplaats_monitor.ai import planner
-from marktplaats_monitor.ai.judge import SearchPlan
-from marktplaats_monitor.ai.providers import AiError
-from marktplaats_monitor.ai.service import AiService
-from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_bot.ai import planner
+from marktplaats_bot.ai.judge import SearchPlan
+from marktplaats_bot.ai.providers import AiError
+from marktplaats_bot.ai.service import AiService
+from marktplaats_bot.marktplaats.urls import SearchSpec
 from tests.unit.test_ai_fakes import Endpoint, chat_reply, openrouter
 
 BIKES, RACING = 445, 464

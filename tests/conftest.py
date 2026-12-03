@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, Repo, apply_pending
-from marktplaats_monitor.marktplaats.models import Listing
-from marktplaats_monitor.marktplaats.transport import Method, Params, Response
-from marktplaats_monitor.telemetry import recorder
+from marktplaats_bot.config import Settings
+from marktplaats_bot.db import Database, Repo, apply_pending
+from marktplaats_bot.marktplaats.models import Listing
+from marktplaats_bot.marktplaats.transport import Method, Params, Response
+from marktplaats_bot.telemetry import recorder
 from tests.fakes import listing
 
 # What uvicorn reports for a browser on this computer. Starlette's test client says

@@ -20,8 +20,8 @@ from typing import Any
 from jinja2 import Undefined
 from jinja2.utils import missing
 
-from marktplaats_monitor.i18n import LANGUAGES, Language
-from marktplaats_monitor.web.templating import STATIC_DIR, TEMPLATES
+from marktplaats_bot.i18n import LANGUAGES, Language
+from marktplaats_bot.web.templating import STATIC_DIR, TEMPLATES
 
 Context = dict[str, Any]
 
@@ -739,7 +739,7 @@ def settings(**overrides: Any) -> Context:
             "request_budget": "4",
             "ai_daily_budget_cents": 50,
         },
-        locked={"request_budget": "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"},
+        locked={"request_budget": "MARKTPLAATS_BOT_MAX_REQUESTS_PER_S"},
         timezones=["Europe/Amsterdam", "Europe/Brussels", "UTC"],
         ai_spent_today="Vandaag: $ 0.12.",
         access={
@@ -759,7 +759,7 @@ def settings(**overrides: Any) -> Context:
             "notes": "https://github.com/x/y/releases",
             "can_upgrade": True,
             "restarts": True,
-            "command": "uv tool upgrade marktplaats-monitor",
+            "command": "uv tool upgrade marktplaats-bot",
             "hint": "",
             "status": {"phase": "idle", "message": None, "boot": None},
         },
@@ -773,7 +773,7 @@ def settings(**overrides: Any) -> Context:
                 "since": "2 dec",
             }
         ],
-        data_dir="~/Library/Application Support/marktplaats-monitor",
+        data_dir="~/Library/Application Support/marktplaats-bot",
         can_stop=True,
         can_auto_update=True,
     )
@@ -984,7 +984,7 @@ PAGES: dict[str, tuple[str, Callable[[], Context]]] = {
                 "from_env": False,
                 "host_from_env": False,
             },
-            locked={"request_budget": "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"},
+            locked={"request_budget": "MARKTPLAATS_BOT_MAX_REQUESTS_PER_S"},
             can_stop=False,
             phone=[],
             update=None,
@@ -1016,11 +1016,11 @@ PAGES: dict[str, tuple[str, Callable[[], Context]]] = {
     ),
     "stopped": (
         "stopped.html",
-        lambda: {"how_to_start": "Open marktplaats-monitor weer vanuit je Programma's-map."},
+        lambda: {"how_to_start": "Open marktplaats-bot weer vanuit je Programma's-map."},
     ),
     "offline": (
         "offline.html",
-        lambda: {"how_to_start": "Open marktplaats-monitor weer vanuit je Programma's-map."},
+        lambda: {"how_to_start": "Open marktplaats-bot weer vanuit je Programma's-map."},
     ),
     "card": ("partials/card.html", lambda: {"it": ITEMS[0]}),
     "sample-telegram": ("partials/sample_alert.html", lambda: {"a": SAMPLE}),

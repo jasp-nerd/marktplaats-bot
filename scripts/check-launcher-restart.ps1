@@ -16,7 +16,7 @@ $installer = Get-Content -Raw (Join-Path $PSScriptRoot '..\install.ps1')
 function Test-VbLauncherRun([int]$FirstRunSeconds) {
     $work = Join-Path ([IO.Path]::GetTempPath()) ('vs-launcher-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $work | Out-Null
-    $env:MARKTPLAATS_MONITOR_DATA_DIR = $work
+    $env:MARKTPLAATS_BOT_DATA_DIR = $work
     $S = Get-VbConfig
 
     # The app: exits 75 the first time (after FirstRunSeconds), 0 the second.
@@ -24,7 +24,7 @@ function Test-VbLauncherRun([int]$FirstRunSeconds) {
     $wait = $FirstRunSeconds + 1
     Set-Content -Encoding ASCII -LiteralPath $app -Value @"
 @echo off
-echo %MARKTPLAATS_MONITOR_SUPERVISED%>> "%~dp0starts.txt"
+echo %MARKTPLAATS_BOT_SUPERVISED%>> "%~dp0starts.txt"
 if exist "%~dp0first-run-done" exit /b 0
 echo done> "%~dp0first-run-done"
 ping -n $wait 127.0.0.1 > nul
@@ -51,8 +51,8 @@ if ($updated.Starts.Count -ne 2) { throw "expected the app to be started twice, 
 if (($updated.Starts | Select-Object -Unique) -ne 'windows-launcher') {
     throw "the app was not told it is supervised: $($updated.Starts -join ', ')"
 }
-if ($updated.Upgrades.Count -ne 1 -or $updated.Upgrades[0] -notmatch '^tool upgrade marktplaats-monitor\b') {
-    throw "expected one 'uv tool upgrade marktplaats-monitor', got: $($updated.Upgrades -join ' | ')"
+if ($updated.Upgrades.Count -ne 1 -or $updated.Upgrades[0] -notmatch '^tool upgrade marktplaats-bot\b') {
+    throw "expected one 'uv tool upgrade marktplaats-bot', got: $($updated.Upgrades -join ' | ')"
 }
 Write-Host 'Exit code 75 after a while: upgraded once and started again, supervised.'
 

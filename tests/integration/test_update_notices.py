@@ -8,18 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from marktplaats_monitor import __version__, cli
-from marktplaats_monitor.db import Database, Repo, apply_pending
-from marktplaats_monitor.engine.update.detect import Install, InstallKind
-from marktplaats_monitor.engine.update.releases import (
+from marktplaats_bot import __version__, cli
+from marktplaats_bot.db import Database, Repo, apply_pending
+from marktplaats_bot.engine.update.detect import Install, InstallKind
+from marktplaats_bot.engine.update.releases import (
     LATEST_KEY,
     announce_new_version,
     update_facts,
 )
-from marktplaats_monitor.engine.update.schedule import default_for_new_install
-from marktplaats_monitor.i18n import Language
-from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.rules import SearchDraft
+from marktplaats_bot.engine.update.schedule import default_for_new_install
+from marktplaats_bot.i18n import Language
+from marktplaats_bot.marktplaats.urls import SearchSpec
+from marktplaats_bot.rules import SearchDraft
 
 UNATTENDED = Install(kind=InstallKind.UV_TOOL, supervisor="launchd", tool=Path("/usr/bin/uv"))
 BY_HAND = Install(kind=InstallKind.PIPX, supervisor=None, tool=Path("/usr/bin/pipx"))
@@ -103,7 +103,7 @@ async def test_a_new_release_is_announced_once_with_how_to_install_it(repo: Repo
     await announce_new_version(repo, BY_HAND, notices)
 
     assert len(notices.sent) == 1
-    assert f"marktplaats-monitor {NEWER} is out" in notices.sent[0]
+    assert f"marktplaats-bot {NEWER} is out" in notices.sent[0]
     assert "Update now" in notices.sent[0]
     assert f"/releases/tag/v{NEWER}" in notices.sent[0]
 
@@ -134,7 +134,7 @@ async def test_the_alert_is_in_the_apps_language(repo: Repo) -> None:
 
     await announce_new_version(repo, BY_HAND, notices)
 
-    assert f"Versie {NEWER} van marktplaats-monitor is uit." in notices.sent[0]
+    assert f"Versie {NEWER} van marktplaats-bot is uit." in notices.sent[0]
     assert "Nu bijwerken" in notices.sent[0]
 
 
@@ -164,13 +164,13 @@ def test_version_says_when_a_newer_one_is_out(
     asyncio.run(_behind(db_path))
     capsys.readouterr()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_DB_PATH", str(db_path))
+    monkeypatch.setenv("MARKTPLAATS_BOT_DB_PATH", str(db_path))
 
     with pytest.raises(SystemExit):
         cli.build_parser().parse_args(["--version"])
 
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == f"marktplaats-monitor {__version__}"
+    assert printed[0] == f"marktplaats-bot {__version__}"
     assert printed[1].startswith(f"Version {NEWER} is out.")
 
 
@@ -178,12 +178,12 @@ def test_version_alone_without_a_database(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("MARKTPLAATS_MONITOR_DB_PATH", str(tmp_path / "missing.db"))
+    monkeypatch.setenv("MARKTPLAATS_BOT_DB_PATH", str(tmp_path / "missing.db"))
 
     with pytest.raises(SystemExit):
         cli.build_parser().parse_args(["--version"])
 
-    assert capsys.readouterr().out == f"marktplaats-monitor {__version__}\n"
+    assert capsys.readouterr().out == f"marktplaats-bot {__version__}\n"
     assert not (tmp_path / "missing.db").exists()
 
 

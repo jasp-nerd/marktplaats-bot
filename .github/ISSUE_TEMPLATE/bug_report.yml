@@ -7,8 +7,8 @@ body:
       value: |
         Thanks for taking the time. Two things first, because they solve most reports:
 
-        1. **Are you on the newest version?** Marktplaats changes its site now and then, and only the newest release gets fixes. Updating: [self-hosting guide](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md#updating).
-        2. **Does Marktplaats answer your machine?** The [reachability check](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#marktplaats-reachable-from-this-machine) takes one command.
+        1. **Are you on the newest version?** Marktplaats changes its site now and then, and only the newest release gets fixes. Updating: [self-hosting guide](https://github.com/jasp-nerd/marktplaats-bot/blob/main/docs/self-hosting.md#updating).
+        2. **Does Marktplaats answer your machine?** The [reachability check](https://github.com/jasp-nerd/marktplaats-bot/blob/main/docs/troubleshooting.md#marktplaats-reachable-from-this-machine) takes one command.
 
         Please don't paste webhook links, bot tokens, AI keys or passwords below. Problems with the AI verdict: say which provider and model you use, never the key.
   - type: textarea
@@ -36,8 +36,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: "`marktplaats-monitor --version`, or the image tag you run."
-      placeholder: marktplaats-monitor 2.0.0
+      description: "`marktplaats-bot --version`, or the image tag you run."
+      placeholder: marktplaats-bot 2.0.0
     validations:
       required: true
   - type: input
@@ -48,14 +48,14 @@ body:
   - type: textarea
     id: status
     attributes:
-      label: Output of `marktplaats-monitor status`
-      description: "With Docker: `docker compose exec marktplaats-monitor marktplaats-monitor status`."
+      label: Output of `marktplaats-bot status`
+      description: "With Docker: `docker compose exec marktplaats-bot marktplaats-bot status`."
       render: text
   - type: textarea
     id: logs
     attributes:
       label: The last part of the log
-      description: Where to find it is in [troubleshooting](https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md#where-the-logs-are). A couple of hundred lines is plenty. Check it for tokens or webhook links before posting.
+      description: Where to find it is in [troubleshooting](https://github.com/jasp-nerd/marktplaats-bot/blob/main/docs/troubleshooting.md#where-the-logs-are). A couple of hundred lines is plenty. Check it for tokens or webhook links before posting.
       render: text
   - type: dropdown
     id: reachable

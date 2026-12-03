@@ -1,11 +1,11 @@
 # Usage statistics and error reports
 
-marktplaats-monitor sends usage statistics and error reports to the project, so we can see which
+marktplaats-bot sends usage statistics and error reports to the project, so we can see which
 setups and features people use and fix problems before they are reported. They go to
 `ingest.jaspnerd.dev`, a small server run by the maintainer, which passes them on to
 PostHog (in the EU) without your internet address. Each install is told apart by a random
 id kept in its own database. There is no account, and nothing ties the id to you. It is the same mechanism vinted-bot uses, with
-events labelled `marktplaats-monitor`.
+events labelled `marktplaats-bot`.
 
 ## What is sent
 
@@ -34,9 +34,9 @@ events labelled `marktplaats-monitor`.
   test alert arrived; and when setup was finished and the first search and first alert
   happened.
 - **Errors:** the type of error, its message, and the steps that led to it: for
-  marktplaats-monitor's own code the file, function, line number and that line of code (the code is
+  marktplaats-bot's own code the file, function, line number and that line of code (the code is
   public); for the libraries it uses only the module, function and line number. Before
-  anything is kept, marktplaats-monitor replaces web addresses (keeping only well-known hosts such
+  anything is kept, marktplaats-bot replaces web addresses (keeping only well-known hosts such
   as marktplaats.nl, 2dehands.be, api.telegram.org or openrouter.ai), tokens and keys, user names and passwords,
   email addresses, internet addresses, host names with a port, folder names in file paths,
   your user name, and quoted text in the message. The same error is sent at most once an
@@ -53,10 +53,10 @@ and PostHog does not look up a location.
 ## How often
 
 Events wait in memory and go out together about once a minute while the app runs, and once
-more when it stops. A typical install sends a handful a day. When sending fails, marktplaats-monitor
+more when it stops. A typical install sends a handful a day. When sending fails, marktplaats-bot
 tries again with growing pauses for half an hour, then drops the batch.
 
-Usage statistics are off when marktplaats-monitor runs from a copy of the source code, in mock mode,
+Usage statistics are off when marktplaats-bot runs from a copy of the source code, in mock mode,
 in CI and in its own tests.
 
 ## Turning it off
@@ -64,6 +64,6 @@ in CI and in its own tests.
 In the dashboard: **Settings**, **Your data**, **Share anonymous counts**. Anything not sent
 yet is dropped at once.
 
-Or set `MARKTPLAATS_MONITOR_TELEMETRY=false` in the environment or the `.env` file (see
+Or set `MARKTPLAATS_BOT_TELEMETRY=false` in the environment or the `.env` file (see
 [configuration](configuration.md)). Set either way, it wins over the switch in the
 dashboard.

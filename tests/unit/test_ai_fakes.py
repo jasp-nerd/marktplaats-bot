@@ -11,8 +11,8 @@ from typing import Any
 
 import httpx
 
-from marktplaats_monitor.ai.config import AiConfig
-from marktplaats_monitor.marktplaats.models import Listing
+from marktplaats_bot.ai.config import AiConfig
+from marktplaats_bot.marktplaats.models import Listing
 
 PHOTO = "https://images.marktplaats.com/api/v1/hz-mp/images/{n}?rule=ecg_mp_eps$_85.jpg"
 WISH = "Racefiets voor iemand van 1,80 m (framemaat 55-57), max 300 euro, geen damesfiets"

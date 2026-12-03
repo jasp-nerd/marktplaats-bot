@@ -1,5 +1,5 @@
 name: Idea or feature request
-description: Something marktplaats-monitor could do better.
+description: Something marktplaats-bot could do better.
 labels: ["enhancement"]
 body:
   - type: textarea

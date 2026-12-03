@@ -11,8 +11,8 @@ from typing import Any
 import apprise
 import pytest
 
-from marktplaats_monitor.validation import InvalidInputError
-from marktplaats_monitor.web.destinations import (
+from marktplaats_bot.validation import InvalidInputError
+from marktplaats_bot.web.destinations import (
     apprise_urls,
     build,
     discord_url,
