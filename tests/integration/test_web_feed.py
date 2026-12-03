@@ -495,6 +495,16 @@ async def test_the_watchlist_lists_what_is_followed(web: TestClient, repo: Repo)
     assert ("Gazelle Tour" in listings, "Anna" in sellers) == (True, True)
 
 
+async def test_the_watchlist_says_since_which_day_in_lowercase(web: TestClient, repo: Repo) -> None:
+    """ "gevolgd sinds 3 dec 2026", not "gevolgd sinds Vandaag 10:50" mid-sentence."""
+    await repo.watches.add(kind="listing", site="nl", target_id="m1", label="Gazelle Tour")
+
+    page = text_of(web.get("/watchlist").text)
+    since = re.search(r"gevolgd sinds (\S+ \S+ \S+)", page)
+
+    assert since is not None and re.fullmatch(r"\d{1,2} \w+ \d{4}", since.group(1))
+
+
 async def test_stop_following_removes_the_watch(web: TestClient, repo: Repo) -> None:
     watch_id = await repo.watches.add(kind="listing", site="nl", target_id="m1", label="Tour")
 

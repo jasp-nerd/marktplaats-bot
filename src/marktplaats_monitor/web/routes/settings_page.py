@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
@@ -24,7 +22,7 @@ from marktplaats_monitor.engine import awake
 from marktplaats_monitor.engine.update import releases
 from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.telemetry import service as telemetry
-from marktplaats_monitor.web import ai_forms, core, payload, security
+from marktplaats_monitor.web import ai_forms, core, i18n, payload, security
 
 router = APIRouter()
 
@@ -50,11 +48,6 @@ COMMON_ZONES = (
 _MARKET_LABELS: dict[Market, str] = {"nl": "marktplaats.nl", "be": "2dehands.be / 2ememain.be"}
 _BUDGET_VAR = "MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S"
 _TELEMETRY_VAR = "MARKTPLAATS_MONITOR_TELEMETRY"
-
-
-def _day_month(timestamp: int, zone: ZoneInfo, lang: Language) -> str:
-    moment = datetime.fromtimestamp(timestamp, zone)
-    return f"{moment.day} {t(f'web.month.{moment.month}', lang)} {moment.year}"
 
 
 async def _ai_budget(context: core.WebContext, lang: Language) -> tuple[int | None, str | None]:
@@ -132,7 +125,7 @@ async def settings_page(request: Request) -> Response:
                     "market": b.market,
                     "name": b.name or t("web.watch.seller_n", lang, id=b.seller_id),
                     "site_label": _MARKET_LABELS[b.market],
-                    "since": _day_month(b.created_at, zone, lang),
+                    "since": i18n.day_month(b.created_at, lang, zone),
                 }
                 for b in await repo.sellers.all()
             ],
