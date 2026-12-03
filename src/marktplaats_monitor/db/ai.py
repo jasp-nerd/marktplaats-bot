@@ -6,7 +6,8 @@ decided in one transaction with the claim it races:
 
 * still waiting in the outbox: nothing to do, the alert is rendered with the verdict;
 * already sent (or being sent): an `ai_update` row asks the destination to edit it;
-* held by gate mode: released now, or cancelled when the verdict is "skip".
+* held by gate mode: released now, or cancelled when the verdict is "skip" and no other
+  search sending it to that destination still wants it.
 """
 
 from __future__ import annotations
@@ -118,30 +119,67 @@ class AiVerdicts:
         return (int(row["n"]), float(row["cost"])) if row else (0, 0.0)
 
 
+# The pending alerts for one listing that a gate verdict of `:search` is about: its own,
+# and any at a destination it routes to (one alert per listing and destination, so a
+# search that queued second shares the first one's row).
+_GATED = (
+    "kind = 'listing' AND dedup_key = :key AND status = 'pending' AND (search_id = :search "
+    "  OR (SELECT route_all FROM searches WHERE id = :search) = 1 "
+    "  OR destination_id IN (SELECT destination_id FROM search_destinations "
+    "    WHERE search_id = :search))"
+)
+
+# The searches that still want the alert in the outbox row being updated: they sent this
+# listing on, route to the row's destination, and are not gated by an AI that said skip.
+_WANTED_BY = (
+    "SELECT sl.search_id FROM search_listings sl JOIN searches s ON s.id = sl.search_id "
+    "LEFT JOIN ai_verdicts av ON av.id = sl.ai_verdict_id "
+    "WHERE sl.dedup_key = outbox.dedup_key AND sl.verdict = 'sent' "
+    "AND (s.route_all = 1 OR EXISTS (SELECT 1 FROM search_destinations sd "
+    "  WHERE sd.search_id = s.id AND sd.destination_id = outbox.destination_id)) "
+    "AND NOT (s.ai_mode = 'gate' AND sl.ai_state = 'done' "
+    "  AND COALESCE(av.decision, '') = 'skip')"
+)
+
+
 async def _settle_gate(
     conn: aiosqlite.Connection, search_id: int, dedup_key: str, *, skip: bool, at: int
 ) -> None:
     """Release a gated alert that is still waiting, or turn it down.
 
     Released, never earlier than the end of quiet hours: an alert held through the night
-    was held for the person, not for the AI.
+    was held for the person, not for the AI. Turned down only where no other search wants
+    it: two searches sending one listing to one destination share a row, and one search's
+    AI saying skip must not cost the other its alert. Such a row is handed to a search
+    that still wants it, so the alert shows that search.
     """
+    names = {"at": at, "search": search_id, "key": dedup_key}
     if not skip:
         await conn.execute(
             "UPDATE outbox SET next_attempt_at = MAX(:at, COALESCE(held_until, 0)) "
-            "WHERE kind = 'listing' AND search_id = :search AND dedup_key = :key "
-            "AND status = 'pending' AND next_attempt_at > MAX(:at, COALESCE(held_until, 0))",
-            {"at": at, "search": search_id, "key": dedup_key},
+            f"WHERE {_GATED} AND next_attempt_at > MAX(:at, COALESCE(held_until, 0))",
+            names,
         )
         return
-    cursor = await conn.execute(
-        "UPDATE outbox SET status = 'cancelled', last_error = 'the AI said skip' "
-        "WHERE kind = 'listing' AND search_id = ? AND dedup_key = ? AND status = 'pending'",
-        (search_id, dedup_key),
+    await conn.execute(
+        f"UPDATE outbox SET search_id = ({_WANTED_BY} ORDER BY sl.search_id LIMIT 1) "
+        f"WHERE {_GATED} AND COALESCE(search_id, 0) NOT IN ({_WANTED_BY}) "
+        f"AND EXISTS ({_WANTED_BY})",
+        names,
     )
-    if cursor.rowcount <= 0:
-        # Too late: it went out on the timeout. The ai_update says what the AI thought.
-        return
+    await conn.execute(
+        "UPDATE outbox SET status = 'cancelled', last_error = 'the AI said skip' "
+        f"WHERE {_GATED} AND NOT EXISTS ({_WANTED_BY})",
+        names,
+    )
+    async with conn.execute(
+        "SELECT 1 FROM outbox WHERE kind = 'listing' AND search_id = :search "
+        "AND dedup_key = :key AND status IN ('sending', 'sent')",
+        names,
+    ) as cursor:
+        if await cursor.fetchone() is not None:
+            # Too late: it went out on the timeout. The ai_update says what the AI thought.
+            return
     await conn.execute(
         "UPDATE search_listings SET verdict = 'skipped', reason = 'ai_skip' "
         "WHERE search_id = ? AND dedup_key = ?",

@@ -253,6 +253,43 @@ async def test_in_gate_mode_a_skip_cancels_the_held_alert(repo: Repo) -> None:
     assert [r.reason for r in await repo.feed.rejections(found.id)] == ["ai_skip"]
 
 
+async def skip(repo: Repo, found: Search) -> None:
+    await repo.ai.record(
+        found.id, "nl:m1", wish_hash=found.wish_hash or "", model="m", decision="skip",
+        verdict={}, cost_usd=None, gate=True,
+    )  # fmt: skip
+
+
+async def test_a_skip_does_not_cancel_an_alert_another_search_wants(repo: Repo) -> None:
+    """Both searches send to one destination, so they share one outbox row: the gated
+    search queued it first, and its AI saying skip must not cost the other one the alert."""
+    hook = await destination(repo)
+    gated = await search(repo, "racefiets", ai_wish="Een herenfiets", ai_mode="gate")
+    plain = await search(repo, "fiets")
+    await find(repo, gated, 1, ai_pending=True, send_at=NOW + 8)
+    await find(repo, plain, 1)
+
+    await skip(repo, gated)
+
+    [alert] = await repo.outbox.claim(hook, 10, at=NOW + 60)
+    assert alert.search_id == plain.id
+
+
+async def test_a_shared_alert_is_cancelled_once_every_gated_search_said_skip(
+    repo: Repo,
+) -> None:
+    hook = await destination(repo)
+    first = await search(repo, "racefiets", ai_wish="Een herenfiets", ai_mode="gate")
+    second = await search(repo, "fiets", ai_wish="Een omafiets", ai_mode="gate")
+    await find(repo, first, 1, ai_pending=True, send_at=NOW + 8)
+    await find(repo, second, 1, ai_pending=True, send_at=NOW + 8)
+
+    await skip(repo, second)
+    await skip(repo, first)
+
+    assert await repo.outbox.claim(hook, 10, at=NOW + 60) == []
+
+
 async def test_in_gate_mode_a_failed_verdict_releases_the_alert(repo: Repo) -> None:
     hook = await destination(repo)
     found = await search(repo, ai_wish="Een herenfiets", ai_mode="gate")
