@@ -416,6 +416,8 @@ def _search_form(**overrides: Any) -> Context:
         "ai_photos": True,
         "route_all": False,
         "dest_ids": {1},
+        "filled_from": "",
+        "describe": "",
     }
     form.update(overrides)
     return form
@@ -459,6 +461,7 @@ def editor(**overrides: Any) -> Context:
             {"id": 2, "kind": "discord", "name": "Discord #fietsen"},
         ],
         "preview": PREVIEW,
+        "planned": False,
     }
     page.update(overrides)
     return page
@@ -935,6 +938,14 @@ PAGES: dict[str, tuple[str, Callable[[], Context]]] = {
             subcategories=[],
             facets=[],
             preview=None,
+        ),
+    ),
+    "search-new-planned": (
+        "search-edit.html",
+        lambda: editor(
+            search=None,
+            planned=True,
+            form=_search_form(name="", describe="Racefiets voor 1,80 m, max € 300"),
         ),
     ),
     "search-edit": ("search-edit.html", editor),

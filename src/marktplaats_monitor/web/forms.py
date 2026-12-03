@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import Any, Final, get_args
 
 from marktplaats_monitor import validation
+from marktplaats_monitor.ai.planner import PlannedSearch
 from marktplaats_monitor.botctl.commands import parse_postcode
 from marktplaats_monitor.db.models import Search
 from marktplaats_monitor.i18n import Language, t
@@ -80,6 +81,12 @@ def blank(site: SiteKey = "nl") -> dict[str, Any]:
     return {
         "name": "",
         "url": "",
+        # The link the fields were last filled from: while the link is still that one, the
+        # fields say what to search (see `fields_win`). Empty: a link pasted without the
+        # page's script, which then wins over the fields.
+        "filled_from": "",
+        # "Describe what you want", on a new search with AI on.
+        "describe": "",
         "site": site,
         "query": "",
         "l1_category_id": None,
@@ -111,6 +118,50 @@ def blank(site: SiteKey = "nl") -> dict[str, Any]:
         "route_all": True,
         "dest_ids": set(),
     }
+
+
+def from_link(spec: SearchSpec, link: str, values: dict[str, Any]) -> dict[str, Any]:
+    """The fields filled from a pasted link: what it searches, and its price range in the
+    price fields (as a stored search shows it), so changing one changes what is asked."""
+    low, high = _link_price(spec)
+    return {
+        **from_spec(spec, values),
+        "url": link,
+        "filled_from": link,
+        "min_price_cents": low,
+        "max_price_cents": high,
+    }
+
+
+def from_plan(planned: PlannedSearch, values: dict[str, Any]) -> dict[str, Any]:
+    """The fields filled from the AI's proposal, for the person to check before saving.
+    Any link goes: the proposal is made of fields. The verdict starts at "add it after"."""
+    spec = planned.spec
+    return {
+        **values,
+        "url": "",
+        "filled_from": "",
+        "site": spec.site,
+        "query": spec.query or "",
+        "l1_category_id": spec.l1_category_id,
+        "l2_category_id": spec.l2_category_ids[0] if spec.l2_category_ids else None,
+        "attr_ids": set(),
+        "min_price_cents": planned.min_price_cents,
+        "max_price_cents": planned.max_price_cents,
+        "exclude_terms": ", ".join(planned.exclude_words),
+        "ai_wish": planned.wish,
+        "ai_mode": values["ai_mode"] if values["ai_mode"] != "off" else "annotate",
+    }
+
+
+def fields_win(values: Mapping[str, Any], search: Search | None) -> bool:
+    """Whether the fields say what to search though there is a link: the link is the one
+    the fields were filled from (or the stored search's own), so any field changed since
+    is a change the person made on purpose."""
+    link = values["url"]
+    return bool(link) and (
+        link == values["filled_from"] or (search is not None and link == search.source_url)
+    )
 
 
 def from_spec(spec: SearchSpec, values: dict[str, Any]) -> dict[str, Any]:
@@ -149,6 +200,7 @@ def from_search(search: Search, dest_ids: list[int]) -> dict[str, Any]:
         {
             "name": search.name,
             "url": search.source_url,
+            "filled_from": search.source_url,
             "include_terms": ", ".join(filters.include_terms),
             "include_scope": filters.include_scope,
             "exclude_terms": ", ".join(filters.exclude_terms),
@@ -194,6 +246,8 @@ def read(form: Any) -> tuple[dict[str, Any], dict[str, str]]:
         {
             "name": _text(form, "name"),
             "url": _text(form, "url"),
+            "filled_from": _text(form, "filled_from"),
+            "describe": _text(form, "describe")[: validation.MAX_WISH_LENGTH],
             "query": _text(form, "query"),
             "l1_category_id": _int(_text(form, "l1_category_id")),
             "l2_category_id": _int(_text(form, "l2_category_id")),
