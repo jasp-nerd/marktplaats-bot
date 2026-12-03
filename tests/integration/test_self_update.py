@@ -129,7 +129,9 @@ async def test_what_uv_prints_is_kept_for_the_dashboard(
 ) -> None:
     updater = await update(updater_for(settings, released, uv_install(tmp_path)))
 
-    assert f"Updated marktplaats-monitor v{__version__} -> v{NEWER}" in updater.status()["output"]
+    assert (
+        f"Updated marktplaats-monitor v{__version__} -> v{NEWER}" in updater.status("en")["output"]
+    )
 
 
 async def test_a_note_is_left_for_the_next_start(
@@ -151,7 +153,7 @@ async def test_without_a_supervisor_it_installs_and_says_how_to_restart(
     )
 
     assert (updater.phase, stop.is_set()) == (Phase.INSTALLED, False)
-    assert "marktplaats-monitor run" in updater.status()["message"]
+    assert "marktplaats-monitor run" in updater.status("en")["message"]
 
 
 async def test_a_failing_upgrade_keeps_the_app_running_and_says_so(
@@ -163,7 +165,7 @@ async def test_a_failing_upgrade_keeps_the_app_running_and_says_so(
     updater = await update(updater_for(settings, released, install, stop))
 
     assert (updater.phase, stop.is_set()) == (Phase.FAILED, False)
-    assert "keeps running" in updater.status()["message"]
+    assert "keeps running" in updater.status("en")["message"]
 
 
 async def test_a_failure_is_recorded_for_the_settings_page(
@@ -186,7 +188,7 @@ async def test_an_upgrade_that_hangs_is_stopped(
     updater = await update(updater_for(settings, released, install, command_timeout_s=0.5))
 
     assert updater.phase is Phase.FAILED
-    assert "took longer" in updater.status()["message"]
+    assert "took longer" in updater.status("en")["message"]
 
 
 async def test_no_restart_when_nothing_newer_landed(
@@ -249,15 +251,17 @@ async def test_nothing_is_installed_without_a_newer_release(
 ) -> None:
     await repo.state.set(LATEST_KEY, __version__)
 
-    with pytest.raises(UpdateRefusedError, match="no newer release"):
+    with pytest.raises(UpdateRefusedError) as refused:
         await updater_for(settings, repo, uv_install(tmp_path)).start()
+    assert "no newer release" in refused.value.note.text("en")
 
 
 async def test_docker_never_updates_itself(settings: Settings, released: Repo) -> None:
     install = Install(kind=InstallKind.DOCKER, supervisor=None)
 
-    with pytest.raises(UpdateRefusedError, match="docker compose pull"):
+    with pytest.raises(UpdateRefusedError) as refused:
         await updater_for(settings, released, install).start()
+    assert "docker compose pull" in refused.value.note.text("en")
 
 
 async def test_one_update_at_a_time(tmp_path: Path, settings: Settings, released: Repo) -> None:
@@ -265,9 +269,10 @@ async def test_one_update_at_a_time(tmp_path: Path, settings: Settings, released
     updater = updater_for(settings, released, install)
     await updater.start()
 
-    with pytest.raises(UpdateRefusedError, match="already under way"):
+    with pytest.raises(UpdateRefusedError) as refused:
         await updater.start()
     await updater.settle()
+    assert "already under way" in refused.value.note.text("en")
 
 
 async def test_a_failed_update_can_be_tried_again(
@@ -304,7 +309,7 @@ async def test_an_automatic_update_tells_the_status_destinations(repo: Repo) -> 
     await leave_note(repo, before="0.1.0", automatic=True)
     announce = Announcements()
 
-    await finish_pending(repo, announce)
+    await finish_pending(repo, announce, "en")
 
     assert len(announce.sent) == 1
     assert f"updated itself to version {__version__}" in announce.sent[0]
@@ -314,7 +319,7 @@ async def test_an_update_someone_clicked_is_not_announced(repo: Repo) -> None:
     await leave_note(repo, before="0.1.0", automatic=False)
     announce = Announcements()
 
-    await finish_pending(repo, announce)
+    await finish_pending(repo, announce, "en")
 
     assert announce.sent == []
 
@@ -322,11 +327,33 @@ async def test_an_update_someone_clicked_is_not_announced(repo: Repo) -> None:
 async def test_a_successful_update_is_recorded(repo: Repo) -> None:
     await leave_note(repo, before="0.1.0", automatic=False)
 
-    await finish_pending(repo, Announcements())
+    await finish_pending(repo, Announcements(), "en")
 
     outcome = await last_outcome(repo)
     assert outcome is not None
-    assert (outcome.ok, outcome.message) == (True, f"Updated from 0.1.0 to {__version__}.")
+    assert (outcome.ok, outcome.as_dict("en")["message"]) == (
+        True,
+        f"Updated from 0.1.0 to {__version__}.",
+    )
+
+
+async def test_the_outcome_is_told_in_the_readers_language(repo: Repo) -> None:
+    await leave_note(repo, before="0.1.0", automatic=False)
+
+    await finish_pending(repo, Announcements(), "en")
+
+    outcome = await last_outcome(repo)
+    assert outcome is not None
+    assert outcome.as_dict("nl")["message"] == f"Bijgewerkt van 0.1.0 naar {__version__}."
+
+
+async def test_an_automatic_update_is_announced_in_the_apps_language(repo: Repo) -> None:
+    await leave_note(repo, before="0.1.0", automatic=True)
+    announce = Announcements()
+
+    await finish_pending(repo, announce, "nl")
+
+    assert f"heeft zichzelf bijgewerkt naar versie {__version__}" in announce.sent[0]
 
 
 async def test_coming_back_on_the_same_version_is_a_failed_update(repo: Repo) -> None:
@@ -334,7 +361,7 @@ async def test_coming_back_on_the_same_version_is_a_failed_update(repo: Repo) ->
     await leave_note(repo, before=__version__, automatic=True)
     announce = Announcements()
 
-    await finish_pending(repo, announce)
+    await finish_pending(repo, announce, "en")
 
     outcome = await last_outcome(repo)
     assert outcome is not None
@@ -345,8 +372,8 @@ async def test_the_note_is_read_once(repo: Repo) -> None:
     await leave_note(repo, before="0.1.0", automatic=True)
     announce = Announcements()
 
-    await finish_pending(repo, announce)
-    await finish_pending(repo, announce)
+    await finish_pending(repo, announce, "en")
+    await finish_pending(repo, announce, "en")
 
     assert len(announce.sent) == 1
 

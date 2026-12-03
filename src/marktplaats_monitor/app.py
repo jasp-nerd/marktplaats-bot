@@ -42,6 +42,7 @@ from marktplaats_monitor.engine.update import releases, runner, schedule
 from marktplaats_monitor.engine.update.detect import Install, InstallKind, detect
 from marktplaats_monitor.engine.watchdog import Watchdog
 from marktplaats_monitor.engine.watcher import Watcher
+from marktplaats_monitor.i18n import DEFAULT_LANGUAGE
 from marktplaats_monitor.log import get_logger
 from marktplaats_monitor.marktplaats.client import MarktplaatsClient
 from marktplaats_monitor.marktplaats.transport import Transport
@@ -263,7 +264,8 @@ class Application:
     async def _report_update(self, repo: Repo, dispatcher: Dispatcher) -> None:
         """Say how the update that restarted the app went (runner.finish_pending)."""
         try:
-            await runner.finish_pending(repo, dispatcher.notify_status)
+            language = (await repo.settings.get()).language or DEFAULT_LANGUAGE
+            await runner.finish_pending(repo, dispatcher.notify_status, language)
         except sqlite3.OperationalError as exc:
             # A locked database: the note stays, and the next start reports it instead.
             log.warning("update.report_failed", error=str(exc))

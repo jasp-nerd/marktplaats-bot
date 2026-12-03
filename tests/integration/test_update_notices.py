@@ -17,6 +17,7 @@ from marktplaats_monitor.engine.update.releases import (
     update_facts,
 )
 from marktplaats_monitor.engine.update.schedule import default_for_new_install
+from marktplaats_monitor.i18n import Language
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.rules import SearchDraft
 
@@ -72,6 +73,16 @@ async def test_a_copy_that_cannot_restart_itself_is_left_alone(repo: Repo) -> No
     assert not await _auto_update(repo)
 
 
+@pytest.mark.parametrize(
+    ("language", "words"),
+    [("nl", "app-winkel van je NAS"), ("en", "NAS's app store"), ("fr", "boutique")],
+)
+def test_the_docker_hint_names_the_nas_app_store_in_every_language(
+    language: Language, words: str
+) -> None:
+    assert words in DOCKER.manual_hint(language)
+
+
 # --- The status alert -------------------------------------------------------------------
 
 
@@ -86,6 +97,7 @@ class Notices:
 async def test_a_new_release_is_announced_once_with_how_to_install_it(repo: Repo) -> None:
     notices = Notices()
     await repo.state.set(LATEST_KEY, NEWER)
+    await repo.settings.update(language="en")
 
     await announce_new_version(repo, BY_HAND, notices)
     await announce_new_version(repo, BY_HAND, notices)
@@ -109,11 +121,21 @@ async def test_the_alert_says_how_this_copy_gets_it(
 ) -> None:
     notices = Notices()
     await repo.state.set(LATEST_KEY, NEWER)
-    await repo.settings.update(auto_update=auto)
+    await repo.settings.update(auto_update=auto, language="en")
 
     await announce_new_version(repo, install, notices)
 
     assert says in notices.sent[0]
+
+
+async def test_the_alert_is_in_the_apps_language(repo: Repo) -> None:
+    notices = Notices()
+    await repo.state.set(LATEST_KEY, NEWER)
+
+    await announce_new_version(repo, BY_HAND, notices)
+
+    assert f"Versie {NEWER} van marktplaats-monitor is uit." in notices.sent[0]
+    assert "Nu bijwerken" in notices.sent[0]
 
 
 async def test_nothing_is_announced_when_up_to_date(repo: Repo) -> None:

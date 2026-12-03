@@ -44,7 +44,7 @@ async def run_automatically(updater: Updater, stop: asyncio.Event) -> None:
         try:
             await maybe_update(updater, datetime.now().astimezone())
         except UpdateRefusedError as exc:
-            log.info("update.auto_skipped", reason=str(exc))
+            log.info("update.auto_skipped", reason=exc.note.key)
         except Exception:
             # A locked database or a broken note must not end the loop: tomorrow's
             # window is another chance.

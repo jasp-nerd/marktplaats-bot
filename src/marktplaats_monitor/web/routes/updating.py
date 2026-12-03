@@ -21,8 +21,9 @@ router = APIRouter()
 
 async def _status(request: Request) -> dict[str, Any]:
     context = core.ctx(request)
+    lang = await core.language(request)
     last = await runner.last_outcome(context.repo)
-    return {**context.updater.status(), "last": last.as_dict() if last else None}
+    return {**context.updater.status(lang), "last": last.as_dict(lang) if last else None}
 
 
 @router.get("/api/update")
@@ -36,5 +37,6 @@ async def update_now(request: Request) -> JSONResponse:
         await core.ctx(request).updater.start()
     except runner.UpdateRefusedError as exc:
         # The page shows `message` where the banner's text was.
-        return JSONResponse({**await _status(request), "ok": False, "message": str(exc)}, 409)
+        message = exc.note.text(await core.language(request))
+        return JSONResponse({**await _status(request), "ok": False, "message": message}, 409)
     return JSONResponse({**await _status(request), "ok": True}, status_code=202)

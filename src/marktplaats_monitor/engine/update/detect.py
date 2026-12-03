@@ -17,6 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from marktplaats_monitor.config import Settings, in_container
+from marktplaats_monitor.i18n import Language, t
 
 PACKAGE = "marktplaats-monitor"
 
@@ -38,17 +39,6 @@ _MANUAL = {
     InstallKind.SOURCE: "git pull && uv sync",
     InstallKind.UVX: f"uvx {PACKAGE}@latest run",
     InstallKind.OTHER: f"pip install --upgrade {PACKAGE}",
-}
-
-
-# What to do around that command.
-_MANUAL_HINT = {
-    InstallKind.UV_TOOL: "Close marktplaats-monitor, run this, then start it again:",
-    InstallKind.PIPX: "Run this, then restart marktplaats-monitor:",
-    InstallKind.DOCKER: "In the folder with your docker-compose.yml, run:",
-    InstallKind.SOURCE: "In your copy of the code, run this, then restart marktplaats-monitor:",
-    InstallKind.UVX: "Stop marktplaats-monitor and start it again with:",
-    InstallKind.OTHER: "Run this, then restart marktplaats-monitor:",
 }
 
 
@@ -96,9 +86,10 @@ class Install:
     def manual_command(self) -> str:
         return _MANUAL[self.kind]
 
-    @property
-    def manual_hint(self) -> str:
-        return _MANUAL_HINT[self.kind]
+    def manual_hint(self, language: Language) -> str:
+        """What to do around `manual_command`. A container may come from a NAS app store
+        rather than a compose file, and the app cannot tell which, so its hint names both."""
+        return t(f"update.hint.{self.kind.value.replace('-', '_')}", language)
 
     def upgrade_command(self) -> list[str]:
         if self.tool is None:
@@ -225,10 +216,10 @@ def detect(
     )
 
 
-def how_to_update(install: Install, *, auto_update: bool) -> str:
+def how_to_update(install: Install, *, auto_update: bool, language: Language) -> str:
     """One sentence on how this copy gets a new version, for alerts, the CLI and agents."""
     if auto_update and install.can_update_automatically:
-        return "It installs itself tonight between 4 and 5."
+        return t("update.how.tonight", language)
     if install.can_upgrade:
-        return "Open the dashboard and click Update now."
-    return f"To update, run: {install.manual_command}"
+        return t("update.how.button", language)
+    return t("update.how.command", language, command=install.manual_command)

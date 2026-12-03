@@ -123,7 +123,7 @@ async def settings_page(request: Request) -> Response:
             "password_min": security.MIN_PASSWORD_LENGTH,
             "suggested_password": security.suggest_password(),
             "machine": await core.machine_switches(context),
-            "update": core.update_offer(context.updater, latest),
+            "update": core.update_offer(context.updater, latest, lang),
             "can_auto_update": context.updater.install.can_update_automatically,
             "version": __version__,
             "blocked": [
@@ -291,7 +291,7 @@ async def stop_app(request: Request) -> Response:
         return core.redirect("/settings#about", t("web.settings.stop_docker", lang))
     instance.mark_stopped(settings)
     return await core.render_bare(
-        request, "stopped.html", {"how_to_start": control.how_to_start(settings)}
+        request, "stopped.html", {"how_to_start": control.how_to_start(settings, lang)}
     )
 
 

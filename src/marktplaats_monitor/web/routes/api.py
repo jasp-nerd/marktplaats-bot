@@ -97,9 +97,9 @@ async def service_worker() -> Response:
 @router.get("/offline")
 async def offline(request: Request) -> Response:
     """What the service worker keeps for when marktplaats-monitor isn't running."""
+    lang = await core.language(request)
     page = core.TEMPLATES.get_template("offline.html").render(
-        lang=await core.language(request),
-        how_to_start=control.how_to_start(core.ctx(request).settings),
+        lang=lang, how_to_start=control.how_to_start(core.ctx(request).settings, lang)
     )
     return Response(page, media_type="text/html", headers={"Cache-Control": "no-cache"})
 

@@ -243,6 +243,14 @@ def test_the_installed_app_has_a_name_an_offline_page_and_a_service_worker(
     assert "caches.match" in dashboard.get("/sw.js").text
 
 
+def test_the_offline_page_says_how_to_start_in_the_readers_language(
+    dashboard: TestClient,
+) -> None:
+    page = html.unescape(dashboard.get("/offline", headers={"Accept-Language": "nl"}).text)
+
+    assert "Weer starten?" in page
+
+
 # --- The choices the installers used to ask --------------------------------------------------
 
 
