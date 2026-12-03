@@ -31,8 +31,8 @@ Items marked **[CI]** are enforced automatically. Do those first, since they cos
     message says why. "Made the test pass" is not a fix.
 13. **[CI]** One behaviour per test. Several unlabelled assertions in a row make failures hard
     to read.
-14. Something covers each of: no results, 403, 429, an expired token, a malformed response, a
-    locked database.
+14. Something covers each of: no results, a 403 block and its cooldown, 429, a 400 (a search
+    that can never work), a response in a new shape, more than 30 new rows, a locked database.
 
 ## Dependencies
 
@@ -91,11 +91,41 @@ has.
     trust, and it is the most common artefact of writing documentation before the code
     settles.
 
+## Marktplaats
+
+41. **Never log in, never act for the user.** No session cookies, no buying, bidding,
+    messaging or reserving. A feature that needs the user's Marktplaats account is out of
+    scope, however it is phrased.
+42. **Money is whole cents (`int`) everywhere**, from parsing to the database to the webhook.
+    Euros appear only when something is shown to a person. No `float` prices.
+43. Listing ids are strings (`m123`, `a123`); the letter means something. One ad is one
+    alert across 2dehands and 2ememain: dedupe on `Listing.dedup_key`, not on the URL.
+44. Every search request goes through the client with `offeredSince`, 30 rows and the date
+    sort. Nothing calls `/lrp/api/search` around it, and nothing new adds requests outside
+    the global budget or ignores a host's block cooldown.
+45. A permanent failure (400, a search that can never match) is never retried on the
+    normal interval.
+46. Live probes and manual tests stay under about 5 requests a second, and fixtures never
+    contain a real seller's name, photo or listing text that wasn't invented or
+    anonymised.
+
+## Words, languages and AI
+
+47. **Every string a person reads goes through `t()`** and exists in `nl.json`, `en.json`
+    and `fr.json`. Dutch is the first language, not a translation of the English.
+48. No emoji in the interface, in alerts or in code. Icons are inline SVG. Avoid em dashes
+    in user-facing text.
+49. **The AI never holds up an alert** unless the search asked for it, and then for a
+    bounded time. Its output is parsed against the schema and can't trigger anything but a
+    verdict. Keys never reach a log line, an error report or the dashboard in full.
+50. Nothing presents us as Marktplaats: no Marktplaats logo, wordmark or Bree Serif, and the
+    "not affiliated" line stays in the footer and the README.
+
 ## Two habits worth more than the list
 
 **If you cannot explain a change line by line without rereading it, do not merge it.** Code
 nobody understands is code nobody can fix later.
 
-**Prefer making a bad state impossible to handling it.** The version of this app that checks
-whether a session exists in nine places is worse than the one where getting a session creates
-it. Every guard you add is a guard someone has to keep true.
+**Prefer making a bad state impossible to handling it.** A price checked for `None` in nine places
+is worse than a `Listing` that can't be built without one, or a price type that says why
+there is no amount. Every guard you add is a guard someone has to keep true.
