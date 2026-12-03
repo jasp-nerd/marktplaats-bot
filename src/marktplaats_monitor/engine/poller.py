@@ -97,9 +97,11 @@ def is_silent(state: SearchState, now: float, *, interval_s: float) -> bool:
 
 
 def interval_of(search: Search, state: SearchState) -> float:
-    """Seconds between this search's checks: its own, or longer when the budget stretched
-    it (scheduler.py)."""
-    return max(float(search.interval_s), state.effective_interval_s or 0.0)
+    """Seconds between this search's checks as scheduled (scheduler.py): longer than its
+    own when the budget stretched it, shorter when it shares a faster search's request."""
+    if state.effective_interval_s:
+        return state.effective_interval_s
+    return float(search.interval_s)
 
 
 @dataclass(slots=True)

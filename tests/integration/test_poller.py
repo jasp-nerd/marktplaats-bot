@@ -9,13 +9,14 @@ from typing import Any
 import pytest
 
 from marktplaats_monitor.db import Repo
-from marktplaats_monitor.db.models import Search
+from marktplaats_monitor.db.models import Search, SearchState
 from marktplaats_monitor.engine.pacing import Pacer
 from marktplaats_monitor.engine.poller import (
     CATCH_UP_SILENT_AFTER_S,
     MAX_PAGES,
     Poller,
     Refused,
+    interval_of,
     window_start,
 )
 from marktplaats_monitor.marktplaats.errors import BlockedError
@@ -391,3 +392,15 @@ async def test_a_check_of_a_search_edited_meanwhile_is_discarded(setup: Setup) -
 
     assert await setup.outbox() == []
     assert (await setup.repo.searches.state(search.id)).last_success_at is None
+
+
+def test_a_search_is_judged_by_how_often_it_is_really_checked() -> None:
+    """A daily search sharing an every-five-seconds request is checked every five seconds:
+    its window and its gap are those of the shared request."""
+    daily = Search(
+        id=1, name="Fiets", source_url="https://www.marktplaats.nl/q/fiets/", spec=SPEC,
+        interval_s=86_400,
+    )  # fmt: skip
+    state = SearchState(search_id=1, effective_interval_s=5.0)
+
+    assert interval_of(daily, state) == 5.0
