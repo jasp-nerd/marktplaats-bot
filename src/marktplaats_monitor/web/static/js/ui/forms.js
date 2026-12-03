@@ -61,7 +61,7 @@ function initAutosave() {
       body.append(field.name, field.type === "checkbox" ? (field.checked ? "on" : "off") : field.value);
       const { ok, data } = await send(form.action, body);
       toast(ok ? str("saved") : (data.message || str("failed")));
-      if (ok && field.dataset.reloadOnSave) location.reload();
+      if (ok && "reloadOnSave" in field.dataset) location.reload();
     });
   });
 }
