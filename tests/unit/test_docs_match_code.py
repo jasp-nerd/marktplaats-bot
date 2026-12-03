@@ -71,7 +71,8 @@ def test_the_umbrel_app_names_this_version() -> None:
     app = (umbrel / "umbrel-app.yml").read_text(encoding="utf-8")
     compose = (umbrel / "docker-compose.yml").read_text(encoding="utf-8")
 
-    assert (f'version: "{__version__}"' in app, f"marktplaats-monitor:{__version__}\n" in compose) == (
+    image = f"marktplaats-monitor:{__version__}\n"
+    assert (f'version: "{__version__}"' in app, image in compose) == (
         True,
         True,
     )

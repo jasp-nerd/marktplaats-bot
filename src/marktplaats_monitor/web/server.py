@@ -1,7 +1,7 @@
 """The dashboard's web server: the app factory, its guards, and running it.
 
 On by default, bound to localhost unless you say otherwise. It exists because editing a
-config file is where most people give up: pasting a Vinted link into a box is not.
+config file is where most people give up: pasting a Marktplaats link into a box is not.
 
 Four guards sit in front of every route, because the dashboard can add, remove and
 reroute alerts. The rules themselves live in web/security.py:
@@ -42,13 +42,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 from marktplaats_monitor import managed, telemetry
+from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine.self_update import Updater
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.engine.update.runner import Updater
+from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.marktplaats.client import VintedClient
-from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
-from marktplaats_monitor.web import core, security, usage
+from marktplaats_monitor.marktplaats.client import MarktplaatsClient
+from marktplaats_monitor.web import core, i18n, security, usage
 from marktplaats_monitor.web.preview import PreviewService
 from marktplaats_monitor.web.routes import (
     access,
@@ -58,11 +59,12 @@ from marktplaats_monitor.web.routes import (
     finds,
     searches,
     settings_page,
-    stats,
+    status,
     updating,
     watchlist,
     welcome,
 )
+from marktplaats_monitor.web.routes import ai as ai_routes
 
 log = get_logger(__name__)
 
@@ -90,30 +92,31 @@ def _wants_html(request: Request) -> bool:
 def create_app(
     settings: Settings,
     repo: Repo,
-    taxonomy: Taxonomy | None = None,
     *,
-    client: VintedClient | None = None,
-    watch_kinds: frozenset[str] = frozenset(),
+    client: MarktplaatsClient | None = None,
     stop: asyncio.Event | None = None,
     http: httpx.AsyncClient | None = None,
     updater: Updater | None = None,
     telegram_token_changed: asyncio.Event | None = None,
+    ai: AiHub | None = None,
+    searches_changed: asyncio.Event | None = None,
 ) -> FastAPI:
-    """The dashboard. `client` enables live previews and the reachability check.
+    """The dashboard. `client` enables live previews and pasted links.
 
-    `http` is used for test sends and the Telegram lookup; one is opened with the app
-    when not given. `updater` is the running app's; a dashboard on its own gets one that
-    stops only itself. `telegram_token_changed` is set when the bot's token changes, so
-    the running app can restart the bot on it.
+    `http` is used for test sends, the Telegram lookup and the AI sign-in; one is opened
+    with the app when not given. `updater` is the running app's; a dashboard on its own
+    gets one that stops only itself. `telegram_token_changed` is set when the bot's token
+    changes, so the running app can restart the bot on it; `searches_changed` after any
+    search is added, edited, paused or deleted, so the scheduler picks it up at once.
     """
     stop = stop or asyncio.Event()
     context = core.WebContext(
         settings=settings,
         repo=repo,
         updater=updater or Updater(settings, repo, stop),
-        taxonomy=taxonomy,
         client=client,
-        watch_kinds=watch_kinds,
+        ai=ai,
+        searches_changed=searches_changed or asyncio.Event(),
         stop=stop,
         previews=PreviewService(client) if client is not None else None,
         telegram_token_changed=telegram_token_changed or asyncio.Event(),
@@ -153,9 +156,9 @@ def create_app(
         if request.method not in _SAFE_METHODS and not security.same_origin(
             request, settings, allowed_hosts
         ):
+            lang = _visitor_language(request)
             return JSONResponse(
-                {"error": "This change did not come from the dashboard, so it was refused."},
-                status_code=403,
+                {"ok": False, "error": t("web.problem.cross_site", lang)}, status_code=403
             )
         public = path in _PUBLIC_PATHS or path.startswith(_PUBLIC_PREFIXES)
         if (
@@ -166,7 +169,10 @@ def create_app(
             if request.method == "GET" and _wants_html(request):
                 target = path + (f"?{request.url.query}" if request.url.query else "")
                 return RedirectResponse(f"/login?next={quote(target, safe='/')}", status_code=303)
-            return JSONResponse({"error": "Sign in first."}, status_code=401)
+            lang = _visitor_language(request)
+            return JSONResponse(
+                {"ok": False, "error": t("web.problem.sign_in", lang)}, status_code=401
+            )
         response = await call_next(request)
         usage.record(request, response)
         if path.startswith("/static/") and "v" in request.query_params:
@@ -180,12 +186,13 @@ def create_app(
     for module in (
         auth,
         access,
+        ai_routes,
         api,
         finds,
         searches,
         alerts,
         watchlist,
-        stats,
+        status,
         settings_page,
         updating,
         welcome,
@@ -195,37 +202,22 @@ def create_app(
     @app.exception_handler(RequestValidationError)
     async def bad_form(request: Request, exc: RequestValidationError) -> Response:
         log.info("web.bad_request", path=request.url.path, errors=len(exc.errors()))
-        return await _problem(
-            request,
-            400,
-            "That didn't make sense to us",
-            "Something in what was sent was missing or in the wrong shape. Go back and "
-            "check the form; if it keeps happening, reload the page.",
-        )
+        return await _problem(request, 400, "bad_form")
 
     @app.exception_handler(404)
     async def not_found(request: Request, exc: Exception) -> Response:
         detail = getattr(exc, "detail", None)
         message = detail if isinstance(detail, str) and detail != "Not Found" else None
-        return await _problem(
-            request, 404, "Nothing here", message or "That page or item doesn't exist any more."
-        )
+        return await _problem(request, 404, "not_found", message=message)
 
     @app.exception_handler(HTTPException)
     async def http_problem(request: Request, exc: HTTPException) -> Response:
-        return await _problem(request, exc.status_code, "That didn't work", str(exc.detail))
+        return await _problem(request, exc.status_code, "failed", message=str(exc.detail))
 
     @app.exception_handler(sqlite3.OperationalError)
     async def busy(request: Request, exc: sqlite3.OperationalError) -> Response:
         log.warning("web.db_unavailable", path=request.url.path, error=str(exc))
-        return await _problem(
-            request,
-            503,
-            "Busy for a moment",
-            "The database is being used by something else (a backup or the command line). "
-            "Nothing was lost. Try again in a few seconds.",
-            shell=False,
-        )
+        return await _problem(request, 503, "busy", shell=False)
 
     @app.exception_handler(Exception)
     async def crashed(request: Request, exc: Exception) -> Response:
@@ -233,13 +225,7 @@ def create_app(
         # sure the person sees a page that says what to do instead of plain text.
         log.error("web.unhandled", path=request.url.path, error=type(exc).__name__)
         telemetry.capture_exception(exc, where="web.unhandled", handled=False)
-        return await _problem(
-            request,
-            500,
-            "Something went wrong on our side",
-            "What you did may have worked anyway. Reload the page to check.",
-            shell=False,
-        )
+        return await _problem(request, 500, "crashed", shell=False)
 
     return app
 
@@ -258,12 +244,15 @@ async def _beyond_loopback(context: core.WebContext) -> bool:
     return wanted not in security.LOOPBACK_HOSTS
 
 
-_REFUSED_PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
+_REFUSED_PAGE = """<!doctype html><html lang="{lang}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Not on this network</title>
-<body style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem">
-<h1 style="font-size:1.4rem">Not on this network</h1>
-<p>{message}</p></body></html>"""
+<title>{title}</title>
+<body><h1>{title}</h1><p>{message}</p></body></html>"""
+
+
+def _visitor_language(request: Request) -> Language:
+    """No setting is read for a refused visitor: the database is not theirs to touch."""
+    return i18n.pick(None, request.query_params.get("lang"), request.headers.get("accept-language"))
 
 
 def _refused_client(request: Request, client: str) -> Response:
@@ -272,16 +261,16 @@ def _refused_client(request: Request, client: str) -> Response:
     Plain on purpose: nothing about the dashboard, its styles included, is served to the
     internet, and the page reads no database.
     """
-    message = (
-        f"This dashboard only opens for this computer and devices on its own home or office "
-        f"network (or Tailscale). Your address, {client or 'unknown'}, is not one of those. "
-        "If you run this dashboard and meant to put it on the internet, set "
-        "MARKTPLAATS_MONITOR_WEB_PUBLIC_URL to its public address, or MARKTPLAATS_MONITOR_WEB_ALLOW_PUBLIC=true, "
-        "and start it again."
-    )
+    lang = _visitor_language(request)
+    message = t("web.problem.refused_client", lang, address=client or "?")
     if not _wants_html(request):
         return JSONResponse({"error": message}, status_code=403)
-    return HTMLResponse(_REFUSED_PAGE.format(message=html.escape(message)), status_code=403)
+    page = _REFUSED_PAGE.format(
+        lang=lang,
+        title=html.escape(t("web.problem.refused_client_title", lang)),
+        message=html.escape(message),
+    )
+    return HTMLResponse(page, status_code=403)
 
 
 def _unknown_host(request: Request, host: str) -> Response:
@@ -289,41 +278,39 @@ def _unknown_host(request: Request, host: str) -> Response:
 
     No page shell: the shell reads the database, and this request is not trusted to.
     """
-    message = (
-        f"This dashboard does not answer to the name {host!r}, which protects it from web "
-        "pages that point their own name at your computer (DNS rebinding). If that is "
-        "really how you reach it, add the name to MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS "
-        "(comma-separated), or set MARKTPLAATS_MONITOR_WEB_PUBLIC_URL to the full address, then "
-        "start marktplaats-monitor again. In Docker that means running docker compose up -d (a plain "
-        "restart keeps the old settings), or saving the app's settings in a NAS app store. "
-        "Opening it by IP address, such as http://192.168.1.20:8090, always works."
-    )
+    lang = _visitor_language(request)
+    message = t("web.problem.unknown_host", lang, host=host)
     if not _wants_html(request):
         return JSONResponse({"error": message}, status_code=400)
     # No link back: every page on this name answers the same, so it would only loop.
     return core.TEMPLATES.TemplateResponse(
         request,
         "error.html",
-        {"title": "Unknown address", "message": message, "app": None, "no_way_back": True},
+        {
+            "title": t("web.problem.unknown_host_title", lang),
+            "message": message,
+            "app": None,
+            "lang": lang,
+            "no_way_back": True,
+        },
         status_code=400,
     )
 
 
 async def _problem(
-    request: Request, status: int, title: str, message: str, *, shell: bool = True
+    request: Request, status: int, key: str, *, message: str | None = None, shell: bool = True
 ) -> Response:
+    """An error page or JSON error in the reader's words: web.problem.<key>(_title)."""
+    lang = _visitor_language(request) if not shell else await core.language(request)
+    text = message or t(f"web.problem.{key}", lang)
     if not _wants_html(request):
-        return JSONResponse({"error": message}, status_code=status)
+        return JSONResponse({"ok": False, "error": text, "message": text}, status_code=status)
+    page = {"title": t(f"web.problem.{key}_title", lang), "message": text, "no_way_back": False}
     if not shell:
         return core.TEMPLATES.TemplateResponse(
-            request,
-            "error.html",
-            {"title": title, "message": message, "app": None},
-            status_code=status,
+            request, "error.html", {**page, "app": None, "lang": lang}, status_code=status
         )
-    return await core.render(
-        request, "error.html", {"title": title, "message": message}, status_code=status
-    )
+    return await core.render(request, "error.html", page, status_code=status)
 
 
 class _QuietServer(uvicorn.Server):
@@ -356,12 +343,13 @@ async def serve(
     settings: Settings,
     repo: Repo,
     stop: asyncio.Event,
-    taxonomy: Taxonomy | None = None,
     *,
-    client: VintedClient | None = None,
-    watch_kinds: frozenset[str] = frozenset(),
+    client: MarktplaatsClient | None = None,
     updater: Updater | None = None,
     telegram_token_changed: asyncio.Event | None = None,
+    ai: AiHub | None = None,
+    searches_changed: asyncio.Event | None = None,
+    http: httpx.AsyncClient | None = None,
 ) -> None:
     """Run the web UI until the app shuts down, moving it when phone access changes.
 
@@ -373,12 +361,13 @@ async def serve(
     app = create_app(
         settings,
         repo,
-        taxonomy,
         client=client,
-        watch_kinds=watch_kinds,
         stop=stop,
+        http=http,
         updater=updater,
         telegram_token_changed=telegram_token_changed,
+        ai=ai,
+        searches_changed=searches_changed,
     )
     context: core.WebContext = app.state.ctx
     # The app's startup and shutdown run once around every server below, not per server.
@@ -397,7 +386,7 @@ async def serve(
             except OSError as exc:
                 # The old address was just let go of, so it is free to take back.
                 log.error("web.cannot_move", host=wanted, error=str(exc))
-                context.listen_error = f"Couldn't listen on {wanted}: {exc.strerror or exc}"
+                context.listen_error = f"{wanted}: {exc.strerror or exc}"
                 sock = _listen(host, settings.web_port)
             else:
                 context.listen_error = None

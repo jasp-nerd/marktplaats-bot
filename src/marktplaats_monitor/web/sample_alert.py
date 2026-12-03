@@ -1,10 +1,10 @@
-"""The Alerts page's "What it looks like": a sample alert drawn from what would be sent.
+"""The Alerts page's "what it looks like": a sample alert drawn from what would be sent.
 
 `deliver.preview_payload` returns the exact message a Discord or Telegram place would
-receive for an invented listing, with that place's own options (card or compact, one
-photo or all, the ping). This turns that message into something a browser can show:
-the text with its bold and small lines, the photos and the buttons. Nothing here decides
-what an alert says; a change to the senders shows up here without a change to this file.
+receive for an invented listing, with that place's own options. This turns that message
+into something a browser can show (partials/sample_alert.html): the text with its bold
+and small lines, the photos and the buttons. Nothing here decides what an alert says; a
+change to the senders shows up here without a change to this file.
 
 Everything is escaped first and only a short list of tags is let back in, since a
 Telegram caption is HTML and a listing's title is whatever the seller typed.
@@ -15,42 +15,50 @@ from __future__ import annotations
 import html
 import re
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, Final
 
 from marktplaats_monitor.deliver import preview_payload
+from marktplaats_monitor.i18n import Language, t
 
-# Discord component types (Components V2): container, section, text, thumbnail, gallery,
-# action row and button.
-_CONTAINER, _SECTION, _TEXT, _THUMBNAIL, _GALLERY, _ROW, _BUTTON = 17, 9, 10, 11, 12, 1, 2
+# Discord component types (Components V2): container, text, thumbnail, gallery, button.
+_CONTAINER, _TEXT, _THUMBNAIL, _GALLERY, _BUTTON = 17, 10, 11, 12, 2
 
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
+_LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 _MENTION = re.compile(r"&lt;@(&amp;)?!?(\d+)&gt;")
 _TIMESTAMP = re.compile(r"&lt;t:\d+:R&gt;")
 _ESCAPED = re.compile(r"\\([\\*_~|`>#\-\[\]()<:])")
 
-# The tags a Telegram message may keep, and the one attribute worth keeping on any.
-_KEEP = {"b", "strong", "i", "em", "mark", "p", "h3", "table", "tr", "td", "footer", "blockquote"}
+# The tags a Telegram message may keep.
+_KEEP: Final = {"b", "strong", "i", "em", "u", "blockquote"}
+# Photos the page may show: its own sample photo, or one on the web.
+_PHOTO_PREFIXES: Final = ("https://", "/static/")
+_MAX_PHOTOS: Final = 4
 
 
-def look(destination_kind: str, config: dict[str, Any], tld: str) -> dict[str, Any] | None:
+def look(
+    destination_kind: str, config: dict[str, Any], language: Language
+) -> dict[str, Any] | None:
     """A sample alert for the page, or None for kinds that have no picture worth drawing."""
     match destination_kind:
         case "discord":
-            return _discord(preview_payload("discord", config=config, tld=tld))
+            return _discord(preview_payload("discord", config=config, language=language)[0])
         case "telegram":
-            return _telegram(preview_payload("telegram", config=config, tld=tld))
+            payload = preview_payload("telegram", config=config, language=language)[0]
+            return _telegram(payload, language)
         case _:
             return None
 
 
+def _photos(found: list[str]) -> list[str]:
+    return [p for p in found if p.startswith(_PHOTO_PREFIXES)][:_MAX_PHOTOS]
+
+
 def _discord(payload: dict[str, Any]) -> dict[str, Any]:
-    lines: list[dict[str, str]] = []
+    lines: list[dict[str, Any]] = []
     photos: list[str] = []
     buttons: list[str] = []
-    accent = None
     for block in payload.get("components") or []:
-        if block.get("type") == _CONTAINER:
-            accent = block.get("accent_color")
         for part in _flatten(block):
             kind = part.get("type")
             if kind == _TEXT:
@@ -63,9 +71,9 @@ def _discord(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "kind": "discord",
         "name": payload.get("username") or "marktplaats-monitor",
-        "accent": f"#{accent:06x}" if isinstance(accent, int) else None,
         "lines": lines,
-        "photos": [p for p in photos if p.startswith("https://")][:4],
+        "photos": _photos(photos),
+        "html": "",
         "buttons": [buttons],
     }
 
@@ -80,33 +88,33 @@ def _flatten(block: dict[str, Any]) -> list[dict[str, Any]]:
     return found
 
 
-def _discord_text(content: str) -> list[dict[str, str]]:
+def _discord_text(content: str) -> list[dict[str, Any]]:
     lines = []
     for raw in content.splitlines():
         small = raw.startswith("-# ")
-        text = html.escape(_ESCAPED.sub(r"\1", raw.removeprefix("-# ")), quote=False)
+        heading = raw.startswith("### ")
+        plain = _LINK.sub(r"\1", raw.removeprefix("-# ").removeprefix("### "))
+        text = html.escape(_ESCAPED.sub(r"\1", plain), quote=False)
         text = _BOLD.sub(r"<b>\1</b>", text)
-        text = _MENTION.sub(lambda m: "@role" if m.group(1) else "@someone", text)
-        text = _TIMESTAMP.sub("just now", text)
-        lines.append({"html": text, "small": "1" if small else ""})
+        text = _MENTION.sub("@…", text)
+        text = _TIMESTAMP.sub("", text)
+        lines.append({"html": f"<b>{text}</b>" if heading else text, "small": small})
     return lines
 
 
-def _telegram(payload: dict[str, Any]) -> dict[str, Any]:
+def _telegram(payload: dict[str, Any], language: Language) -> dict[str, Any]:
     params = payload.get("params") or {}
-    rich = params.get("rich_message") or {}
-    body = str(rich.get("html") or params.get("caption") or params.get("text") or "")
+    body = str(params.get("caption") or params.get("text") or "")
     photos = [str(params["photo"])] if params.get("photo") else []
     clean = _Sanitiser()
     clean.feed(body)
-    photos.extend(clean.photos)
     keyboard = (params.get("reply_markup") or {}).get("inline_keyboard") or []
     return {
         "kind": "telegram",
-        "name": "Your bot",
-        "accent": None,
+        "name": t("web.alerts.sample_bot", language),
+        "lines": [],
         "html": clean.text().replace("\n", "<br>"),
-        "photos": [p for p in photos if p.startswith("https://")][:4],
+        "photos": _photos(photos),
         "buttons": [[str(b.get("text") or "") for b in row] for row in keyboard],
     }
 
@@ -117,12 +125,10 @@ class _Sanitiser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._out: list[str] = []
-        self.photos: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "img":
-            self.photos.extend(value for name, value in attrs if name == "src" and value)
-        elif tag == "br":
+        del attrs
+        if tag == "br":
             self._out.append("\n")
         elif tag in _KEEP:
             self._out.append(f"<{tag}>")

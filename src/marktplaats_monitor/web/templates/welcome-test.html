@@ -1,0 +1,43 @@
+{% extends "ob_base.html" %}
+{#
+  Step 5: a real test alert, and "Kwam hij aan?".
+  Context (besides ob_base.html's):
+    dest     {kind: "telegram"|"ntfy"|"discord"|"apprise", name: str} or None (browser only)
+    sent     a test was already sent from this page before (the question shows at once)
+  The button posts to /welcome/test/send, which answers {ok, message} in plain words that
+  name the fix ("Telegram zegt dat je nog niet op Start hebt getikt"). The main button
+  posts to /welcome/test and goes on to the last step.
+#}
+{% block title %}{{ t("wizard.test.title") }}{% endblock %}
+{% block action %}{{ url("welcome_test") }}{% endblock %}
+{% block question %}
+{% if dest %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.test.h1") }}</h1>
+<p class="t-lead">{{ t("wizard.test.lead", place=dest.name) }}</p>
+<div class="row">
+  <button class="btn btn--secondary" type="button" data-send-test="/welcome/test/send">{{ ui.icon("send") }}{{ t("wizard.test.send") }}</button>
+  <p class="help" data-test-state aria-live="polite"></p>
+</div>
+<div class="stack" data-test-ask{% if not sent %} hidden{% endif %}>
+  <p class="t-h3">{{ t("wizard.test.ask") }}</p>
+  <details class="more">
+    <summary>{{ t("wizard.test.not_arrived") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+    <ul class="stack t-sm">
+      {% for n in range(1, 4) %}<li>{{ t("wizard.test.fix_" ~ dest.kind ~ "_" ~ n) }}</li>{% endfor %}
+    </ul>
+    <a class="btn btn--ghost btn--sm" href="{{ url('welcome_alerts') }}">{{ t("wizard.test.change_place") }}</a>
+  </details>
+</div>
+{% else %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.test.browser_h1") }}</h1>
+<p class="t-lead">{{ t("wizard.test.browser_lead") }}</p>
+<a class="btn btn--ghost" href="{{ url('welcome_alerts') }}">{{ t("wizard.test.change_place") }}</a>
+{% endif %}
+{% endblock %}
+{% block cta %}{{ t("wizard.test.yes") if dest else t("web.common.continue") }}{% endblock %}
+{% block back %}<a class="btn btn--ghost" href="{{ url('welcome_ai') }}">{{ t("web.common.back") }}</a>{% endblock %}
+{% block field_class %}field-panel--mint{% endblock %}
+{% block field %}
+<p class="ob__say"><b>{{ t("wizard.test.say_title") }}</b>{{ t("wizard.test.say") }}</p>
+{{ ui.rein("cheer" if sent else "point") }}
+{% endblock %}

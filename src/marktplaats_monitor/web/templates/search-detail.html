@@ -1,105 +1,72 @@
 {% extends "base.html" %}
+{#
+  One search: how it is doing, what it found, and what it skipped and why.
+
+  Context (besides base.html's):
+    s          {id, name, color, status, why, summary, site_label, source_url (open on the
+               site), interval_s, paused, muted_until|None, sends_to, ai_mode, ai_wish|None,
+               rss_url|None}
+    numbers    {today, yesterday, week, typical_price_cents|None, sent_pct|None}
+    days       [{label: "ma", count: int}] the last 14 days, oldest first
+    tab        "finds" | "skipped" | "health"
+    items      listings for the finds tab (macros.listing)
+    rejections [{when: str, title, url, reason: str (plain words), price_cents, price_type}]
+    reason_counts [(reason: str, n)] most common first
+    timeline   [{when: str, text: str, kind: "ok"|"warn"|"bad"}] recent health events
+#}
 {% block title %}{{ s.name }}{% endblock %}
 {% block content %}
-<nav class="crumbs" aria-label="Breadcrumb" style="margin-bottom:10px"><a href="{{ url('searches') }}">Searches</a>{{ ui.icon("chevron-right", "i-xs") }}<span>{{ s.name }}</span></nav>
-<div class="page-head" style="align-items:flex-start">
-  <div class="page-head__text">
-    <div class="row" style="gap:12px;flex-wrap:nowrap"><i class="sdot" style="--sc: {{ s.color }};width:16px;height:16px"></i><h1 class="t-h1">{{ s.name }}</h1></div>
-    <div class="row" style="gap:6px 14px">{{ ui.status(s.status, s.status_label) }}<span class="t-sm">{{ s.why }} Checks {{ s.interval_human }} on {{ s.sites }}.</span></div>
+<a class="back" href="{{ url('searches') }}">{{ ui.icon("arrow-left", "i-sm") }}{{ t("web.nav.searches") }}</a>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1 row sc-{{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></h1>
+    <p>{{ s.summary }} · {{ s.site_label }}</p>
+    <p class="row">{{ ui.status(s.status) }}<span class="t-sm">{{ s.why }}</span></p>
   </div>
-  <div class="page-head__actions">
-    {% if s.muted %}<form method="post" action="/searches/{{ s.id }}/unmute"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("bell", "i-sm") }}Unmute</button></form>{% endif %}
-    <form method="post" action="/searches/{{ s.id }}/pause">
-      <input type="hidden" name="paused" value="{{ '0' if s.paused else '1' }}">
-      <input type="hidden" name="back" value="{{ url('search_detail', id=s.id) }}">
-      <button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("play" if s.paused else "pause", "i-sm") }}{{ "Resume" if s.paused else "Pause" }}</button>
-    </form>
-    <a class="btn btn--secondary btn--sm" href="{{ vinted_url }}" target="_blank" rel="noopener">{{ ui.icon("external-link", "i-sm") }}Open on Vinted</a>
-    <a class="btn btn--primary btn--sm" href="{{ url('search_edit', id=s.id) }}">{{ ui.icon("pencil", "i-sm") }}Edit</a>
+  <div class="btn-row">
+    <a class="btn btn--secondary btn--sm" href="{{ s.source_url }}" target="_blank" rel="noopener">{{ ui.icon("external-link", "i-sm") }}{{ t("web.detail.open_site") }}</a>
+    <form method="post" action="/searches/{{ s.id }}/pause"><input type="hidden" name="paused" value="{{ 'false' if s.paused else 'true' }}"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("play" if s.paused else "pause", "i-sm") }}{{ t("web.detail.resume") if s.paused else t("web.detail.pause") }}</button></form>
+    <form method="post" action="/searches/{{ s.id }}/duplicate"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("copy", "i-sm") }}{{ t("web.detail.duplicate") }}</button></form>
+    <form method="post" action="/searches/{{ s.id }}/delete" data-confirm="delete-confirm"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("trash-2", "i-sm") }}{{ t("web.common.delete") }}</button></form>
+    <a class="btn btn--primary btn--sm" href="{{ url('search_edit', id=s.id) }}">{{ ui.icon("pencil", "i-sm") }}{{ t("web.common.edit") }}</a>
   </div>
 </div>
 
-<div class="kpis" style="margin-bottom:16px">
-  <div class="kpi"><span class="kpi__label">Finds today</span><span class="kpi__value">{{ finds_today }}</span><span class="kpi__note">{% set diff = finds_today - finds_yesterday %}{% if first_day %}Since midnight, your time{% elif diff > 0 %}{{ diff }} more than yesterday by now{% elif diff < 0 %}{{ -diff }} fewer than yesterday by now{% else %}Same as yesterday by now{% endif %}</span></div>
-  <div class="kpi"><span class="kpi__label">Last 14 days</span><span class="kpi__value">{{ finds_14 }}</span><div class="kpi__spark">{{ ui.spark(spark, 200, 32) }}</div></div>
-  <div class="kpi"><span class="kpi__label">Typical price with fees</span><span class="kpi__value">{% if typical %}{{ typical|join(" · ") }}{% else %}–{% endif %}</span><span class="kpi__note">{% if typical %}Middle price of what it saw on Vinted in 14 days{% else %}Known once it has seen about 15 listings{% endif %}</span></div>
-  <div class="kpi"><span class="kpi__label">Alerts delivered</span>{% set tried = delivery.sent + delivery.failed %}<span class="kpi__value">{% if tried %}{{ "%g"|format((delivery.sent / tried * 100)|round(1)) }}%{% else %}–{% endif %}</span><span class="kpi__note">{% if tried %}{{ delivery.sent }} of {{ tried }} sent{% if delivery.pending %}, {{ delivery.pending }} waiting{% endif %}{% else %}Nothing sent yet{% endif %}</span></div>
+<div class="stats">
+  <div class="stat"><b class="num">{{ numbers.today|num }}</b><span>{{ t("web.detail.today") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.yesterday|num }}</b><span>{{ t("web.detail.yesterday") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.week|num }}</b><span>{{ t("web.detail.week") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.typical_price_cents|money if numbers.typical_price_cents is not none else "–" }}</b><span>{{ t("web.detail.typical") }}</span></div>
 </div>
+<div class="card card--pad mt-4">
+  <h2 class="t-h3">{{ t("web.detail.per_day") }}</h2>
+  {{ ui.bars(days|map(attribute="count")|list, days|map(attribute="label")|list, t("web.detail.per_day")) }}
+  <div class="chart-labels" aria-hidden="true"><span>{{ days[0].label if days else "" }}</span><span>{{ days[-1].label if days else "" }}</span></div>
+</div>
+{% if s.ai_wish %}<p class="notice notice--info mt-4">{{ ui.icon("sparkles") }}<span><b>{{ t("web.editor.wish") }}</b> {{ s.ai_wish }}</span></p>{% endif %}
 
-<div class="card" style="margin-bottom:28px">
-  <div class="card__body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 28px;padding:18px 20px">
-    <div class="stack" style="gap:6px"><span class="t-sm">Looks for</span><span class="t-ink">{{ s.summary }}</span></div>
-    <div class="stack" style="gap:6px"><span class="t-sm">Sends to</span><span class="srow__dest meta" style="font-size:14px;color:var(--c-ink)">{% for k in s.dests %}<span{% if s.dest_off[loop.index0] %} class="is-off"{% endif %}>{{ ui.dest_icon(k) }}{{ s.dest_names[loop.index0] }}{% if s.dest_off[loop.index0] %} (turned off, <a href="{{ url('alerts') }}">fix it on Alerts</a>){% endif %}</span>{% else %}<span>Only this page</span>{% endfor %}</span>{% if s.routes_all and s.dests %}<span class="t-sm">Every place you've added, because none is picked.</span>{% endif %}</div>
-    <div class="stack" style="gap:6px"><span class="t-sm">Quiet hours</span><span class="t-ink">{{ quiet or "None" }}</span><a class="t-sm" href="{{ rss }}">RSS feed of this search</a></div>
-  </div>
-</div>
-
-<div class="tabs" role="tablist" aria-label="Search details">
-  <button class="tab" role="tab" id="tab-finds" aria-controls="p-finds" aria-selected="true">Recent finds <span class="badge">{{ finds_total }}</span></button>
-  <button class="tab" role="tab" id="tab-rejected" aria-controls="p-rejected" aria-selected="false" tabindex="-1">Not sent <span class="badge">{{ not_sent_total }}</span></button>
-  <button class="tab" role="tab" id="tab-health" aria-controls="p-health" aria-selected="false" tabindex="-1">Health</button>
-</div>
-
-<div class="tabpanel" id="p-finds" role="tabpanel" aria-labelledby="tab-finds">
-  {% if items %}
-  <div class="feed">{% for it in items %}{{ ui.item_card(it, lazy=loop.index > 10, show_search=False) }}{% endfor %}</div>
-  {% if items|length >= 24 %}<p class="t-sm" style="margin-top:16px"><a href="{{ url('home') }}?search={{ s.id }}">See all its finds</a></p>{% endif %}
-  {% else %}
-  <div class="card card--pad stack"><h2 class="t-h2">No finds yet</h2><p>The first check skipped what was already on Vinted. New listings that match show up here.</p></div>
-  {% endif %}
-</div>
-
-<div class="tabpanel" id="p-rejected" role="tabpanel" aria-labelledby="tab-rejected" hidden>
-  <div class="stack-lg">
-    <p class="t-lead" style="max-width:70ch">Listings this search saw but didn't send you, and why. Useful when you expected an alert that never came. Kept for 7 days.</p>
-    {% if reasons %}
-    <div class="chips" role="group" aria-label="Show only one reason">
-      <a class="chip chip--sm{{ '' if reason else ' is-on' }}" href="?#tab-rejected"{% if not reason %} aria-current="true"{% endif %}>All <span class="chip__count">{{ not_sent_total }}</span></a>
-      {% for key, label, count in reasons %}<a class="chip chip--sm{{ ' is-on' if reason == key else '' }}" href="?reason={{ key|urlencode }}#tab-rejected"{% if reason == key %} aria-current="true"{% endif %}>{{ label }} <span class="chip__count">{{ count }}</span></a>{% endfor %}
-    </div>
-    {% endif %}
-    {% if rejections %}
-    <div class="card" style="padding:4px 20px">
-      {% for r in rejections %}
-      <div class="rej">
-        <div class="rej__img">{% if r.photo %}<img src="{{ r.photo }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}</div>
-        <div class="stack" style="gap:3px;min-width:0">
-          {% if r.url %}<a class="rej__title" href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}<span class="rej__title">{{ r.title }}</span>{% endif %}
-          <span class="rej__why">{{ ui.icon(r.icon) }}{{ r.why }}</span>
-          {% if r.detail %}<span class="rej__detail">{{ r.detail }}</span>{% endif %}
-        </div>
-        <div class="rej__price">{{ r.price }}<small>{{ r.age }}</small></div>
-      </div>
-      {% endfor %}
-    </div>
-    <div class="row"><a class="btn btn--ghost btn--sm" href="{{ url('search_edit', id=s.id) }}">{{ ui.icon("sliders-horizontal", "i-sm") }}Loosen the filters</a></div>
-    {% else %}
-    <div class="card card--pad stack"><h2 class="t-h2">Nothing was held back</h2><p>Every new listing this search saw in the last 7 days was sent to you. Listings your filters skip show up here with the reason.</p></div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="tabpanel" id="p-health" role="tabpanel" aria-labelledby="tab-health" hidden>
-  <div class="stat-grid">
-    <div class="card card--pad stack">
-      <h2 class="t-h3">Since this search started</h2>
-      <div class="receipt" style="--field-ink: var(--c-ink)">
-        <div class="receipt__row">{{ ui.icon("search") }}<span>Listings looked at</span><b>{{ "{:,}".format(state.items_seen_total) }}</b></div>
-        <div class="receipt__row"{% if state.count_429 %} style="color:var(--c-amber-ink)"{% endif %}>{{ ui.icon("hourglass") }}<span>Vinted asked us to wait</span><b>{{ state.count_429 }}</b></div>
-        <div class="receipt__row"{% if state.count_403 %} style="color:var(--c-danger-ink)"{% endif %}>{{ ui.icon("circle-x") }}<span>Vinted turned a check away</span><b>{{ state.count_403 }}</b></div>
-      </div>
-      <p class="t-sm">Vinted shows a new listing in its search 15 to 30 seconds after it's posted. We see it on the first check after that.</p>
-    </div>
-    <div class="card card--pad">
-      <h2 class="t-h3" style="margin-bottom:14px">What happened lately</h2>
-      {% if timeline %}
-      <ol class="timeline">
-        {% for e in timeline %}
-        <li class="tl"{% if e.kind == "warn" %} style="--sc: var(--st-stuck)"{% elif e.kind == "bad" %} style="--sc: var(--c-danger)"{% elif e.kind == "quiet" %} style="--sc: var(--st-quiet)"{% endif %}><time>{{ e.time }}</time><i class="tl__dot"></i><span class="tl__text">{{ e.text }}<small>{{ e.detail }}</small></span></li>
-        {% endfor %}
-      </ol>
-      {% else %}<p class="t-sm">Nothing yet. The first check runs within a minute.</p>{% endif %}
-    </div>
-  </div>
-</div>
+<nav class="tabs mt-6" aria-label="{{ s.name }}">
+  {% for key in ["finds", "skipped", "health"] %}<a href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ t("web.detail.tab_" ~ key) }}</a>{% endfor %}
+</nav>
+{% if tab == "skipped" %}
+  {% if reason_counts %}<div class="chips">{% for reason, n in reason_counts %}<span class="chip">{{ reason }} <span class="t-3 num">{{ n|num }}</span></span>{% endfor %}</div>{% endif %}
+  <table class="table mt-4">
+    <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th class="num">{{ t("web.feed.price") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
+    <tbody>{% for r in rejections %}<tr><td class="num">{{ r.when }}</td><td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a></td><td class="num">{{ r.price_cents|price(r.price_type) }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% if not rejections %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
+{% elif tab == "health" %}
+  <ul class="timeline card card--pad">{% for e in timeline %}<li><time>{{ e.when }}</time><span class="status status--{{ {'ok': 'watching', 'warn': 'stuck', 'bad': 'blocked'}[e.kind] }}">{{ e.text }}</span></li>{% endfor %}</ul>
+  {% if s.rss_url %}<p class="mt-4 t-sm">{{ ui.icon("rss", "i-sm") }} {{ t("web.detail.rss") }} <span class="code">{{ s.rss_url }}</span></p>{% endif %}
+{% else %}
+  <div class="feed" id="feed">{% for it in items %}{{ ui.listing(it, show_search=False) }}{% endfor %}</div>
+  {% if not items %}<p>{{ t("web.detail.no_finds") }}</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block modals %}
+<dialog class="modal" id="delete-confirm" aria-labelledby="dc-title">
+  <div class="modal__head"><h2 class="t-h2" id="dc-title">{{ t("web.detail.delete_title", name=s.name) }}</h2></div>
+  <div class="modal__body"><p>{{ t("web.detail.delete_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--danger" type="button" data-confirm-go>{{ t("web.common.delete") }}</button></div>
+</dialog>
 {% endblock %}

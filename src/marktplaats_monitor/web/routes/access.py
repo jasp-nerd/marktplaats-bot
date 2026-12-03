@@ -1,14 +1,13 @@
 """Who can open the dashboard: its password, and phone access.
 
-Both used to mean editing a settings file and restarting. Here a password is set,
-changed or removed in Settings, and one switch lets the phone and other devices on the
-same network in: the server moves to every network interface inside the running app
-(web/server.py), with no restart.
+A password is set, changed or removed in Settings, and one switch lets the phone and
+other devices on the same network in: the server moves to every network interface inside
+the running app (web/server.py), with no restart.
 
 Two rules hold whatever is clicked: other devices are only let in while there is a
 password, and the password can only be removed while they are not. The environment
-(MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN, MARKTPLAATS_MONITOR_WEB_HOST) still wins, and in a container the port
-mapping decides who can connect, so the switch is not offered there.
+(MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN, MARKTPLAATS_MONITOR_WEB_HOST) still wins, and in a
+container the port mapping decides who can connect, so the switch is not offered there.
 """
 
 from __future__ import annotations
@@ -19,17 +18,16 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from marktplaats_monitor import managed, network
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.web import core, security
+from marktplaats_monitor.validation import InvalidInputError
+from marktplaats_monitor.web import core, payload, security
 from marktplaats_monitor.web.routes.auth import sign_in
 
 log = get_logger(__name__)
 router = APIRouter()
 
-
-def _refused(field: str, message: str, status: int = 400) -> JSONResponse:
-    return JSONResponse({"ok": False, "field": field, "error": message}, status_code=status)
+_BACK = "/settings#access"
 
 
 async def _current_password_ok(request: Request, typed: str) -> bool:
@@ -44,35 +42,44 @@ async def _current_password_ok(request: Request, typed: str) -> bool:
     return False
 
 
-async def _set_new_password(request: Request, typed: str, response: JSONResponse) -> None:
+def _checked(typed: str, lang: Language) -> str:
+    """The new password, or InvalidInputError in the reader's words."""
+    try:
+        return security.check_new_password(typed)
+    except InvalidInputError as exc:
+        short = len(typed) < security.MIN_PASSWORD_LENGTH
+        key = "web.access.password_short" if short else "web.access.password_long"
+        raise InvalidInputError(
+            "new_password", t(key, lang, n=security.MIN_PASSWORD_LENGTH)
+        ) from exc
+
+
+async def _set_new_password(
+    request: Request, typed: str, response: JSONResponse, lang: Language
+) -> None:
     """Store a new password and keep this browser signed in under it."""
-    context = core.ctx(request)
-    await security.set_password(context.repo, security.check_new_password(typed))
-    sign_in(request, response, await security.start_session(context.repo))
-
-
-_FROM_ENV = (
-    "This dashboard's password comes from MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN in its environment, "
-    "so it's changed there."
-)
+    repo = core.ctx(request).repo
+    await security.set_password(repo, _checked(typed, lang))
+    sign_in(request, response, await security.start_session(repo))
 
 
 @router.post("/settings/password")
 async def set_password(request: Request) -> Response:
     """Set a first password, or change it, which needs the current one."""
     context = core.ctx(request)
+    lang = await core.language(request)
     if security.password_from_env(context.settings):
-        return _refused("new_password", _FROM_ENV)
-    form = await request.form()
-    if await security.password_required(context.settings, context.repo):
-        current = str(form.get("current_password") or "")
-        if not await _current_password_ok(request, current):
-            return _refused("current_password", "That isn't the current password.", 403)
-    response = JSONResponse({"ok": True})
+        return core.refuse(t("web.access.from_env", lang), field="new_password")
+    fields = await payload.fields(request)
+    locked = await security.password_required(context.settings, context.repo)
+    if locked and not await _current_password_ok(request, fields.get("current_password", "")):
+        message = t("web.access.wrong_current", lang)
+        return core.refuse(message, field="current_password", status_code=403)
+    response = core.answer(t("web.access.password_saved", lang), next=_BACK)
     try:
-        await _set_new_password(request, str(form.get("new_password") or ""), response)
+        await _set_new_password(request, fields.get("new_password", ""), response, lang)
     except InvalidInputError as exc:
-        return _refused(exc.field, exc.message)
+        return core.refuse(exc.message, field=exc.field)
     log.info("web.password_set")
     return response
 
@@ -80,65 +87,53 @@ async def set_password(request: Request) -> Response:
 @router.post("/settings/password/remove")
 async def remove_password(request: Request) -> Response:
     context = core.ctx(request)
+    lang = await core.language(request)
+    field = "remove_password"
     if security.password_from_env(context.settings):
-        return _refused("current_password", _FROM_ENV)
+        return core.refuse(t("web.access.from_env", lang), field=field)
     access = await security.access(context.settings, context.repo)
-    if not access.loopback:
-        return _refused(
-            "current_password",
-            "Other devices can open this page, so it keeps its password. Turn off "
-            '"Allow my phone and other devices" first.',
-        )
-    form = await request.form()
-    if not await _current_password_ok(request, str(form.get("current_password") or "")):
-        return _refused("current_password", "That isn't the current password.", 403)
+    if not access.loopback and not access.container:
+        return core.refuse(t("web.access.keep_while_phone", lang), field=field)
+    fields = await payload.fields(request)
+    if not await _current_password_ok(request, fields.get(field, "")):
+        return core.refuse(t("web.access.wrong_current", lang), field=field, status_code=403)
     await security.set_password(context.repo, None)
     log.info("web.password_removed")
-    response = JSONResponse({"ok": True})
+    response = core.answer(t("web.access.password_removed", lang), next=_BACK)
     response.delete_cookie(core.SESSION_COOKIE)
     return response
-
-
-_NO_PRIVATE_NETWORK = (
-    "This computer isn't on a home or office network right now: the network it's on gives "
-    "it a public internet address (common at universities and offices), or none at all. "
-    "Phone access there would put this page on the internet, so it stays off. Try again "
-    "on your home Wi-Fi, or install Tailscale (free) on this computer and your phone to "
-    "reach it from anywhere."
-)
 
 
 @router.post("/settings/phone")
 async def phone_access(request: Request) -> Response:
     """Let other devices in, or keep the dashboard to this computer.
 
-    Turning it on without a password needs one in the same request, so there is never
-    a moment when the dashboard is open to the network without one.
+    Turning it on needs a password: one already set, or a new one in the same request,
+    so there is never a moment when the dashboard is open to the network without one.
     """
     context = core.ctx(request)
+    lang = await core.language(request)
     access = await security.access(context.settings, context.repo)
     if access.container:
-        return _refused(
-            "phone",
-            "In Docker the port mapping decides who can open this page. The settings "
-            "page says how to change it.",
-        )
+        return core.refuse(t("web.settings.phone_docker", lang), field="allow")
     if access.host_from_env:
-        return _refused(
-            "phone",
-            f"MARKTPLAATS_MONITOR_WEB_HOST is set to {context.settings.web_host} in this copy's "
-            "environment, so that's where it listens.",
-        )
-    form = await request.form()
-    allow = form.get("allow") == "1"
+        message = t("web.access.host_from_env", lang, host=context.settings.web_host)
+        return core.refuse(message, field="allow")
+    fields = await payload.fields(request)
+    allow = fields.get("allow") == "1"
     if allow and not context.settings.web_public_url and not network.lan_addresses():
-        return _refused("phone", _NO_PRIVATE_NETWORK)
-    response = JSONResponse({"ok": True})
+        return core.refuse(t("web.access.no_private_network", lang), field="allow")
+    response = core.answer(
+        t("web.access.phone_on" if allow else "web.access.phone_off", lang), allow=allow
+    )
     if allow and not access.password:
+        if not fields.get("new_password"):
+            message = t("web.settings.phone_needs_password", lang, n=security.MIN_PASSWORD_LENGTH)
+            return core.refuse(message, field="allow")
         try:
-            await _set_new_password(request, str(form.get("new_password") or ""), response)
+            await _set_new_password(request, fields["new_password"], response, lang)
         except InvalidInputError as exc:
-            return _refused(exc.field, exc.message)
+            return core.refuse(exc.message, field=exc.field)
         log.info("web.password_set")
     await managed.set_phone_access(context.repo, allow)
     log.info("web.phone_access", allowed=allow)
@@ -158,4 +153,4 @@ async def access_status(request: Request) -> JSONResponse:
         "addresses": core.phone_addresses(context.settings, access),
         "error": context.listen_error,
     }
-    return JSONResponse(body)
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})

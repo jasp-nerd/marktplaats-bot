@@ -1,258 +1,206 @@
 {% extends "base.html" %}
-{% import "partials/support.html" as support %}
-{% import "partials/phone.html" as ph %}
-{% block title %}Settings{% endblock %}
+{#
+  Instellingen, one page in sections with a side menu. Simple choices save as they change
+  (data-autosave posts one field to /settings and answers {ok, message}).
+
+  Context (besides base.html's):
+    prefs       {language, theme ("system"|"light"|"dark"), timezone, deal_badges,
+                 update_check, auto_update, telemetry, healthcheck_url|None,
+                 request_budget (requests per second, as text; read-only, a process
+                 setting), ai_daily_budget_cents|None (cents of a dollar: providers bill in $)}
+    locked      {pref name: "MARKTPLAATS_MONITOR_..."} settings fixed by the environment
+                (request_budget always is)
+    timezones   [zone names]
+    ai, detected, key_presets, openrouter_url, command_example, form, errors
+                as partials/ai_providers.html takes them
+    ai_spent_today  str|None ("€ 0,12 vandaag")
+    access      {password: bool, phone: bool, container: bool, from_env: bool,
+                 host_from_env: bool}
+    phone       [addresses] (core.phone_addresses) or []
+    listen_error  why the last move to a new address failed, or None
+    password_min  security.MIN_PASSWORD_LENGTH (10)
+    suggested_password  a ready-made one to paste (security.suggest_password)
+    machine     {login: bool|None, keep_awake: bool|None}
+    update      core.update_offer(...) or None; version: the running version
+    can_auto_update  this install can update itself unattended (shows that switch)
+    blocked     [{seller_id, market ("nl"|"be"), name, site_label, since}]
+    data_dir    where the database lives
+    can_stop    False in a container (docker compose stop does it there)
+
+  The phone switch (data-phone) is posted by pages/settings.js, which waits for the
+  server to move (GET /api/access) before reloading.
+#}
+{% import "partials/ai_providers.html" as aip with context %}
+{% import "partials/phone.html" as ph with context %}
+{% import "partials/support.html" as support with context %}
+{% set L = locked or {} %}
+{% macro lock(key) %}{% if L[key] %}<span class="help">{{ t("web.settings.locked", var=L[key]) }}</span>{% endif %}{% endmacro %}
+{% block title %}{{ t("web.nav.settings") }}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1 class="t-h1">Settings</h1>
-    <p>Changes save as you make them.</p>
-  </div>
-</div>
-<div class="settings" data-tabs>
-  <nav class="snav" aria-label="Settings sections">
-    {% for id, label, ic in [("general", "General", "settings"), ("vinted", "Connection to Vinted", "activity"), ("phone", "Open on your phone", "smartphone"), ("access", "Password", "lock"), ("updates", "Updates", "download"), ("data", "Your data", "server"), ("blocked", "Blocked sellers", "ban"), ("advanced", "Advanced", "sliders-horizontal"), ("about", "About and legal", "info")] %}
-    <a href="#{{ id }}"{% if loop.first %} aria-current="true"{% endif %}>{{ ui.icon(ic) }}{{ label }}</a>
+<div class="pagehead"><h1 class="t-h1">{{ t("web.nav.settings") }}</h1></div>
+<div class="settings">
+  <nav class="settings__nav" aria-label="{{ t('web.nav.settings') }}">
+    {% for key, ic in [("general", "settings"), ("ai", "sparkles"), ("market", "globe"), ("access", "smartphone"), ("updates", "download"), ("data", "server"), ("about", "info")] %}
+    <a href="#{{ key }}"{% if loop.first %} aria-current="true"{% endif %}>{{ ui.icon(ic, "i-sm") }}{{ t("web.settings.sec_" ~ key) }}</a>
     {% endfor %}
   </nav>
-
-  <div>
-    <section class="ssec" id="general" aria-labelledby="h-general">
-      <h2 class="t-h2" id="h-general">General</h2>
-      <div class="card">
-        <div class="set"><div class="set__text"><label class="t-h3" for="tz">Time zone</label><span class="t-sm">For quiet hours and the times you see. It's {{ local_time }} there now.</span></div>
-          <select class="select" id="tz" style="width:240px" data-setting="timezone">{% for z in zones %}<option{% if z == prefs.timezone %} selected{% endif %}>{{ z }}</option>{% endfor %}<optgroup label="Everywhere else">{% for z in all_zones if z not in zones %}<option>{{ z }}</option>{% endfor %}</optgroup></select></div>
-        <div class="set"><div class="set__text"><span class="t-h3" id="theme-l">Appearance</span><span class="t-sm">Match device follows your computer's light or dark setting.</span></div>
-          <div class="seg" role="radiogroup" aria-labelledby="theme-l">{% for v, l, ic in [("light", "Light", "sun"), ("dark", "Dark", "moon"), ("system", "Match device", "")] %}<label><input type="radio" name="theme" value="{{ v }}"{% if prefs.theme == v %} checked{% endif %} data-setting="theme">{% if ic %}{{ ui.icon(ic, "i-sm") }}{% endif %}{{ l }}</label>{% endfor %}</div></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Sound for new finds</span><span class="t-sm">A short chime while a marktplaats-monitor tab is open on this device.</span></div><label class="switch"><input type="checkbox" data-sound-switch aria-label="Sound for new finds"></label></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Show deal badges</span><span class="t-sm">"24% under typical" on finds and in your alerts, when a listing is well under what the search usually sees. Choosing which alerts to send by price still works with this off.</span></div><label class="switch"><input type="checkbox" data-setting="deal_badges"{% if prefs.deal_badges %} checked{% endif %} aria-label="Show deal badges"></label></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Pop-ups for new finds</span><span class="t-sm" data-notify-state>When this tab is in the background. Your browser asks once.</span></div><button class="btn btn--secondary btn--sm" type="button" data-notify-allow>Allow</button></div>
-        {% if machine.login is not none %}
-        <div class="set"><div class="set__text"><span class="t-h3">Start by itself when you {{ machine.login_word }}</span><span class="t-sm">So alerts keep coming after this computer restarts. Off: open marktplaats-monitor yourself after a restart.</span></div><label class="switch"><input type="checkbox" data-setting="start_at_login"{% if machine.login %} checked{% endif %} aria-label="Start by itself when you {{ machine.login_word }}"></label></div>
-        {% endif %}
-        {% if machine.keep_awake is not none %}
-        <div class="set"><div class="set__text"><span class="t-h3">Keep this Mac awake while it's plugged in</span><span class="t-sm">Alerts stop while a Mac sleeps. Only while it's on power and marktplaats-monitor runs; closing a MacBook's lid still puts it to sleep.</span></div><label class="switch"><input type="checkbox" data-setting="keep_awake"{% if machine.keep_awake %} checked{% endif %} aria-label="Keep this Mac awake while it's plugged in"></label></div>
-        {% endif %}
-        <div class="set"><div class="set__text"><span class="t-h3">Use it like an app</span><span class="t-sm">Give this page its own window and icon. In Chrome or Edge: the install button at the end of the address bar. In Safari on a Mac: File, Add to Dock. On a phone: Share (or ⋮), Add to Home Screen.</span></div></div>
-        {% if can_stop %}
-        <div class="set"><div class="set__text"><span class="t-h3">Stop marktplaats-monitor</span><span class="t-sm">No checks and no alerts, even after this computer restarts. {{ how_to_start }}</span></div><button class="btn btn--secondary btn--sm" type="button" data-confirm="stop-app" data-action="/settings/stop">{{ ui.icon("power", "i-sm") }}Stop</button></div>
-        {% endif %}
-      </div>
-    </section>
-
-    <section class="ssec" id="vinted" aria-labelledby="h-vinted">
-      <h2 class="t-h2" id="h-vinted">Connection to Vinted</h2>
-      <p>Whether Vinted answers us right now. If a search says it's waiting on Vinted, start here.</p>
-      {% set trouble = sites|rejectattr("ok")|list %}
-      <div class="field-panel {{ 'field-panel--rose' if trouble else 'field-panel--teal' }} diag" data-diag>
-        <div class="diag__rows receipt" style="font-size:14.5px">
-          {% for site in sites %}
-          <div class="receipt__row diag__site">{{ ui.icon("globe" if site.ok else "hourglass") }}<span>{{ site.name }}</span><b class="{{ 'ok-ink' if site.ok else 'bad-ink' }}">{% if site.ok %}Answering · last good check {{ site.last }}{% if site.same_results %} · {{ site.same_results }} {{ "search sees" if site.same_results == 1 else "searches see" }} the same results lately{% endif %}{% else %}Slowing us down{% endif %}</b></div>
-          {% else %}
-          <div class="receipt__row">{{ ui.icon("globe") }}<span>No searches running yet</span><b></b></div>
-          {% endfor %}
-          <div class="receipt__row" data-diag-result hidden>{{ ui.icon("activity") }}<span data-diag-text></span><b data-diag-ms></b></div>
-          <div style="padding-top:12px;display:grid;gap:10px">
-            {% if trouble %}
-            <p class="t-sm" style="color:var(--field-ink)">{% if app.blocked and app.blocked.long %}Vinted has been turning checks away for {{ app.blocked["for"] }}; longer blocks usually lift within a day.{% else %}This usually clears up on its own within an hour.{% endif %} Nothing is wrong with your internet, and your Vinted account is not affected.</p>
-            <details><summary class="t-sm" style="cursor:pointer">Still happening after a day?</summary><p class="t-sm" style="color:var(--field-ink)">Turn off any VPN, or restart your router to get a new internet address. Checking less often helps too. <a href="{{ app.troubleshooting }}" target="_blank" rel="noopener">Troubleshooting guide</a></p></details>
-            {% endif %}
-            <div class="btn-row">
-              {% if can_diagnose %}
-              <label class="sr-only" for="diag-tld">Site</label>
-              <select class="select" id="diag-tld" style="width:auto;min-height:36px;font-size:14px"><option value="{{ main_tld }}">vinted.{{ main_tld }}</option>{% for site in sites if site.tld != main_tld %}<option value="{{ site.tld }}">{{ site.name }}</option>{% endfor %}</select>
-              <button class="btn btn--secondary btn--sm" type="button" data-diagnose>{{ ui.icon("refresh-cw", "i-sm") }}Check now</button>
-              {% else %}<span class="t-sm">The check works while the app itself is running.</span>{% endif %}
-            </div>
+  <div class="settings__body">
+    <section class="ssec" id="general">
+      <h2 class="t-h2">{{ t("web.settings.sec_general") }}</h2>
+      <form class="card card--pad" method="post" action="/settings" data-autosave>
+        <div class="setting setting--stack">
+          <span class="setting__text"><b>{{ t("web.settings.language") }}</b><span>{{ t("web.settings.language_why") }}</span></span>
+          <select class="select setting__control" name="language" aria-label="{{ t('web.settings.language') }}" data-reload-on-save>
+            {% for code, name in languages.items() %}<option value="{{ code }}" lang="{{ code }}"{% if prefs.language == code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="setting setting--stack">
+          <span class="setting__text"><b>{{ t("web.settings.theme") }}</b></span>
+          <div class="seg setting__control" role="radiogroup" aria-label="{{ t('web.settings.theme') }}">
+            {% for key in ["system", "light", "dark"] %}<label><input type="radio" name="theme" value="{{ key }}"{% if prefs.theme == key %} checked{% endif %} data-reload-on-save>{{ t("web.settings.theme_" ~ key) }}</label>{% endfor %}
           </div>
         </div>
-        {{ ui.mags("worried" if trouble else "watch", "diag__mags") }}
-      </div>
-    </section>
-
-    <section class="ssec" id="phone" aria-labelledby="h-phone">
-      <h2 class="t-h2" id="h-phone">Open on your phone</h2>
-      <div class="card">
-        <div class="set"><div class="set__text"><span class="t-h3" id="phone-l">Allow my phone and other devices</span><span class="t-sm">{% if access.container %}marktplaats-monitor runs in a container here, so the container's port setting decides which devices can open this page, not a switch.{% else %}Devices on the same Wi-Fi or home network, never the internet. They sign in with the password.{% endif %}</span></div>
-          {% if access.container or access.host_from_env %}<span class="badge">{{ "Docker decides" if access.container else "Set by the environment" }}</span>
-          {% else %}<label class="switch"><input type="checkbox" data-phone-switch aria-labelledby="phone-l"{% if not access.loopback %} checked{% endif %}></label>{% endif %}</div>
-        {% if listen_error %}
-        <div class="set set--stack"><div class="notice notice--danger">{{ ui.icon("circle-alert") }}<div><p><strong>{{ listen_error }}</strong></p><p>Only this computer can open the page for now. Another program may be using the address; restarting the computer usually clears it.</p></div></div></div>
-        {% endif %}
-        {% if access.container %}
-        <div class="set set--stack"><div class="set__text"><span class="t-sm">{% if phone %}It's set up to be opened at the address below.{% else %}If this page opens on your phone already, there is nothing to do. If not:{% endif %}</span></div>
-          <ol class="steps-list">
-            {% if not access.password %}<li><span>Set a password below first. Anything that can reach the port can open this page.</span></li>{% endif %}
-            <li><span><b>Installed from a NAS app store</b> (Unraid, Umbrel, CasaOS, Synology and the like): the app is usually open to your home network already. Open the NAS's address with the app's port, as shown in the app store.</span></li>
-            <li><span><b>Started with docker compose:</b> in <span class="code">docker-compose.yml</span>, change the port line from <span class="code">127.0.0.1:8090:8090</span> to <span class="code">8090:8090</span>, run <span class="code">docker compose up -d</span> in the same folder, then open this computer's address on port 8090.</span></li>
-          </ol></div>
-        {% elif access.host_from_env %}
-        <div class="set set--stack"><div class="set__text"><span class="t-sm">MARKTPLAATS_MONITOR_WEB_HOST is set to <span class="code">{{ access.host }}</span> in this copy's environment (or its .env file), so that's where it listens. Remove that line and restart to use this switch instead.</span></div></div>
-        {% endif %}
-        {% if phone %}
-        <div class="set set--stack">{{ ph.addresses(phone) }}</div>
-        {% elif not access.loopback and not access.container %}
-        <div class="set set--stack"><p class="t-sm">Other devices can connect, but we couldn't work out this computer's address on your network. Your router's list of devices shows it.</p></div>
-        {% endif %}
-      </div>
-    </section>
-
-    <section class="ssec" id="access" aria-labelledby="h-access">
-      <h2 class="t-h2" id="h-access">Password</h2>
-      <div class="card">
-        <div class="set"><div class="set__text"><span class="t-h3">Password</span><span class="t-sm">{% if access.password_from_env %}On. It's set by MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN in this copy's environment, so it's changed there.{% elif access.password %}On. Each browser asks for it once.{% elif access.container %}Off. Set one if anything besides this machine can reach the container's port.{% elif access.loopback %}Off. Only this computer can open this page, so it isn't needed. Allowing other devices adds one.{% else %}Off.{% endif %}</span></div>
-          <div class="btn-row">
-            {% if not access.password_from_env %}
-            {% if access.password %}<button class="btn btn--secondary btn--sm" type="button" data-open="pw-change">Change</button><button class="btn btn--ghost btn--sm" type="button" data-open="pw-remove">Remove</button>
-            {% else %}<button class="btn btn--secondary btn--sm" type="button" data-open="pw-set">Set a password</button>{% endif %}
-            {% endif %}
-            {% if access.password %}<form method="post" action="/logout"><button class="btn btn--ghost btn--sm" type="submit">Sign out</button></form>{% endif %}
-          </div></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Who can open it</span><span class="t-sm">{% if access.container %}Whatever the container's port setting lets in{% if access.password %}, with the password{% endif %}.{% elif access.loopback %}Only this computer.{% else %}This computer, and devices on your network that know the password.{% endif %}</span></div></div>
-      </div>
-    </section>
-
-    <section class="ssec" id="updates" aria-labelledby="h-updates">
-      <h2 class="t-h2" id="h-updates">Updates</h2>
-      {% set kind = install.kind.value %}
-      <p>You're on version {{ app.version }}, {% if kind == "docker" %}running in Docker. Updates come as a new image.{% elif kind == "source" %}running from a copy of the source code.{% elif kind == "uvx" %}running through uvx.{% elif kind == "other" %}installed with pip.{% elif install.can_update_automatically %}installed so that it can update itself and start again on its own.{% elif install.can_upgrade %}installed so that it can update itself. You restart it afterwards.{% else %}installed with {{ "pipx" if kind == "pipx" else "uv" }}.{% endif %}</p>
-      <div class="card">
-        <div class="set"><div class="set__text"><span class="t-h3">Tell me when there's a new version</span><span class="t-sm">Looks at GitHub once a day. Sends nothing about you.</span></div><label class="switch"><input type="checkbox" data-setting="update_check"{% if prefs.update_check %} checked{% endif %} aria-label="Check for updates"></label></div>
-        {% if install.can_update_automatically %}
-        <div class="set"><div class="set__text"><span class="t-h3">Install updates by itself</span><span class="t-sm">Between 4 and 5 at night on this clock, never while an alert is on its way out. Your status alerts say when it's done. It looks for new versions daily for this, even with the switch above off.</span></div><label class="switch"><input type="checkbox" data-setting="auto_update"{% if prefs.auto_update %} checked{% endif %} aria-label="Install updates automatically"></label></div>
-        {% elif kind == "docker" %}
-        <div class="set"><div class="set__text"><span class="t-h3">Updating by itself</span><span class="t-sm">The Docker setup has an optional nightly updater. The self-hosting guide shows how to switch it on.</span></div><a class="btn btn--ghost btn--sm" href="{{ self_hosting }}#updating" target="_blank" rel="noopener">See the guide</a></div>
-        {% endif %}
-        {% set nv = app.new_version %}
-        {% if nv %}
-        <div class="set set--stack"{% if nv.status.phase != "idle" %} data-update-busy="{{ nv.status.boot }}"{% endif %}>
-          <div class="set__text"><span class="t-h3">Version {{ nv.version }} is out</span>
-          {% if nv.can_upgrade %}
-            <span class="t-sm" data-update-text>{{ nv.status.message or "Updating keeps your searches and finds." }}</span></div>
-          <div class="btn-row"><button class="btn btn--primary btn--sm" type="button" data-update-now{% if nv.status.phase in ("upgrading", "restarting", "installed") %} hidden{% endif %}>{{ ui.icon("download", "i-sm") }}{{ "Try again" if nv.status.phase == "failed" else "Update now" }}</button><a class="btn btn--ghost btn--sm" href="{{ nv.notes }}" target="_blank" rel="noopener">What's new</a></div>
-          <pre class="code update-log" data-update-log{% if not nv.status.output %} hidden{% endif %}>{{ nv.status.output|join("\n") }}</pre>
-          {% else %}
-            <span class="t-sm">{{ nv.hint }}</span></div>
-          <div class="row" style="flex-wrap:nowrap"><span class="code grow" style="overflow:auto;white-space:nowrap;padding:8px 10px">{{ nv.command }}</span><button class="btn btn--icon btn--sm" type="button" data-copy="{{ nv.command }}" aria-label="Copy the command">{{ ui.icon("copy", "i-sm") }}</button><a class="btn btn--ghost btn--sm" href="{{ nv.notes }}" target="_blank" rel="noopener">What's new</a></div>
-          {% endif %}
+        <div class="setting setting--stack">
+          <span class="setting__text"><b>{{ t("web.settings.timezone") }}</b><span>{{ t("web.settings.timezone_why") }}</span>{{ lock("timezone") }}</span>
+          <select class="select setting__control" name="timezone" aria-label="{{ t('web.settings.timezone') }}"{% if L.timezone %} disabled{% endif %}>
+            {% for zone in timezones %}<option{% if prefs.timezone == zone %} selected{% endif %}>{{ zone }}</option>{% endfor %}
+          </select>
         </div>
-        {% endif %}
-        {% if update_last %}
-        <div class="set"><div class="set__text"><span class="t-h3">Last update</span><span class="t-sm {{ '' if update_last.ok else 'bad-ink' }}">{{ update_last.message }}{% if update_last_when %} · {{ update_last_when }}{% endif %}</span></div></div>
+        <label class="setting"><span class="setting__text"><b>{{ t("web.settings.deal_badges") }}</b><span>{{ t("web.settings.deal_badges_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="deal_badges"{% if prefs.deal_badges %} checked{% endif %}></label>
+        {% if machine.login is not none %}<label class="setting"><span class="setting__text"><b>{{ t("wizard.ready.login") }}</b><span>{{ t("wizard.ready.login_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="start_at_login"{% if machine.login %} checked{% endif %}></label>{% endif %}
+        {% if machine.keep_awake is not none %}<label class="setting"><span class="setting__text"><b>{{ t("wizard.ready.awake") }}</b><span>{{ t("wizard.ready.awake_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="keep_awake"{% if machine.keep_awake %} checked{% endif %}></label>{% endif %}
+      </form>
+    </section>
+
+    <section class="ssec" id="ai">
+      <h2 class="t-h2">{{ t("web.settings.sec_ai") }}</h2>
+      <div class="card card--pad stack">
+        <p>{{ t("web.settings.ai_lead") }}</p>
+        <form class="stack" method="post" action="/settings/ai" novalidate>
+          {{ aip.providers() }}
+          <div class="btn-row">
+            <button class="btn btn--primary" type="submit">{{ t("web.common.save") }}</button>
+            {% if ai.connected %}<button class="btn btn--ghost" type="submit" formaction="/settings/ai/disconnect">{{ t("web.settings.ai_disconnect") }}</button>{% endif %}
+          </div>
+        </form>
+        {% if ai.connected %}
+        <form method="post" action="/settings" data-autosave>
+          <div class="setting">
+            <span class="setting__text"><b><label for="ai-budget">{{ t("web.settings.ai_budget") }}</label></b><span>{{ t("web.settings.ai_budget_why") }}{% if ai_spent_today %} {{ ai_spent_today }}{% endif %}</span></span>
+            <span class="affix setting__control"><span class="affix__unit">$</span><input class="input num" id="ai-budget" name="ai_daily_budget" inputmode="decimal" autocomplete="off" value="{{ prefs.ai_daily_budget_cents|amount }}" data-money></span>
+          </div>
+        </form>
         {% endif %}
       </div>
     </section>
 
-    <section class="ssec" id="data" aria-labelledby="h-data">
-      <h2 class="t-h2" id="h-data">Your data</h2>
-      <p>{% if access.container %}Everything is stored in one file, in the container's data volume (<span class="code">/data</span>).{% else %}Everything is stored in one file on this computer.{% endif %}</p>
-      <div class="card">
-        <div class="set"><div class="set__text"><span class="t-h3">Download your finds</span><span class="t-sm">{{ "{:,}".format(finds) }} {{ "find" if finds == 1 else "finds" }}, with prices, links and which search found them.</span></div><div class="btn-row"><a class="btn btn--secondary btn--sm" href="/export.csv" download>{{ ui.icon("download", "i-sm") }}Spreadsheet (CSV)</a><a class="btn btn--ghost btn--sm" href="/export.json" download>{{ ui.icon("download", "i-sm") }}JSON</a></div></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Finds are kept for {{ retention }} days</span><span class="t-sm">Saved and watched ones stay. To keep them longer, set MARKTPLAATS_MONITOR_ITEM_RETENTION_DAYS=90 {% if access.container %}in the container's environment and recreate it{% else %}in the .env file in the folder marktplaats-monitor starts from, and restart it{% endif %}.</span></div></div>
+    <section class="ssec" id="market">
+      <h2 class="t-h2">{{ t("web.settings.sec_market") }}</h2>
+      <div class="card card--pad">
+        <div class="setting">
+          <span class="setting__text"><b>{{ t("web.settings.budget") }}</b><span>{{ t("web.settings.budget_why") }}</span>{{ lock("request_budget") }}</span>
+          <span class="setting__control num">{{ t("web.settings.per_second", n=prefs.request_budget) }}</span>
+        </div>
+        <p class="t-sm"><a href="{{ url('status') }}">{{ t("web.settings.see_status") }}</a></p>
       </div>
     </section>
 
-    <section class="ssec" id="blocked" aria-labelledby="h-blocked">
-      <h2 class="t-h2" id="h-blocked">Blocked sellers</h2>
-      <p>You never get alerts for these sellers, in any search. Block one from any find's menu.</p>
-      <div class="card">
-        {% for b in blocked %}
-        <div class="set"><div class="set__text"><span class="t-h3">{{ b.login }}</span><span class="t-sm">{{ b.tld }} · blocked {{ b.when }}{% if b.reason %} · "{{ b.reason }}"{% endif %}</span></div><form method="post" action="/settings/blocked/{{ b.id }}/unblock"><button class="btn btn--secondary btn--sm" type="submit">Unblock</button></form></div>
+    <section class="ssec" id="access">
+      <h2 class="t-h2">{{ t("web.settings.sec_access") }}</h2>
+      <div class="card card--pad stack">
+        {% if access.container %}<p class="notice notice--info">{{ ui.icon("info") }}<span>{{ t("web.settings.phone_docker") }}</span></p>
+        {% elif access.host_from_env %}<p class="notice notice--info">{{ ui.icon("info") }}<span>{{ t("web.settings.locked", var="MARKTPLAATS_MONITOR_WEB_HOST") }}</span></p>
         {% else %}
-        <div class="set"><div class="set__text"><span class="t-sm">Nobody is blocked.</span></div></div>
-        {% endfor %}
-      </div>
-    </section>
-
-    <section class="ssec" id="advanced" aria-labelledby="h-advanced">
-      <h2 class="t-h2" id="h-advanced">Advanced</h2>
-      <div class="card">
-        <div class="set set--wide"><div class="set__text"><label class="t-h3" for="hc">Warn me if marktplaats-monitor stops</label><span class="t-sm">For when the computer sleeps or the app crashes. Make a free check at healthchecks.io, paste its link here, and it emails you when the pings stop.</span></div>
-          <div class="field"><input class="input" id="hc" type="text" inputmode="url" placeholder="https://hc-ping.com/…" value="{{ prefs.healthcheck_url or '' }}" data-setting="healthcheck_url"><p class="help" data-setting-help="healthcheck_url">{% if prefs.healthcheck_url %}Pinged every 30 seconds while the app runs.{% else %}Optional.{% endif %}</p></div></div>
-        <div class="set set--stack hide-sm"><div class="set__text"><span class="t-h3">Add searches straight from Vinted</span><span class="t-sm">Drag this to your bookmarks bar. On any Vinted search, click it to open that search here.</span></div><div class="row"><a class="btn btn--secondary btn--sm" href="{{ bookmarklet }}" data-bookmarklet>{{ ui.icon("bookmark", "i-sm") }}Watch this search</a></div></div>
-        <div class="set set--stack"><div class="set__text"><span class="t-h3">Data folder</span></div><div class="row" style="flex-wrap:nowrap"><span class="code grow" style="overflow:auto;white-space:nowrap;padding:8px 10px">{{ db_path }}</span><button class="btn btn--icon btn--sm" type="button" data-copy="{{ db_path }}" aria-label="Copy folder path">{{ ui.icon("copy", "i-sm") }}</button></div></div>
-        {% if not access.container %}
-        <div class="set"><div class="set__text"><span class="t-h3">Run it day and night</span><span class="t-sm">Searches only run while this computer is on and awake. A Raspberry Pi or home server keeps it going without your laptop.</span></div><a class="btn btn--ghost btn--sm" href="{{ self_hosting }}" target="_blank" rel="noopener">See the guide</a></div>
+        <form class="stack" method="post" action="/settings/phone" data-phone>
+          <input type="hidden" name="allow" value="{{ '0' if access.phone else '1' }}">
+          <div class="setting">
+            <span class="setting__text"><b>{{ t("web.settings.phone") }}</b><span>{{ t("web.settings.phone_on") if access.phone else t("web.settings.phone_off") }}</span></span>
+            <button class="btn btn--secondary btn--sm setting__control" type="submit"{% if not access.phone and not access.password %} disabled{% endif %}>{{ t("web.settings.phone_disable") if access.phone else t("web.settings.phone_enable") }}</button>
+          </div>
+          {% if not access.phone and not access.password %}<p class="help">{{ t("web.settings.phone_needs_password", n=password_min) }}</p>{% endif %}
+          {% if listen_error %}<p class="help help--error">{{ ui.icon("circle-alert", "i-sm") }}<span>{{ t("web.settings.listen_error", error=listen_error) }}</span></p>{% endif %}
+        </form>
+        {% if access.phone and phone %}{{ ph.addresses(phone) }}{% endif %}
         {% endif %}
-        <div class="set"><div class="set__text"><span class="t-h3">Share usage statistics</span><span class="t-sm">Counts and error reports that help find and fix problems. <a href="https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/telemetry.md" target="_blank" rel="noopener">What's sent</a>{% if telemetry.from_env %} · Set by MARKTPLAATS_MONITOR_TELEMETRY{% endif %}</span></div>{% if not telemetry.from_env %}<label class="switch"><input type="checkbox" data-setting="telemetry"{% if telemetry.on %} checked{% endif %} aria-label="Share usage statistics"></label>{% endif %}</div>
-        <details class="set set--stack envlist" data-collapse-sm>
-          <summary class="set__text"><span class="t-h3">{{ ui.icon("chevron-right", "i-sm") }}Settings from the environment</span><span class="t-sm">Everything else that shapes marktplaats-monitor, for people who run it on a server. Nobody needs to change these. {% if access.container %}They're set in the container's environment (the app's settings in a NAS app store, or <span class="code">environment:</span> in docker-compose.yml) and take effect when the container is recreated, with <span class="code">docker compose up -d</span> for example; a plain restart keeps the old values.{% else %}They're set as environment variables or in a .env file in the folder marktplaats-monitor starts from, and take effect at the next start.{% endif %}</span></summary>
-          <dl class="envlist__rows">
-            {% for row in environment %}
-            <div class="envlist__row"><dt><span class="code">{{ row.name }}</span></dt><dd><span><b>{{ row.value }}</b> <span class="t-sm">· {{ row.source }}</span></span>{% if row.about %}<span class="t-sm">{{ row.about }}</span>{% endif %}</dd></div>
-            {% endfor %}
-          </dl>
+        <hr>
+        <form class="stack" method="post" action="/settings/password" data-json="1" novalidate>
+          <h3 class="t-h3">{{ t("web.settings.password") }}</h3>
+          {% if access.from_env %}<p class="help">{{ t("web.settings.locked", var="MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN") }}</p>
+          {% else %}
+          {% if access.password %}
+          <div class="field">
+            <label class="label" for="current-password">{{ t("web.settings.password_current") }}</label>
+            <input class="input" id="current-password" name="current_password" type="password" autocomplete="current-password">
+          </div>
+          {% endif %}
+          <div class="field">
+            <label class="label" for="new-password">{{ t("web.settings.password_change") if access.password else t("web.settings.password_set") }}</label>
+            <div class="affix"><input class="input" id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="{{ password_min }}"><button class="btn btn--ghost btn--sm" type="button" data-reveal="new-password">{{ ui.icon("eye", "i-sm") }}{{ t("web.common.show_password") }}</button></div>
+            <p class="help">{{ t("web.settings.password_help", n=password_min) }} {{ t("web.settings.password_suggested") }} <span class="code">{{ suggested_password }}</span></p>
+          </div>
+          <div class="btn-row"><button class="btn btn--secondary" type="submit">{{ t("web.common.save") }}</button></div>
+          {% endif %}
+        </form>
+        {% if access.password and not access.from_env %}
+        <details class="more">
+          <summary>{{ t("web.settings.password_remove") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+          <form class="stack" method="post" action="/settings/password/remove" data-json="1" novalidate>
+            <p class="help">{{ t("web.settings.password_remove_why") }}</p>
+            <div class="field">
+              <label class="label" for="remove-password">{{ t("web.settings.password_current") }}</label>
+              <input class="input" id="remove-password" name="remove_password" type="password" autocomplete="current-password">
+            </div>
+            <div class="btn-row"><button class="btn btn--ghost" type="submit">{{ t("web.settings.password_remove") }}</button></div>
+          </form>
         </details>
+        {% endif %}
       </div>
     </section>
 
+    <section class="ssec" id="updates">
+      <h2 class="t-h2">{{ t("web.settings.sec_updates") }}</h2>
+      <form class="card card--pad" method="post" action="/settings" data-autosave>
+        <div class="setting"{% if update %} data-update="{{ update.version }}"{% endif %}><span class="setting__text"><b>{{ t("web.settings.version", version=version) }}</b><span data-update-text>{% if update %}{{ t("web.banner.update_title", version=update.version) }}{% else %}{{ t("web.settings.up_to_date") }}{% endif %}</span></span>{% if update and update.can_upgrade %}<button class="btn btn--primary btn--sm setting__control" type="button" data-update-now>{{ t("web.banner.update_now") }}</button>{% endif %}</div>
+        <label class="setting"><span class="setting__text"><b>{{ t("web.settings.update_check") }}</b><span>{{ t("web.settings.update_check_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="update_check"{% if prefs.update_check %} checked{% endif %}></label>
+        {% if can_auto_update %}<label class="setting"><span class="setting__text"><b>{{ t("web.settings.auto_update") }}</b><span>{{ t("web.settings.auto_update_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="auto_update"{% if prefs.auto_update %} checked{% endif %}></label>{% endif %}
+      </form>
+    </section>
 
-    <section class="ssec" id="about" aria-labelledby="h-about">
-      <h2 class="t-h2" id="h-about">About and legal</h2>
-      <div class="card">
-        <div class="set set--stack"><div class="set__text prose">
-          <p class="t-ink">marktplaats-monitor {{ app.version }} is free, open-source software under the MIT licence.</p>
-          <p class="t-sm">It is an independent tool. It is not affiliated with, endorsed by, or connected to Vinted UAB. "Vinted" is a trademark of its owner. marktplaats-monitor reads Vinted's public search pages and doesn't buy or message anyone for you.</p>
-          <p class="t-sm">Fonts: Figtree and Gabarito (SIL Open Font License). Icons: Lucide (ISC). QR codes: qrcode-generator (MIT). Mags the magpie was drawn for this project.</p>
-        </div></div>
-        <div class="set"><div class="set__text"><span class="t-h3">Run setup again</span><span class="t-sm">Walks through country, a search and where alerts go. Keeps what you have.</span></div><a class="btn btn--secondary btn--sm" href="{{ url('welcome_1') }}">Open setup</a></div>
-        {% set links = support_links("settings") %}
-        <div class="set"><div class="set__text"><span class="t-h3">Get in touch</span><span class="t-sm">Something broken, or missing? I read every report.</span></div><div class="btn-row"><a class="btn btn--secondary btn--sm" href="{{ links.issue }}" target="_blank" rel="noopener">{{ ui.icon("flag", "i-sm") }}Report a problem</a><a class="btn btn--ghost btn--sm" href="{{ links.sponsors }}" target="_blank" rel="noopener">{{ ui.icon("heart", "i-sm") }}Sponsor on GitHub</a></div></div>
+    <section class="ssec" id="data">
+      <h2 class="t-h2">{{ t("web.settings.sec_data") }}</h2>
+      <div class="card card--pad stack">
+        <div class="setting"><span class="setting__text"><b>{{ t("web.settings.export") }}</b><span>{{ t("web.settings.export_why") }}</span></span><span class="btn-row setting__control"><a class="btn btn--secondary btn--sm" href="/export.csv">CSV</a><a class="btn btn--secondary btn--sm" href="/export.json">JSON</a></span></div>
+        <form method="post" action="/settings" data-autosave>
+          <label class="setting"><span class="setting__text"><b>{{ t("web.settings.telemetry") }}</b><span>{{ t("wizard.ready.telemetry_why") }}</span>{{ lock("telemetry") }}</span><input class="switch setting__control" type="checkbox" role="switch" name="telemetry"{% if prefs.telemetry %} checked{% endif %}{% if L.telemetry %} disabled{% endif %}></label>
+          <div class="setting setting--stack"><span class="setting__text"><b>{{ t("web.settings.healthcheck") }}</b><span>{{ t("web.settings.healthcheck_why") }}</span>{{ lock("healthcheck_url") }}</span><input class="input setting__control" name="healthcheck_url" type="url" value="{{ prefs.healthcheck_url or '' }}" placeholder="https://hc-ping.com/..." aria-label="{{ t('web.settings.healthcheck') }}"{% if L.healthcheck_url %} disabled{% endif %}></div>
+        </form>
+        <div>
+          <h3 class="t-h3">{{ t("web.settings.blocked") }}</h3>
+          {% for b in blocked %}
+          <div class="setting"><span class="setting__text"><b>{{ b.name }}</b><span>{{ b.site_label }} · {{ t("web.settings.blocked_since", since=b.since) }}</span></span><form class="setting__control" method="post" action="/sellers/{{ b.market }}/{{ b.seller_id }}/unblock"><button class="btn btn--ghost btn--sm" type="submit">{{ t("web.settings.unblock") }}</button></form></div>
+          {% else %}<p class="t-sm">{{ t("web.settings.blocked_none") }}</p>{% endfor %}
+        </div>
+        <p class="t-sm">{{ t("web.settings.data_dir") }} <span class="code">{{ data_dir }}</span></p>
       </div>
     </section>
 
-    <div class="settings__support">{{ support.block("settings") }}</div>
+    <section class="ssec" id="about">
+      <h2 class="t-h2">{{ t("web.settings.sec_about") }}</h2>
+      {{ support.block("settings") }}
+      <div class="card card--pad stack mt-4">
+        <p>{{ t("app.disclaimer") }}</p>
+        <p class="t-sm">{{ t("web.settings.about_legal") }}</p>
+        {% if can_stop %}<form method="post" action="/settings/stop" data-confirm="stop-confirm"><button class="btn btn--secondary" type="submit">{{ ui.icon("power", "i-sm") }}{{ t("web.settings.stop") }}</button></form>{% endif %}
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}
 {% block modals %}
-<dialog class="modal" id="stop-app" aria-labelledby="sa-title">
-  <form method="post" data-confirm-form>
-    <div class="modal__head"><h2 class="t-h2" id="sa-title">Stop marktplaats-monitor?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body"><p>It stops checking your searches and sending alerts, even after this computer restarts. Your searches and finds are kept. {{ how_to_start }}</p></div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep it running</button><button class="btn btn--danger" type="submit">Stop</button></div>
-  </form>
-</dialog>
-{% if not access.container and not access.host_from_env %}{{ ph.dialogs(access, suggested_password) }}{% endif %}
-<dialog class="modal" id="pw-set" aria-labelledby="ps-title">
-  <form data-post action="/settings/password" data-done="Password set. Each browser asks for it once." novalidate>
-    <div class="modal__head"><h2 class="t-h2" id="ps-title">Set a password</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body stack">
-      <div class="field"><label class="label" for="ps-new">New password</label>
-        <div class="row" style="flex-wrap:nowrap"><input class="input grow code-input" id="ps-new" name="new_password" type="text" autocomplete="new-password" autocapitalize="off" spellcheck="false" value="{{ suggested_password }}"><button class="btn btn--secondary" type="button" data-copy-input="ps-new">{{ ui.icon("copy", "i-sm") }}Copy</button></div>
-        <p class="help">We made one up; type your own if you like, at least 8 characters. Write it down now: it isn't shown again.</p></div>
-      <p class="help help--error" data-form-error hidden></p>
-    </div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--primary" type="submit">Set password</button></div>
-  </form>
-</dialog>
-<dialog class="modal" id="pw-change" aria-labelledby="pc-title">
-  <form data-post action="/settings/password" data-done="Password changed. Other browsers sign in again with the new one." novalidate>
-    <div class="modal__head"><h2 class="t-h2" id="pc-title">Change the password</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body stack">
-      <div class="field"><label class="label" for="pc-cur">Current password</label><input class="input" id="pc-cur" name="current_password" type="password" autocomplete="current-password"></div>
-      <div class="field"><label class="label" for="pc-new">New password</label>
-        <div class="row" style="flex-wrap:nowrap"><input class="input grow code-input" id="pc-new" name="new_password" type="text" autocomplete="new-password" autocapitalize="off" spellcheck="false" value="{{ suggested_password }}"><button class="btn btn--secondary" type="button" data-copy-input="pc-new">{{ ui.icon("copy", "i-sm") }}Copy</button></div>
-        <p class="help">Every other browser and phone is signed out and asks for the new one.</p></div>
-      <p class="help help--error" data-form-error hidden></p>
-    </div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--primary" type="submit">Change password</button></div>
-  </form>
-</dialog>
-<dialog class="modal" id="pw-remove" aria-labelledby="pr-title">
-  <form data-post action="/settings/password/remove" data-done="Password removed." novalidate>
-    <div class="modal__head"><h2 class="t-h2" id="pr-title">Remove the password?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body stack">
-      {% if access.loopback %}
-      <p>Only this computer can open this page, so it works without one.</p>
-      <div class="field"><label class="label" for="pr-cur">Current password</label><input class="input" id="pr-cur" name="current_password" type="password" autocomplete="current-password"></div>
-      {% else %}
-      <p>Other devices can open this page, so it needs its password. Turn off "Allow my phone and other devices" first.</p>
-      {% endif %}
-      <p class="help help--error" data-form-error hidden></p>
-    </div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep it</button>{% if access.loopback %}<button class="btn btn--danger" type="submit">Remove</button>{% endif %}</div>
-  </form>
+<dialog class="modal" id="stop-confirm" aria-labelledby="sc-title">
+  <div class="modal__head"><h2 class="t-h2" id="sc-title">{{ t("web.settings.stop_title") }}</h2></div>
+  <div class="modal__body"><p>{{ t("web.settings.stop_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--danger" type="button" data-confirm-go>{{ t("web.settings.stop") }}</button></div>
 </dialog>
 {% endblock %}
-{% block scripts %}<script src="{{ static('js/qrcode.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ static('js/qrcode.js') }}"></script>{% endblock %}

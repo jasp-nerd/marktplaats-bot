@@ -8,6 +8,8 @@ there until they expired.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import aiosqlite
 
 from marktplaats_monitor.db.codec import listing_from_row, loads_dict, now, placeholders
@@ -71,6 +73,18 @@ def _pending(row: aiosqlite.Row) -> PendingNotification:
         highest_bid_cents=row["highest_bid_cents"] if listing else None,
         seller_since=row["seller_since"] if listing else None,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class FailedAlert:
+    """An alert that could not be delivered, as the Alerts page lists it."""
+
+    created_at: int
+    destination_id: int
+    destination_name: str
+    # The listing's title, or the search's name for a summary.
+    title: str
+    error: str | None
 
 
 class Outbox:
@@ -199,6 +213,37 @@ class Outbox:
     async def last_sent_at(self) -> int | None:
         value = await self._db.fetch_value("SELECT MAX(sent_at) FROM outbox WHERE status = 'sent'")
         return int(value) if value is not None else None
+
+    async def last_sent_by_destination(self) -> dict[int, int]:
+        """When each destination last took an alert, by destination id."""
+        rows = await self._db.fetch_all(
+            "SELECT destination_id, MAX(sent_at) AS at FROM outbox "
+            "WHERE status = 'sent' AND sent_at IS NOT NULL GROUP BY destination_id"
+        )
+        return {row["destination_id"]: int(row["at"]) for row in rows}
+
+    async def failed_since(self, since: int, *, limit: int = 50) -> list[FailedAlert]:
+        """Alerts given up on since `since`, newest first."""
+        rows = await self._db.fetch_all(
+            "SELECT o.created_at, o.destination_id, d.name AS destination_name, "
+            "COALESCE(l.title, s.name, '') AS title, o.last_error "
+            "FROM outbox o JOIN destinations d ON d.id = o.destination_id "
+            "LEFT JOIN listings l ON l.dedup_key = o.dedup_key "
+            "LEFT JOIN searches s ON s.id = o.search_id "
+            "WHERE o.status = 'failed' AND o.created_at >= ? "
+            "ORDER BY o.created_at DESC, o.id DESC LIMIT ?",
+            (since, limit),
+        )
+        return [
+            FailedAlert(
+                created_at=row["created_at"],
+                destination_id=row["destination_id"],
+                destination_name=row["destination_name"],
+                title=row["title"],
+                error=row["last_error"],
+            )
+            for row in rows
+        ]
 
     # --- Status notices ---------------------------------------------------------------
 

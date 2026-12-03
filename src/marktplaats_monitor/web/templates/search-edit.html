@@ -1,321 +1,259 @@
 {% extends "base.html" %}
-{% block title %}{% if s %}Edit {{ s.name }}{% else %}New search{% endif %}{% endblock %}
+{#
+  The search editor: new or existing. Field names are rules.SearchFilters / SearchDraft's own,
+  so the form maps onto the model field for field.
+
+  Context (besides base.html's):
+    search       None for a new search, else {id, name}
+    form         the values to show: {name, url, site, query, l1_category_id, l2_category_id,
+                  postcode, distance_km, attr_ids: set[int], include_terms: "a, b",
+                  include_scope ("title"|"title_description"), exclude_terms, exclude_scope,
+                  regex, min_price_cents, max_price_cents, price_types: list[PriceType],
+                  skip_business, skip_promoted, skip_reserved, skip_wanted, require_photos,
+                  skip_with_bids (bools), seller_min_age_days, deal_only_pct, interval_s,
+                  quiet_start, quiet_end ("HH:MM"|None), quiet_mode, color (1-7), tags: "a, b",
+                  notes, ai_wish, ai_mode ("off"|"annotate"|"gate"), ai_photos,
+                  route_all, dest_ids: set[int]}
+    errors       {field: message} or None
+    sites        [(key, label)]
+    radii        [km, ...]
+    intervals    [seconds, ...] the presets (5 is the default; 2 is the minimum)
+    categories   [{id, name}] the top-level categories of form.site
+    subcategories [{id, name}] of form.l1_category_id, or []
+    facets       [{key, label, values: [{id, label, count}]}] for the chosen category
+                 (taxonomy.Facet; options-type only; empty while unknown)
+    price_type_choices  [PriceType, ...] in display order
+    destinations [{id, kind, name}]
+    ai_on        an AI provider is set up
+    preview      see partials/preview.html, or None
+#}
+{% set F = form %}
+{% set E = errors or {} %}
+{% block title %}{{ search.name if search else t("web.nav.new_search") }}{% endblock %}
 {% block body_class %}is-task{% endblock %}
-{% macro sec(id, ic, title, sub) -%}
-<section class="card esec" id="{{ id }}" aria-labelledby="{{ id }}-h">
-  <div class="esec__head"><span class="esec__icon">{{ ui.icon(ic) }}</span><h2 class="t-h3" id="{{ id }}-h" style="font-size:17px">{{ title }}</h2><p>{{ sub }}</p></div>
-  <div class="esec__body">{{ caller() }}</div>
-</section>
-{%- endmacro %}
-{% macro fold(id, ic, title, summary, open=False) -%}
-<details class="card esec esec-fold" id="{{ id }}"{% if open %} open{% endif %}>
-  <summary><span class="esec__icon">{{ ui.icon(ic) }}</span><span class="stack" style="gap:2px;min-width:0"><span class="t-h3" style="font-size:17px">{{ title }}</span><span class="esec__sum">{{ summary }}</span></span>{{ ui.icon("chevron-right") }}</summary>
-  <div class="esec__body">{{ caller() }}</div>
-</details>
-{%- endmacro %}
-{% set E = errors %}
 {% block content %}
-<nav class="crumbs" aria-label="Breadcrumb" style="margin-bottom:10px"><a href="{{ url('searches') }}">Searches</a>{{ ui.icon("chevron-right", "i-xs") }}{% if s %}<a href="{{ url('search_detail', id=s.id) }}">{{ s.name }}</a>{{ ui.icon("chevron-right", "i-xs") }}<span>Edit</span>{% else %}<span>New search</span>{% endif %}</nav>
-<div class="page-head">
-  <div class="page-head__text">
-    <h1 class="t-h1">{% if s %}Edit search{% else %}New search{% endif %}</h1>
-    <p>{% if s %}Changes apply from the next check. Listings you already got are not sent again.{% else %}Paste a search from Vinted, or build one here. The first check skips what's already there, so only new listings alert you.{% endif %}</p>
+<a class="back" href="{{ url('search_detail', id=search.id) if search else url('searches') }}">{{ ui.icon("arrow-left", "i-sm") }}{{ search.name if search else t("web.nav.searches") }}</a>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.editor.edit_title") if search else t("web.nav.new_search") }}</h1>
+    <p>{{ t("web.editor.lead") }}</p>
   </div>
 </div>
-{% if E %}
-<div class="notice notice--danger" role="alert" style="margin-bottom:16px">{{ ui.icon("circle-alert") }}<div><p><strong>{{ "One thing needs" if E|length == 1 else E|length ~ " things need" }} fixing before this can be saved.</strong> {{ "It's" if E|length == 1 else "They're" }} marked below.</p></div></div>
-{% endif %}
+<form class="editor" method="post" action="{{ '/searches/' ~ search.id if search else '/searches' }}" novalidate data-preview="#editor-preview"{% if F.url or F.query %} data-preview-now{% endif %}>
+  <div class="editor__main">
+    {% if E[""] %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ E[""] }}</span></p>{% endif %}
 
-<form class="editor" id="edit-form" method="post" action="{% if s %}/searches/{{ s.id }}{% else %}/searches{% endif %}" novalidate data-editor data-tld="{{ f.tld }}" data-builder="{{ 1 if builder else 0 }}" data-previews="{{ 1 if previews else 0 }}"{% if s %} data-search="{{ s.id }}"{% endif %} data-currencies="{{ currencies|tojson|forceescape }}">
-  <input type="hidden" name="labels" value="{{ f.labels }}" data-labels>
-  <input type="hidden" name="extra_params" value="{{ f.extra_params }}">
-  {% if f.resume %}<input type="hidden" name="resume" value="1">{% endif %}
-  <div class="editor__form">
-    {% call sec("what", "search", "What you're looking for", "The words and category Vinted searches for.") %}
-      <div class="field">
-        <label class="label" for="link">Vinted search link <small>easiest: copy it from Vinted</small></label>
-        <input class="input" id="link" name="link" type="text" inputmode="url" spellcheck="false" autocomplete="off" placeholder="vinted.nl/catalog?search_text=regenjas" value="{{ f.link }}"{{ ui.invalid(E, 'link') }}>
-        {{ ui.field_error(E, "link") }}
-        {% if existing %}<p class="help"><a href="{{ url('search_detail', id=existing.id) }}">Open “{{ existing.name }}”</a> · <a href="{{ url('search_edit', id=existing.id) }}">Change it</a></p>{% endif %}
-        <p class="help">On Vinted, search and set your filters, then copy the address (in the app: Share, then Copy). Pasting a link replaces the filters below. Works without https:// too.</p>
-        {% if s and not f.link %}<p class="help">Now: <a href="{{ s.url }}" target="_blank" rel="noopener" class="saved-link">{{ s.url }}</a></p>{% endif %}
-      </div>
-      <div class="grid-2">
+    <section class="esec">
+      <div class="esec__head"><span class="esec__icon">{{ ui.icon("search") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_what") }}</b><span>{{ t("web.editor.sec_what_desc") }}</span></span></div>
+      <div class="esec__body">
         <div class="field">
-          <label class="label" for="name">Name <small>optional</small></label>
-          <input class="input" id="name" name="name" type="text" value="{{ f.name }}" placeholder="Named after the search words"{{ ui.invalid(E, 'name') }}>
+          <label class="label" for="e-name">{{ t("web.editor.name") }}</label>
+          <input class="input" id="e-name" name="name" type="text" value="{{ F.name or '' }}" placeholder="{{ t('web.editor.name_placeholder') }}" data-no-preview{{ ui.invalid(E, 'name') }}>
           {{ ui.field_error(E, "name") }}
         </div>
         <div class="field">
-          <label class="label" for="site">Vinted site</label>
-          <select class="select" id="site" name="tld"{{ ui.invalid(E, 'tld') }}>
-            {% for tld, code, cname in countries %}<option value="{{ tld }}"{% if tld == f.tld %} selected{% endif %}>vinted.{{ tld }} ({{ cname }})</option>{% endfor %}
-          </select>
-          {{ ui.field_error(E, "tld") }}
+          <label class="label" for="e-url">{{ t("web.editor.url") }} <small>{{ t("web.editor.url_or") }}</small></label>
+          <input class="input" id="e-url" name="url" type="url" inputmode="url" spellcheck="false" value="{{ F.url or '' }}" placeholder="https://www.marktplaats.nl/q/racefiets/"{{ ui.invalid(E, 'url') }}>
+          {% if E.url %}{{ ui.field_error(E, "url") }}{% else %}<p class="help">{{ t("web.editor.url_help") }}</p>{% endif %}
         </div>
-      </div>
-      <div class="field">
-        <label class="label" for="words">Search words</label>
-        <input class="input" id="words" name="search_text" type="text" value="{{ f.search_text }}" placeholder="e.g. regenjas"{{ ui.invalid(E, 'search_text') }}>
-        {{ ui.field_error(E, "search_text") }}
-        <p class="help">What you'd type in Vinted's search box.</p>
-      </div>
-      <div class="field">
-        <span class="label" id="cat-label">Category</span>
-        <div class="cattree" data-cattree aria-labelledby="cat-label">
-          <input type="hidden" name="catalog_ids" value="{{ f.catalog_ids }}" data-ids>
-          <p class="t-sm" data-cattree-status>{% if f.catalog_ids %}{{ f.catalog_ids.split(',')|length }} picked.{% else %}Any category.{% endif %}{% if not builder %} The category picker works while the app runs.{% endif %}</p>
-        </div>
-      </div>
-      <div class="field combo" data-combo>
-        <label class="label" for="must">Title must include <small>every word here</small></label>
-        <div class="tokens" data-tokens="yes" data-or{{ ui.invalid(E, 'include_terms') }}>
-          <input type="hidden" name="include_terms" value="{{ f.include_terms }}" data-token-value>
-          <input id="must" type="text" placeholder="Add a word" autocomplete="off">
-        </div>
-        {{ ui.field_error(E, "include_terms") }}
-        <p class="help">Each chip must be in the title. A word matches the start of a word, so <b>jean</b> also finds jeans; put it in quotes, like <b>"jean"</b>, for that word only. To accept either of two words, type them with "or" between: <b>501 or 505</b>.</p>
-      </div>
-      <div class="field">
-        <label class="label" for="nope">Skip titles with these words</label>
-        <div class="tokens" data-tokens="no"{{ ui.invalid(E, 'banned_keywords') }}>
-          <input type="hidden" name="banned_keywords" value="{{ f.banned_keywords }}" data-token-value>
-          <input id="nope" type="text" placeholder="Add a word, like damaged" autocomplete="off">
-        </div>
-        {{ ui.field_error(E, "banned_keywords") }}
-      </div>
-      <details class="adv"{% if E.regex or f.regex %} open{% endif %}>
-        <summary>{{ ui.icon("chevron-right") }}Advanced</summary>
-        <div>
+        <div class="grid-2">
           <div class="field">
-            <label class="label" for="regex">Title pattern <small>for people who know regular expressions</small></label>
-            <input class="input" id="regex" name="regex" type="text" spellcheck="false" placeholder="e.g. \b50[15]\b" style="font-family:ui-monospace,Menlo,monospace" value="{{ f.regex }}"{{ ui.invalid(E, 'regex') }}>
-            {{ ui.field_error(E, "regex") }}
+            <label class="label" for="e-query">{{ t("wizard.search.query_label") }}</label>
+            <input class="input" id="e-query" name="query" type="text" value="{{ F.query or '' }}" placeholder="{{ t('wizard.search.query_placeholder') }}"{{ ui.invalid(E, 'query') }}>
+            {{ ui.field_error(E, "query") }}
           </div>
-          <div class="field" style="max-width:300px">
-            <label class="label" for="maxage">Ignore listings older than <small>minutes, optional</small></label>
-            <input class="input num" id="maxage" name="max_age_min" type="text" inputmode="numeric" value="{{ f.max_age_min }}"{{ ui.invalid(E, 'max_age_min') }}>
-            {{ ui.field_error(E, "max_age_min") }}
+          <div class="field">
+            <label class="label" for="e-site">{{ t("web.editor.site") }}</label>
+            <select class="select" id="e-site" name="site">
+              {% for key, label in sites %}<option value="{{ key }}"{% if F.site == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
           </div>
-          <p class="t-sm">Paid bumps of old listings are always skipped.</p>
         </div>
-      </details>
-    {% endcall %}
+        <div class="cat-picker" data-categories data-site="{{ F.site }}">
+          <div class="field">
+            <label class="label" for="e-l1">{{ t("web.editor.category") }}</label>
+            <select class="select" id="e-l1" name="l1_category_id">
+              <option value="">{{ t("web.editor.all_categories") }}</option>
+              {% for c in categories %}<option value="{{ c.id }}"{% if F.l1_category_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="e-l2">{{ t("web.editor.subcategory") }}</label>
+            <select class="select" id="e-l2" name="l2_category_id"{% if not F.l1_category_id %} disabled{% endif %}>
+              <option value="">{{ t("web.js.all_subcategories") }}</option>
+              {% for c in subcategories %}<option value="{{ c.id }}"{% if F.l2_category_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label" for="e-postcode">{{ t("web.editor.postcode") }}</label>
+            <input class="input" id="e-postcode" name="postcode" type="text" autocomplete="postal-code" value="{{ F.postcode or '' }}" placeholder="1012 AB"{{ ui.invalid(E, 'postcode') }}>
+            {{ ui.field_error(E, "postcode") }}
+          </div>
+          <div class="field">
+            <label class="label" for="e-radius">{{ t("web.editor.radius") }}</label>
+            <select class="select" id="e-radius" name="distance_km">
+              <option value="">{{ t("web.editor.radius_any") }}</option>
+              {% for km in radii %}<option value="{{ km }}"{% if F.distance_km == km %} selected{% endif %}>{{ (km * 1000)|km }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    {% call sec("price", "badge-percent", "Price", "Prices here include Vinted's buyer protection fee, so they match what you'd pay before shipping.") %}
-      {% if link_price %}<div class="notice notice--teal">{{ ui.icon("info") }}<div><p><strong>From your Vinted link: {{ link_price }}.</strong> Vinted applies that one, before its fee. You only need the fields below for a limit that includes the fee.</p></div></div>{% endif %}
-      <div class="grid-2">
+    <details class="esec"{% if F.include_terms or F.exclude_terms or F.regex or E.include_terms or E.exclude_terms or E.regex %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("type") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_words") }}</b><span>{{ t("web.editor.sec_words_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% for key, kind in [("include", "in"), ("exclude", "out")] %}
         <div class="field">
-          <label class="label" for="pmin">At least</label>
-          <div class="affix"><span class="affix__pre" data-currency>{{ currency }}</span><input class="input num" id="pmin" name="min_total_price" type="text" inputmode="decimal" value="{{ f.min_total_price }}" data-money{{ ui.invalid(E, 'min_total_price') }}></div>
-          {{ ui.field_error(E, "min_total_price") }}
-          <p class="help" data-money-help>Optional</p>
+          <label class="label" for="e-{{ key }}">{{ t("web.editor." ~ key) }}</label>
+          <div class="tokens" data-tokens="{{ kind }}"><input class="input" id="e-{{ key }}" name="{{ key }}_terms" type="text" value="{{ F[key ~ '_terms'] or '' }}" placeholder="{{ t('web.editor.' ~ key ~ '_placeholder') }}" aria-label="{{ t('web.editor.' ~ key) }}" data-tokens-value></div>
+          {% if E[key ~ "_terms"] %}{{ ui.field_error(E, key ~ "_terms") }}{% else %}<p class="help">{{ t("web.editor." ~ key ~ "_help") }}</p>{% endif %}
+          <div class="seg" role="radiogroup" aria-label="{{ t('web.editor.scope') }}">
+            {% for scope in ["title", "title_description"] %}<label><input type="radio" name="{{ key }}_scope" value="{{ scope }}"{% if F[key ~ '_scope'] == scope %} checked{% endif %}>{{ t("web.editor.scope_" ~ scope) }}</label>{% endfor %}
+          </div>
         </div>
-        <div class="field">
-          <label class="label" for="pmax">At most</label>
-          <div class="affix"><span class="affix__pre" data-currency>{{ currency }}</span><input class="input num" id="pmax" name="max_total_price" type="text" inputmode="decimal" value="{{ f.max_total_price }}" data-money{{ ui.invalid(E, 'max_total_price') }}></div>
-          {{ ui.field_error(E, "max_total_price") }}
-          <p class="help" data-money-help>Including fees</p>
-        </div>
-      </div>
-      <div class="set" style="padding:4px 0 0">
-        <div class="set__text"><span class="t-h3">Only send deals</span><span class="t-sm">Skip anything that isn't clearly cheaper than usual for this search.{% if typical %} The typical price right now is <b class="t-ink">{{ typical|join(", ") }}</b>.{% else %} The typical price is worked out once this search has found about 15 listings.{% endif %}</span></div>
-        <label class="switch"><input type="checkbox" id="deal-on" name="deal_on" value="1"{% if f.deal_on %} checked{% endif %} aria-label="Only send deals"></label>
-      </div>
-      <div class="field" style="max-width:300px" data-dep="deal-on">
-        <label class="label" for="deal-pct">At least this much under typical</label>
-        <div class="affix affix--post"><input class="input num" id="deal-pct" name="deal_only_pct" type="text" inputmode="numeric" value="{{ f.deal_only_pct }}"{{ ui.invalid(E, 'deal_only_pct') }}><span class="affix__post">% cheaper</span></div>
-        {{ ui.field_error(E, "deal_only_pct") }}
-      </div>
-    {% endcall %}
-
-    {% call sec("item", "shirt", "The item", "Leave anything empty to allow all. Not every listing says its size or condition; those still come through.") %}
-      <div class="field combo" data-combo data-brands>
-        <label class="label" for="brand">Brands</label>
-        <div class="tokens" data-tokens="brand">
-          <input type="hidden" name="brand_ids" value="{{ f.brand_ids }}" data-token-value>
-          <input id="brand" type="text" placeholder="Add a brand" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="brand-list" aria-autocomplete="list">
-        </div>
-        <ul class="combo__list" id="brand-list" role="listbox" hidden></ul>
-      </div>
-      {% for code, key, label in [("size", "size_ids", "Sizes"), ("status", "status_ids", "Condition"), ("color", "color_ids", "Colours")] %}
-      <fieldset class="field facet" data-facet="{{ code }}" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:6px">{{ label }}</legend>
-        <input type="hidden" name="{{ key }}" value="{{ f[key] }}" data-ids>
-        <div class="chips" data-facet-chips><span class="t-sm">{% if f[key] %}{{ f[key].split(',')|length }} picked.{% else %}Any.{% endif %}{% if code == "size" %} Pick a category first for its sizes.{% endif %}</span></div>
-      </fieldset>
-      {% endfor %}
-    {% endcall %}
-
-    {% call sec("where", "bell", "Where alerts go", "Tick where this search sends. Tick none and it sends to every place you've added.") %}
-      <div class="choices">
-        {% for dd in dests %}
-        <label class="choice choice--compact">
-          <input type="checkbox" name="dest" value="{{ dd.id }}"{% if dd.id|string in f.dest %} checked{% endif %}>
-          <span class="choice__icon dest__logo dest__logo--{{ dd.kind }}" style="width:36px;height:36px">{{ ui.dest_icon(dd.kind) }}</span>
-          <span class="choice__text"><span class="choice__title">{{ dd.name }}</span><span class="choice__desc">{{ dd.label }}{% if dd.status == "failing" %} · not working right now, <a href="{{ url('alerts') }}">fix on Alerts</a>{% endif %}</span></span>
-          <span class="choice__tick" style="border-radius:7px">{{ ui.icon("check") }}</span>
-        </label>
-        {% else %}
-        <p class="t-sm">No places yet, so finds only show on your Finds page. <a href="{{ url('alerts') }}">Add Telegram or Discord</a>.</p>
         {% endfor %}
+        <details class="more"{% if F.regex %} open{% endif %}>
+          <summary>{{ t("web.editor.regex") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+          <div class="field">
+            <label class="sr-only" for="e-regex">{{ t("web.editor.regex") }}</label>
+            <input class="input input--mono" id="e-regex" name="regex" type="text" spellcheck="false" value="{{ F.regex or '' }}"{{ ui.invalid(E, 'regex') }}>
+            {% if E.regex %}{{ ui.field_error(E, "regex") }}{% else %}<p class="help">{{ t("web.editor.regex_help") }}</p>{% endif %}
+          </div>
+        </details>
       </div>
-    {% endcall %}
+    </details>
 
-    {% set quiet_sum = ("quiet " ~ f.quiet_start ~ " to " ~ f.quiet_end) if f.quiet_on else "no quiet hours" %}
-    {% call fold("when", "clock", "When to check", ("every " ~ (f.interval|int // 60) ~ " min" if f.interval|int >= 60 else "every " ~ f.interval ~ " s") ~ " · " ~ quiet_sum, open=E.interval or E.quiet_start or E.quiet_end) %}
-      <fieldset class="field" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:8px">Check</legend>
-        <div class="seg seg--wrap" role="radiogroup">
-          {% set chosen = f.interval|string %}
-          {% for v in presets %}
-          <label><input type="radio" name="interval" value="{{ v }}"{% if chosen == v|string %} checked{% endif %}>{% if v < 60 %}{{ v }} s{% else %}{{ v // 60 }} min{% endif %}{% if v == recommended %} (recommended){% elif v == fastest %} (at your own risk){% endif %}</label>
+    <details class="esec" open>
+      <summary><span class="esec__icon">{{ ui.icon("tag") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_price") }}</b><span>{{ t("web.editor.sec_price_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        <div class="grid-3">
+          <div class="field"><label class="label" for="e-min">{{ t("web.editor.min_price") }}</label>{{ ui.euro_input("e-min", "min_price_cents", F.min_price_cents, E) }}{{ ui.field_error(E, "min_price_cents") }}</div>
+          <div class="field"><label class="label" for="e-max">{{ t("web.editor.max_price") }}</label>{{ ui.euro_input("e-max", "max_price_cents", F.max_price_cents, E) }}{{ ui.field_error(E, "max_price_cents") }}</div>
+          <div class="field"><label class="label" for="e-deal">{{ t("web.editor.deal_only") }} <small>{{ t("web.common.optional") }}</small></label><span class="affix"><input class="input num" id="e-deal" name="deal_only_pct" inputmode="numeric" value="{{ F.deal_only_pct or '' }}"{{ ui.invalid(E, 'deal_only_pct') }}><span class="affix__unit">%</span></span>{{ ui.field_error(E, "deal_only_pct") }}</div>
+        </div>
+        <p class="help">{{ t("web.editor.deal_only_help") }}</p>
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.price_types") }}</legend>
+          <div class="chips">
+            {% for pt in price_type_choices %}<label class="chip"><input type="checkbox" name="price_types" value="{{ pt }}"{% if pt in F.price_types %} checked{% endif %}>{{ t("web.editor.price_type." ~ pt|lower) }}</label>{% endfor %}
+          </div>
+          <p class="help">{{ t("web.editor.price_types_help") }}</p>
+        </fieldset>
+      </div>
+    </details>
+
+    <details class="esec" open>
+      <summary><span class="esec__icon">{{ ui.icon("sliders-horizontal") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_listing") }}</b><span>{{ t("web.editor.sec_listing_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% if facets %}<input type="hidden" name="facets_shown" value="1">{% endif %}
+        {% for facet in facets %}
+        <fieldset class="field">
+          <legend class="label">{{ facet.label }}</legend>
+          <div class="chips">
+            {% for v in facet["values"] if v.id is not none %}<label class="chip"><input type="checkbox" name="attr_ids" value="{{ v.id }}"{% if v.id in F.attr_ids %} checked{% endif %}>{{ v.label }}{% if v.count is not none %} <span class="t-3 num">{{ v.count|num }}</span>{% endif %}</label>{% endfor %}
+          </div>
+        </fieldset>
+        {% endfor %}
+        <div>
+          {% for key in ["skip_business", "skip_promoted", "skip_wanted", "skip_reserved", "require_photos", "skip_with_bids"] %}
+          <label class="setting"><span class="setting__text"><b>{{ t("web.editor." ~ key) }}</b><span>{{ t("web.editor." ~ key ~ "_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="{{ key }}"{% if F[key] %} checked{% endif %}></label>
           {% endfor %}
-          {% if chosen|int not in presets %}<label><input type="radio" name="interval" value="{{ chosen }}" checked>{{ chosen }} s</label>{% endif %}
+          <div class="setting">
+            <span class="setting__text"><b>{{ t("web.editor.seller_age") }}</b><span>{{ t("web.editor.seller_age_why") }}</span></span>
+            <span class="affix setting__control"><input class="input num" id="e-age" name="seller_min_age_days" inputmode="numeric" value="{{ F.seller_min_age_days or '' }}" aria-label="{{ t('web.editor.seller_age') }}"{{ ui.invalid(E, 'seller_min_age_days') }}><span class="affix__unit">{{ t("web.editor.days") }}</span></span>
+          </div>
+          {{ ui.field_error(E, "seller_min_age_days") }}
         </div>
-        {{ ui.field_error(E, "interval") }}
-        <p class="help">Vinted takes about 15 to 30 seconds to show a new upload in its search, and the app reads it within a few seconds of that. One second gets you there a couple of seconds sooner, but with many searches Vinted may slow your connection down for a while.</p>
-      </fieldset>
-      <div class="set" style="padding:4px 0 0">
-        <div class="set__text"><span class="t-h3">Quiet hours</span><span class="t-sm">No buzzing at night. Times are in your time zone, {{ timezone }}.</span></div>
-        <label class="switch"><input type="checkbox" id="quiet-on" name="quiet_on" value="1"{% if f.quiet_on %} checked{% endif %} aria-label="Quiet hours"></label>
       </div>
-      <div class="grid-3" data-dep="quiet-on" style="grid-template-columns:repeat(2,minmax(0,140px))">
-        <div class="field"><label class="label" for="qfrom">From</label><input class="input num" id="qfrom" name="quiet_start" type="time" value="{{ f.quiet_start }}"{{ ui.invalid(E, 'quiet_start') }}>{{ ui.field_error(E, "quiet_start") }}</div>
-        <div class="field"><label class="label" for="qto">Until</label><input class="input num" id="qto" name="quiet_end" type="time" value="{{ f.quiet_end }}"{{ ui.invalid(E, 'quiet_end') }}>{{ ui.field_error(E, "quiet_end") }}</div>
-      </div>
-      <fieldset class="choices choices--3" data-dep="quiet-on" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:8px">During quiet hours</legend>
-        {% for v, t, dsc in [("hold", "Save for the morning", "Sent together when quiet hours end"), ("silent", "Send without sound", "Arrives now, silently"), ("drop", "Don't send", "Still shown on Finds")] %}
-        <label class="choice choice--card"><input type="radio" name="quiet_mode" value="{{ v }}"{% if f.quiet_mode == v %} checked{% endif %}><span class="choice__text"><span class="choice__title">{{ t }}</span><span class="choice__desc">{{ dsc }}</span></span><span class="choice__tick">{{ ui.icon("check") }}</span></label>
-        {% endfor %}
-      </fieldset>
-    {% endcall %}
+    </details>
 
-    {% set seller_parts = [] %}
-    {% if f.seller_min_rating %}{% set _ = seller_parts.append(f.seller_min_rating ~ " stars or more") %}{% endif %}
-    {% if f.seller_min_reviews %}{% set _ = seller_parts.append(f.seller_min_reviews ~ " reviews or more") %}{% endif %}
-    {% if f.skip_unrated_sellers %}{% set _ = seller_parts.append("no brand-new sellers") %}{% endif %}
-    {% if f.countries %}{% set _ = seller_parts.append("in " ~ f.countries|join(", ")) %}{% endif %}
-    {% call fold("seller", "user", "The seller", seller_parts|join(" · ") or "Any seller", open=E.seller_min_rating or E.seller_min_reviews or E.countries) %}
-      <p class="t-sm">Vinted's search doesn't say much about sellers, so these need a quick look at each new seller's page. Alerts can arrive a few seconds later.</p>
-      <div class="grid-2">
+    <details class="esec"{% if F.ai_mode != "off" or F.ai_wish %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("sparkles") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_ai") }}</b><span>{{ t("web.editor.sec_ai_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% if not ai_on %}<p class="notice notice--info">{{ ui.icon("info") }}<span>{{ t("web.editor.ai_off") }} <a href="{{ url('settings') }}#ai">{{ t("web.editor.ai_setup") }}</a></span></p>{% endif %}
         <div class="field">
-          <label class="label" for="minrate">Lowest rating</label>
-          <select class="select" id="minrate" name="seller_min_rating">
-            {% for v, l in [("", "Any rating"), ("4", "4 stars or more"), ("4.5", "4.5 stars or more"), ("4.8", "4.8 stars or more")] %}<option value="{{ v }}"{% if f.seller_min_rating == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
-            {% if f.seller_min_rating and f.seller_min_rating not in ("4", "4.5", "4.8") %}<option value="{{ f.seller_min_rating }}" selected>{{ f.seller_min_rating }} stars or more</option>{% endif %}
-          </select>
-          {{ ui.field_error(E, "seller_min_rating") }}
+          <label class="label" for="e-wish">{{ t("web.editor.wish") }}</label>
+          <textarea class="textarea" id="e-wish" name="ai_wish" placeholder="{{ t('web.editor.wish_placeholder') }}" data-no-preview{{ ui.invalid(E, 'ai_wish') }}>{{ F.ai_wish or '' }}</textarea>
+          {% if E.ai_wish %}{{ ui.field_error(E, "ai_wish") }}{% else %}<p class="help">{{ t("web.editor.wish_help") }}</p>{% endif %}
         </div>
-        <div class="field">
-          <label class="label" for="minrev">Fewest reviews</label>
-          <input class="input num" id="minrev" name="seller_min_reviews" type="text" inputmode="numeric" value="{{ f.seller_min_reviews }}"{{ ui.invalid(E, 'seller_min_reviews') }}>
-          {{ ui.field_error(E, "seller_min_reviews") }}
-        </div>
+        <fieldset class="choices">
+          <legend class="label">{{ t("web.editor.ai_mode") }}</legend>
+          {% for mode in ["off", "annotate", "gate"] %}
+          <label class="choice"><input type="radio" name="ai_mode" value="{{ mode }}"{% if F.ai_mode == mode %} checked{% endif %}{% if mode != "off" and not ai_on %} disabled{% endif %}><span class="choice__text"><span class="choice__title">{{ t("web.editor.ai_mode_" ~ mode) }}</span><span class="choice__desc">{{ t("web.editor.ai_mode_" ~ mode ~ "_why") }}</span></span><span class="choice__tick">{{ ui.icon("check") }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <label class="setting"><span class="setting__text"><b>{{ t("web.editor.ai_photos") }}</b><span>{{ t("web.editor.ai_photos_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="ai_photos"{% if F.ai_photos %} checked{% endif %}></label>
       </div>
-      <div class="set" style="padding:0">
-        <div class="set__text"><span class="t-h3">Skip brand-new sellers</span><span class="t-sm">Sellers with no reviews yet.</span></div>
-        <label class="switch"><input type="checkbox" name="skip_unrated_sellers" value="1"{% if f.skip_unrated_sellers %} checked{% endif %} aria-label="Skip brand-new sellers"></label>
-      </div>
-      <fieldset class="field" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:6px">Seller lives in <small>none ticked means anywhere</small></legend>
-        <div class="chips">{% for tld, code, cname in countries if code != "US" %}<label class="chip chip--sm"><input type="checkbox" name="countries" value="{{ code }}"{% if code in f.countries %} checked{% endif %}>{{ cname }}</label>{% endfor %}</div>
-        {{ ui.field_error(E, "countries") }}
-        <p class="help">Handy to keep shipping cheap and quick.</p>
-      </fieldset>
-      <p class="t-sm">{{ ui.icon("ban", "i-xs") }} {{ blocked_count }} {{ "seller is" if blocked_count == 1 else "sellers are" }} blocked in every search. <a href="{{ url('settings') }}#blocked">Manage blocked sellers</a></p>
-    {% endcall %}
+    </details>
 
-    {% call fold("countries", "globe", "Other countries", ("Also on " ~ f.extra_tlds|map("string")|join(", ")) if f.extra_tlds else "Only vinted." ~ f.tld, open=E.extra_tlds) %}
-      <p class="t-sm">Run the same search on other Vinted sites. More countries means more finds, but higher shipping and more chance Vinted slows you down.</p>
-      <div class="chips">{% for tld, code, cname in countries %}<label class="chip chip--sm" data-extra-site="{{ tld }}"{% if tld == f.tld %} hidden{% endif %}><input type="checkbox" name="extra_tlds" value="{{ tld }}"{% if tld in f.extra_tlds and tld != f.tld %} checked{% endif %}>vinted.{{ tld }}</label>{% endfor %}</div>
-      {{ ui.field_error(E, "extra_tlds") }}
-    {% endcall %}
+    <details class="esec"{% if F.quiet_start or E.quiet_end or E.quiet_start %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("clock") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_when") }}</b><span>{{ t("web.editor.sec_when_desc", s=F.interval_s) }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.interval") }}</legend>
+          <div class="chips">
+            {% for s in intervals %}<label class="chip"><input type="radio" name="interval_s" value="{{ s }}"{% if F.interval_s == s %} checked{% endif %}>{{ t("web.editor.every_s", n=s) if s < 60 else t("web.editor.every_min", n=s // 60) }}</label>{% endfor %}
+          </div>
+          <p class="help">{{ t("web.editor.interval_help") }}</p>
+        </fieldset>
+        <div class="grid-3">
+          <div class="field"><label class="label" for="e-qs">{{ t("web.editor.quiet_from") }}</label><input class="input num" id="e-qs" name="quiet_start" type="time" value="{{ F.quiet_start or '' }}" data-no-preview{{ ui.invalid(E, 'quiet_start') }}>{{ ui.field_error(E, "quiet_start") }}</div>
+          <div class="field"><label class="label" for="e-qe">{{ t("web.editor.quiet_to") }}</label><input class="input num" id="e-qe" name="quiet_end" type="time" value="{{ F.quiet_end or '' }}" data-no-preview{{ ui.invalid(E, 'quiet_end') }}>{{ ui.field_error(E, "quiet_end") }}</div>
+          <div class="field"><label class="label" for="e-qm">{{ t("web.editor.quiet_mode") }}</label>
+            <select class="select" id="e-qm" name="quiet_mode" data-no-preview>
+              {% for mode in ["hold", "summary", "silent", "drop"] %}<option value="{{ mode }}"{% if F.quiet_mode == mode %} selected{% endif %}>{{ t("web.editor.quiet_" ~ mode) }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <p class="help">{{ t("web.editor.quiet_help") }}</p>
+      </div>
+    </details>
 
-    {% call fold("look", "palette", "Look", ("Tags: " ~ f.tags) if f.tags else "Colour, tags and notes", open=E.color or E.tags or E.notes) %}
-      <fieldset class="field" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:8px">Colour <small>tells searches apart in Finds and Discord</small></legend>
-        <div class="chips">{% for hex in slots %}<label class="chip chip--sm" style="padding:0 8px" title="Colour {{ loop.index }}"><input type="radio" name="color" value="{{ hex }}"{% if (f.color or '')|upper == hex %} checked{% endif %} aria-label="Colour {{ loop.index }}"><i class="sdot" style="--sc: var(--s-{{ loop.index }});width:18px;height:18px"></i></label>{% endfor %}
-        {% if f.color and f.color|upper not in slots %}<label class="chip chip--sm" style="padding:0 8px" title="Current colour"><input type="radio" name="color" value="{{ f.color }}" checked aria-label="Current colour"><i class="sdot" style="--sc: {{ f.color }};width:18px;height:18px"></i></label>{% endif %}</div>
-      </fieldset>
-      <div class="field">
-        <label class="label" for="tags">Tags</label>
-        <div class="tokens" data-tokens="yes"{{ ui.invalid(E, 'tags') }}><input type="hidden" name="tags" value="{{ f.tags }}" data-token-value><input id="tags" type="text" placeholder="Add a tag"></div>
-        {{ ui.field_error(E, "tags") }}
+    <details class="esec"{% if not F.route_all %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("bell") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_where") }}</b><span>{{ t("web.editor.sec_where_all") if F.route_all else tn("web.editor.sec_where_some", F.dest_ids|length) }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body" data-no-preview>
+        <label class="check"><input type="radio" name="route_all" value="1"{% if F.route_all %} checked{% endif %}><span>{{ t("web.editor.route_all") }}<small>{{ t("web.editor.route_all_why") }}</small></span></label>
+        <label class="check"><input type="radio" name="route_all" value="0"{% if not F.route_all %} checked{% endif %} data-shows="e-dests"><span>{{ t("web.editor.route_some") }}</span></label>
+        <div class="stack" id="e-dests"{% if F.route_all %} hidden{% endif %}>
+          {% for d in destinations %}<label class="check"><input type="checkbox" name="dest_ids" value="{{ d.id }}"{% if d.id in F.dest_ids %} checked{% endif %}><span>{{ d.name }} <small>{{ t("web.alerts.kind." ~ d.kind) }}</small></span></label>{% endfor %}
+          {% if not destinations %}<p class="help">{{ t("web.editor.no_dests") }} <a href="{{ url('alerts') }}">{{ t("web.feed.no_dest_link") }}</a></p>{% endif %}
+          {{ ui.field_error(E, "dest_ids") }}
+        </div>
       </div>
-      <div class="field">
-        <label class="label" for="notes">Notes <small>only you see these</small></label>
-        <textarea class="textarea" id="notes" name="notes"{{ ui.invalid(E, 'notes') }}>{{ f.notes }}</textarea>
-        {{ ui.field_error(E, "notes") }}
-      </div>
-    {% endcall %}
+    </details>
 
-    {% call fold("resale", "tag", "Resale", ("Resells for " ~ currency ~ f.resale_price ~ (", at least " ~ currency ~ f.min_margin ~ " left" if f.min_margin else "")) if f.resale_price else "For resellers: only alert when the margin is worth it", open=E.resale_price or E.resale_fee_pct or E.resale_shipping or E.min_margin) %}
-      <p class="t-sm">Fill this in if you buy to resell. Alerts then show what you'd keep after the selling platform's cut and postage, and can skip anything that leaves too little. Amounts are in <span data-site-name>vinted.{{ f.tld }}</span>'s currency.</p>
-      <div class="grid-2">
+    <details class="esec">
+      <summary><span class="esec__icon">{{ ui.icon("palette") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_look") }}</b><span>{{ t("web.editor.sec_look_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body" data-no-preview>
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.color") }}</legend>
+          <div class="colors">
+            {% for n in range(1, 8) %}<label class="sc-{{ n }}"><input type="radio" name="color" value="{{ n }}"{% if F.color == n %} checked{% endif %}><span class="sr-only">{{ t("web.editor.color_n", n=n) }}</span></label>{% endfor %}
+          </div>
+        </fieldset>
         <div class="field">
-          <label class="label" for="rs-price">It resells for</label>
-          <div class="affix"><span class="affix__pre" data-currency>{{ currency }}</span><input class="input num" id="rs-price" name="resale_price" type="text" inputmode="decimal" value="{{ f.resale_price }}"{{ ui.invalid(E, 'resale_price') }}></div>
-          {{ ui.field_error(E, "resale_price") }}
+          <label class="label" for="e-tags">{{ t("web.editor.tags") }}</label>
+          <div class="tokens" data-tokens="in"><input class="input" id="e-tags" name="tags" type="text" value="{{ F.tags or '' }}" aria-label="{{ t('web.editor.tags') }}" data-tokens-value></div>
         </div>
         <div class="field">
-          <label class="label" for="rs-fee">Selling fee</label>
-          <div class="affix affix--post"><input class="input num" id="rs-fee" name="resale_fee_pct" type="text" inputmode="decimal" value="{{ f.resale_fee_pct }}"{{ ui.invalid(E, 'resale_fee_pct') }}><span class="affix__post">%</span></div>
-          {{ ui.field_error(E, "resale_fee_pct") }}
-          <p class="help">0 for Vinted, about 10 for eBay.</p>
-        </div>
-        <div class="field">
-          <label class="label" for="rs-ship">Your postage when you sell it</label>
-          <div class="affix"><span class="affix__pre" data-currency>{{ currency }}</span><input class="input num" id="rs-ship" name="resale_shipping" type="text" inputmode="decimal" value="{{ f.resale_shipping }}"{{ ui.invalid(E, 'resale_shipping') }}></div>
-          {{ ui.field_error(E, "resale_shipping") }}
-          <p class="help">Leave empty if the buyer pays it, as on Vinted.</p>
-        </div>
-        <div class="field">
-          <label class="label" for="rs-min">Only alert if I keep at least</label>
-          <div class="affix"><span class="affix__pre" data-currency>{{ currency }}</span><input class="input num" id="rs-min" name="min_margin" type="text" inputmode="decimal" value="{{ f.min_margin }}"{{ ui.invalid(E, 'min_margin') }}></div>
-          {{ ui.field_error(E, "min_margin") }}
-          <p class="help">Optional. Needs the resale price.</p>
+          <label class="label" for="e-notes">{{ t("web.editor.notes") }}</label>
+          <textarea class="textarea" id="e-notes" name="notes">{{ F.notes or '' }}</textarea>
         </div>
       </div>
-    {% endcall %}
+    </details>
 
-    <div class="savebar">
-      <span class="t-sm savebar__count" aria-live="polite" data-savebar-count></span>
-      <div class="btn-row">
-        <a class="btn btn--ghost" href="{% if s %}{{ url('search_detail', id=s.id) }}{% else %}{{ url('searches') }}{% endif %}">Cancel</a>
-        <button class="btn btn--primary" type="submit">{% if s %}Save changes{% else %}Start watching{% endif %}</button>
-      </div>
+    <div class="editor__bar">
+      <a class="btn btn--ghost" href="{{ url('search_detail', id=search.id) if search else url('searches') }}">{{ t("web.common.cancel") }}</a>
+      <button class="btn btn--primary" type="submit">{{ t("web.editor.save") if search else t("web.editor.create") }}</button>
     </div>
-    {% if s %}
-    <div class="row" style="padding:8px 0 24px;border-top:1px solid var(--c-line)">
-      <button class="btn btn--danger-soft btn--sm" type="button" data-confirm="delete-search" data-name="{{ s.name }}" data-action="/searches/{{ s.id }}/delete">{{ ui.icon("trash-2", "i-sm") }}Delete this search</button>
-    </div>
-    {% endif %}
   </div>
 
-  <aside class="editor__aside" aria-label="Preview">
-    <div class="field-panel field-panel--sun preview" data-preview>
-      <h2 class="t-h3" style="font-size:15px">Preview what this finds</h2>
-      <div class="preview__count" aria-live="polite"><b class="num" data-preview-count>–</b><span data-preview-label>{% if previews %}Fill in the search to see what matches{% else %}Previews work while the app itself is running{% endif %}</span></div>
-      <div class="preview__thumbs" data-preview-thumbs></div>
-      <div class="receipt" data-preview-receipt></div>
-      <p class="t-sm" data-preview-note hidden>Seller filters are checked when listings arrive, not here.</p>
-      {% if previews %}<button class="btn btn--secondary btn--sm" type="button" data-preview-refresh>{{ ui.icon("refresh-cw", "i-sm") }}Check again</button>{% endif %}
-    </div>
-    <p class="t-sm" style="padding:0 6px">The preview runs the search once on Vinted. It doesn't send anything.</p>
+  <aside class="preview field-panel field-panel--orange" id="editor-preview" aria-label="{{ t('web.preview.title') }}">
+    <h2 class="t-h3">{{ t("web.preview.title") }}</h2>
+    {% include "partials/preview.html" %}
   </aside>
 </form>
-{% endblock %}
-
-{% block modals %}
-{% if s %}
-<dialog class="modal" id="delete-search" aria-labelledby="ds-title">
-  <form method="post" data-confirm-form>
-    <div class="modal__head"><h2 class="t-h2" id="ds-title">Delete "<span data-fill="name"></span>"?</h2><button class="btn btn--icon" type="button" data-close aria-label="Close">{{ ui.icon("x") }}</button></div>
-    <div class="modal__body"><p>It stops checking and sending alerts right away. Finds it already made stay on your Finds page.</p></div>
-    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Keep it</button><button class="btn btn--danger" type="submit">Delete search</button></div>
-  </form>
-</dialog>
-{% endif %}
 {% endblock %}

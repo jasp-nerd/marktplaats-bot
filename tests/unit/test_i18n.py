@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import string
+from importlib import resources
 
 import pytest
 
@@ -32,8 +33,6 @@ def test_keys_are_dotted_lowercase_names() -> None:
 
 
 def test_every_language_has_the_same_files() -> None:
-    from importlib import resources
-
     root = resources.files("marktplaats_monitor.i18n")
     names = {
         lang: sorted(e.name for e in root.joinpath(lang).iterdir() if e.name.endswith(".json"))

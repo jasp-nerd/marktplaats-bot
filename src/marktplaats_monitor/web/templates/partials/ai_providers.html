@@ -1,0 +1,132 @@
+{% import "partials/macros.html" as ui with context %}
+{#
+  The AI provider choices, shared by setup step 4 and Settings > AI. Import with context.
+  Offered in research C's order: OpenRouter in one click, the user's ChatGPT plan through
+  their own Codex CLI (only when it is installed and signed in), a local model (only when
+  Ollama or LM Studio answers), a pasted API key, and a custom command under Advanced.
+
+  Context:
+    ai           {connected: bool, preset: str|None (ai.config.PRESETS id, or "key" for a
+                  pasted key other than OpenRouter's), key_preset: str|None (the real id
+                  behind "key"), label: str|None, model: str|None,
+                  key_hint: "sk-or-...a1f2"|None (never the whole key)}
+    detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None}
+    key_presets  [{id, label, key_url, default_model}] the presets that take a key
+                 (openrouter, openai, gemini, groq)
+    openrouter_url  where "Verbinden" goes (GET /ai/openrouter/start?next=<this page>)
+    command_example the example line for the custom command (ai.config.COMMAND_EXAMPLES)
+    form         {preset, local_model, key_preset, model, command} from the last submit
+                 (never the key), or None
+    errors       {field: message} or None
+#}
+{% macro providers() -%}
+{% set F = form or {} %}
+{% set E = errors or {} %}
+{% set picked = F.preset or (ai.preset if ai.connected else "openrouter") %}
+{% set local = "ollama" if detected.ollama else ("lmstudio" if detected.lmstudio else None) %}
+<fieldset class="choices" data-ai>
+  <legend class="sr-only">{{ t("web.ai.providers") }}</legend>
+
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="preset" value="openrouter"{% if picked == "openrouter" %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("zap") }}</span>
+      <span class="choice__text"><span class="choice__title">OpenRouter<span class="provider-badge provider-badge--rec">{{ t("web.ai.easiest") }}</span>{% if ai.connected and ai.preset == "openrouter" %}<span class="provider-badge">{{ t("web.ai.connected") }}</span>{% endif %}</span><span class="choice__desc">{{ t("web.ai.openrouter_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+    <div class="choice-panel stack">
+      {% if ai.connected and ai.preset == "openrouter" %}
+      <p class="found">{{ ui.icon("circle-check-big") }}<span>{{ t("web.ai.connected_as", key=ai.key_hint or "", model=ai.model or "") }}</span></p>
+      {% else %}
+      <div class="btn-row"><a class="btn btn--primary" href="{{ openrouter_url }}">{{ ui.icon("link") }}{{ t("web.ai.connect") }}</a></div>
+      <p class="help">{{ t("web.ai.openrouter_how") }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if detected.codex %}
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="preset" value="codex_cli"{% if picked == "codex_cli" %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("terminal") }}</span>
+      <span class="choice__text"><span class="choice__title">{{ t("web.ai.codex") }}<span class="provider-badge">{{ t("web.ai.found_here") }}</span></span><span class="choice__desc">{{ t("web.ai.codex_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+  </div>
+  {% endif %}
+
+  {% if local %}
+  {% set models = detected[local] %}
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="preset" value="{{ local }}"{% if picked == local %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("cpu") }}</span>
+      <span class="choice__text"><span class="choice__title">{{ t("web.ai.local", app="Ollama" if local == "ollama" else "LM Studio") }}<span class="provider-badge">{{ t("web.ai.found_here") }}</span></span><span class="choice__desc">{{ t("web.ai.local_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+    <div class="choice-panel">
+      <div class="field">
+        <label class="label" for="ai-local-model">{{ t("web.ai.model") }}</label>
+        <select class="select" id="ai-local-model" name="local_model">
+          {% for m in models %}<option value="{{ m }}"{% if (F.local_model or ai.model) == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+        {% if not models %}<p class="help">{{ t("web.ai.no_models") }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="preset" value="key"{% if picked == "key" %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("key-round") }}</span>
+      <span class="choice__text"><span class="choice__title">{{ t("web.ai.key") }}</span><span class="choice__desc">{{ t("web.ai.key_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+    <div class="choice-panel stack">
+      <div class="grid-2">
+        <div class="field">
+          <label class="label" for="ai-key-preset">{{ t("web.ai.service") }}</label>
+          <select class="select" id="ai-key-preset" name="key_preset">
+            {% for p in key_presets %}<option value="{{ p.id }}"{% if (F.key_preset or ai.key_preset) == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="ai-model">{{ t("web.ai.model") }} <small>{{ t("web.common.optional") }}</small></label>
+          <input class="input input--mono" id="ai-model" name="model" type="text" autocomplete="off" spellcheck="false" value="{{ F.model or (ai.model if ai.preset == 'key' else '') or '' }}" placeholder="{{ key_presets[0].default_model if key_presets else '' }}">
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="ai-key">{{ t("web.ai.api_key") }}</label>
+        <input class="input input--mono" id="ai-key" name="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="{{ ai.key_hint or '' }}"{{ ui.invalid(E, 'api_key') }}>
+        {% if E.api_key %}{{ ui.field_error(E, "api_key") }}{% else %}<p class="help">{{ t("web.ai.key_help") }} {% for p in key_presets %}<a href="{{ p.key_url }}" target="_blank" rel="noopener">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <details class="more">
+    <summary>{{ t("web.ai.advanced") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+    <div class="choice-group">
+      <label class="choice">
+        <input type="radio" name="preset" value="command"{% if picked == "command" %} checked{% endif %}>
+        <span class="choice__icon">{{ ui.icon("terminal") }}</span>
+        <span class="choice__text"><span class="choice__title">{{ t("web.ai.command") }}</span><span class="choice__desc">{{ t("web.ai.command_desc") }}</span></span>
+        <span class="choice__tick">{{ ui.icon("check") }}</span>
+      </label>
+      <div class="choice-panel">
+        <div class="field">
+          <label class="label" for="ai-command">{{ t("web.ai.command_label") }}</label>
+          <textarea class="textarea input--mono" id="ai-command" name="command" spellcheck="false" placeholder="{{ command_example }}"{{ ui.invalid(E, 'command') }}>{{ F.command or '' }}</textarea>
+          {% if E.command %}{{ ui.field_error(E, "command") }}{% else %}<p class="help">{{ t("web.ai.command_help") }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="row">
+    <button class="btn btn--secondary btn--sm" type="button" data-ai-test>{{ ui.icon("play", "i-sm") }}{{ t("web.ai.test") }}</button>
+    <p class="help" data-ai-result aria-live="polite"></p>
+  </div>
+  <p class="t-sm">{{ t("web.ai.privacy") }}</p>
+</fieldset>
+{%- endmacro %}

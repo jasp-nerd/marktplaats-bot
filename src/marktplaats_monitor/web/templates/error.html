@@ -1,12 +1,16 @@
 {% extends "base.html" if app else "bare.html" %}
+{#
+  An error page. Context: title, message (already in the reader's language), no_way_back
+  (hide the button home), plus base.html's when the app frame is available (`app`).
+#}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<section class="field-panel field-panel--rose empty" aria-labelledby="err-title" style="margin-top:12px">
+<section class="empty field-panel field-panel--rose" aria-labelledby="err-title">
   <div class="empty__text">
     <h1 class="t-h1" id="err-title">{{ title }}</h1>
     <p class="t-lead">{{ message }}</p>
-    {% if not no_way_back %}<div class="btn-row"><a class="btn btn--primary" href="/">Back to your finds</a></div>{% endif %}
+    {% if not no_way_back %}<div class="btn-row"><a class="btn btn--primary" href="/">{{ t("web.error.home") }}</a></div>{% endif %}
   </div>
-  {{ ui.mags("worried", "empty__art") }}
+  {{ ui.rein("worried", "rein--lg") }}
 </section>
 {% endblock %}

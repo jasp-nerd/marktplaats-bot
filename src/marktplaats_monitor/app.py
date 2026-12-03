@@ -27,11 +27,11 @@ from collections.abc import Awaitable, Callable
 import httpx
 
 from marktplaats_monitor import control, instance, shortcuts
+from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database, Repo, apply_pending
 from marktplaats_monitor.deliver.dispatcher import Dispatcher
 from marktplaats_monitor.engine import awake, wakeups
-from marktplaats_monitor.ai.hub import AiHub
 from marktplaats_monitor.engine.ai import AiJudge, AiRunner
 from marktplaats_monitor.engine.health import Heartbeat
 from marktplaats_monitor.engine.market import build_client

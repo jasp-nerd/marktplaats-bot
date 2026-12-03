@@ -6,7 +6,8 @@ translation shows readable text instead of a key.
 
 Each language is a folder of flat JSON files (`nl/app.json`, `nl/alert.json`, `nl/web.json`
 ...), one per area of the app so parallel work never edits the same file. Keys are dotted
-names such as `alert.price.free` and must be unique across a language's files. Values use `str.format` placeholders: `t("alert.found_after", "nl", s=6)`.
+names such as `alert.price.free` and must be unique across a language's files. Values use
+`str.format` placeholders: `t("alert.found_after", "nl", s=6)`.
 A test keeps the three catalogs in step, so adding a key means adding it everywhere.
 """
 

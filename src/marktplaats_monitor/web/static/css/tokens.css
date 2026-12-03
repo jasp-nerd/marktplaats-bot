@@ -1,12 +1,13 @@
 /* marktplaats-monitor design tokens
  *
- * Layout idea: Vinted's flat white marketplace (teal action colour, teal-tinted greys,
- * photo-led 2:3 cards, hairline surfaces) plus the owner's house moves (one loud colour,
- * lipped pill buttons, big rounded colour fields that hold Mags, no resting shadows).
+ * The idea: sit comfortably next to Marktplaats without pretending to be it. Marktplaats'
+ * own action blue, navy ink, warm paper and orange (research D §2.1) in the owner's house
+ * system: Gabarito and Figtree, lipped pill buttons, big rounded colour fields that hold
+ * Rein the heron, no resting shadows. Never Bree Serif, never their logo.
  *
- * Colour values for the neutrals, teal ramp and semantic colours are Vinted's own
- * (research F §1). Contrast notes are against --c-surface unless stated.
- * Every token is defined here on :root first; the dark blocks only redefine.
+ * One block for both themes: every colour is light-dark(light, dark), so the dark theme is
+ * never a second copy that drifts. data-theme on <html> pins a theme; without it the
+ * device decides.
  */
 
 @font-face {
@@ -43,234 +44,113 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  /* ── Action colour: Vinted teal. Nothing else on screen is this colour. ── */
-  --c-primary: #007782;          /* white on it 5.2:1; as text on white 5.2:1 */
-  --c-primary-rgb: 0, 119, 130;
-  --c-primary-hover: #006872;
-  --c-primary-lip: #004f57;      /* the solid lip under primary pills */
-  --c-on-primary: #ffffff;
-  --c-primary-medium: #86cdcf;
-  --c-primary-light: #c9f0ee;
-  --c-primary-tint: #e6fafa;     /* selected chip / choice background */
+  /* ── Action: Marktplaats blue. Nothing else on screen is this colour. ──
+       White on #116db4 is 5.4:1; in the dark theme the button turns light with ink on it. */
+  --c-primary: light-dark(#116db4, #5aaee8);
+  --c-primary-hover: light-dark(#0e5f9e, #79bdee);
+  --c-primary-lip: light-dark(#0b4a7c, #2f7fba);
+  --c-on-primary: light-dark(#ffffff, #0b1824);
+  --c-primary-tint: light-dark(#e0f3fd, #15324a);   /* selected choice, chips */
+  --c-primary-light: light-dark(#bfe3f8, #1d4565);
+  --c-link: light-dark(#116db4, #7cc0f0);
 
-  /* ── Neutrals (Vinted greyscale, slightly teal-biased) ── */
-  --c-ink: #15191a;              /* titles, values: 17.6:1 */
-  --c-ink-rgb: 21, 25, 26;
-  --c-text-2: #5a6566;           /* body, meta: 6.1:1 */
-  --c-text-3: #7b8687;           /* hints only, 3.9:1, never for body text */
-  --c-control: #b6bebf;          /* chip and secondary-button rings: the label names the control */
-  --c-control-input: #858f90;    /* input, select, token and checkbox borders: 3.3:1 */
-  --c-control-strong: #7b8687;   /* checkbox / switch off: 3.9:1 */
-  --c-line: #e1e6e6;
-  --c-fill: #edf2f2;             /* search bar, placeholders, tracks */
-  --c-page: #ffffff;
-  --c-surface: #ffffff;
-  --c-surface-2: #f5f7f7;        /* sunken sections, settings nav */
-  --c-border: rgba(21, 25, 26, .12);
-  --c-border-faint: rgba(21, 25, 26, .07);
-  --c-scrim: rgba(21, 25, 26, .48);
-  --c-on-photo: #ffffff;         /* buttons sitting on photos */
-  /* Ink on those white buttons and pills. The same in both themes, because the white is. */
-  --c-on-photo-ink: #15191a;
-  --c-on-photo-ink-2: #5a6566;
+  /* ── Ink and paper ── */
+  --c-ink: light-dark(#2d3c4d, #e9eef3);            /* 10.9:1 on page */
+  --c-text-2: light-dark(#4b6179, #b0bdca);         /* body and meta, 6.2:1 */
+  --c-text-3: light-dark(#66798e, #8d9cad);         /* hints only, never body text */
+  --c-page: light-dark(#fbfbfa, #12181f);
+  --c-surface: light-dark(#ffffff, #19212a);
+  --c-surface-2: light-dark(#f1f1f0, #202a35);      /* sunken: search bar, sections */
+  --c-fill: light-dark(#ececea, #26313d);           /* tracks, photo placeholders */
+  --c-line: light-dark(#e5e5e4, #2b3744);
+  --c-control: light-dark(#c2c2c1, #44525f);        /* chip and secondary button rings */
+  --c-control-input: light-dark(#8593a2, #6b7b8c);  /* input and checkbox borders, 3:1 */
+  --c-scrim: light-dark(rgba(29, 39, 51, .5), rgba(0, 0, 0, .6));
+  --c-on-photo: #ffffff;
+  --c-on-photo-ink: #2d3c4d;
 
-  /* ── Semantic (Vinted naming translated) ── */
-  --c-success: #28865a;          /* 4.6:1 */
-  --c-success-ink: #1f6e49;
-  --c-success-tint: #ebfcef;
-  --c-success-light: #c0eed0;
-  --c-danger: #c23a4a;           /* slightly darker than Vinted's #D04555 so text passes 4.5:1 */
-  --c-danger-ink: #a8303f;
-  --c-danger-tint: #fff4f4;
-  --c-danger-light: #fddcdc;
-  --c-amber: #f9bb42;            /* ink text on it, never white */
-  --c-amber-ink: #7a5300;        /* amber-family text on white: 6.4:1 */
-  --c-amber-tint: #fff5e5;
-  --c-amber-light: #ffeecb;
+  /* ── Meaning. Always with a word or an icon, never colour alone. ── */
+  --c-success: light-dark(#216d51, #5cc497);
+  --c-success-tint: light-dark(#e1f3ee, #173a2e);
+  --c-danger: light-dark(#c5283d, #f17a8a);
+  --c-danger-tint: light-dark(#fdecee, #3d1d23);
+  --c-warning: light-dark(#b24f28, #f0a172);
+  --c-warning-tint: light-dark(#fdf1e8, #3a2618);
 
-  /* ── Colour fields (32px-radius stages that hold Mags and live previews).
-       Each one means something:
-       teal = watching / general, sun = money and searches, lilac = alerts,
-       mint = it worked, rose = something needs you. ── */
-  --field-teal: #c9f0ee;
-  --field-sun: #ffeecb;
-  --field-lilac: #e3e2ff;
-  --field-mint: #d6f5df;
-  --field-rose: #fde2e0;
-  --field-ink: #15191a;          /* text on any field */
+  /* ── Colour fields: the 28px-radius stages behind Rein and live previews.
+       orange = money and searches, blue = watching, mint = it worked,
+       rose = something needs you, navy = the one dark moment on a page. ── */
+  --field-orange: light-dark(#fdebd8, #33291f);
+  --field-blue: light-dark(#e0f3fd, #142e44);
+  --field-mint: light-dark(#e1f3ee, #16352b);
+  --field-rose: light-dark(#fbe3e6, #352027);
+  --field-navy: #2d3c4d;
+  --field-ink: var(--c-ink);
 
-  /* ── Search colours: categorical, validated with the dataviz validator
-       (light: adjacent CVD ΔE ≥ 16, normal ≥ 19). Fixed order, assigned on create. ── */
-  --s-1: #2a78d6; --s-2: #eb6834; --s-3: #eda100; --s-4: #e87ba4;
-  --s-5: #008300; --s-6: #6250d6; --s-7: #1baf7a;
+  /* Price drops and "under the usual price": Marktplaats orange with ink on it, never red. */
+  --c-deal: #eda566;
+  --c-deal-ink: #2d3c4d;
+  --c-deal-tint: light-dark(#fdf6f0, #33261a);
 
-  /* ── Status (search health). Always paired with an icon or word. ── */
-  --st-watching: #28865a;
-  --st-quiet: #7b8687;
-  --st-stuck: #d08a00;
-  --st-paused: #7b8687;
-  --st-blocked: #c23a4a;
+  /* ── Search colours: categorical, none of them the action blue. Fixed order. ── */
+  --s-1: light-dark(#116db4, #5aa9e6);
+  --s-2: light-dark(#c97a35, #eda566);
+  --s-3: light-dark(#2e8b57, #5cc08a);
+  --s-4: light-dark(#c2410c, #f08a5d);
+  --s-5: light-dark(#6c5dd3, #a89cf0);
+  --s-6: light-dark(#b5487f, #e584b5);
+  --s-7: light-dark(#0e7c86, #4cc3cc);
+
+  /* ── Search health ── */
+  --st-watching: var(--c-success);
+  --st-quiet: var(--c-text-3);
+  --st-stuck: var(--c-warning);
+  --st-paused: var(--c-text-3);
+  --st-blocked: var(--c-danger);
 
   /* ── Type ── */
   --font-ui: "Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-display: "Gabarito", "Figtree", "Helvetica Neue", Arial, sans-serif;
-  --fw-regular: 400;
   --fw-medium: 500;
-  --fw-semibold: 580;            /* Vinted's semibold */
+  --fw-semibold: 600;
+  --fw-bold: 700;
   --fw-display: 800;
-
-  --fs-display: clamp(32px, 4.2vw, 46px);  /* onboarding questions */
-  --lh-display: 1.04;
-  --fs-h1: clamp(26px, 2.6vw, 32px);       /* page titles */
-  --fs-h2: 21px;                           /* section heads, Gabarito 700 */
-  --fs-h3: 16px;                           /* card titles, Inter 580 */
+  --fs-display: clamp(30px, 4vw, 44px);
+  --fs-h1: clamp(24px, 2.4vw, 30px);
+  --fs-h2: 20px;
+  --fs-h3: 16px;
   --fs-lead: 17px;
   --fs-body: 15px;
   --fs-sm: 13px;
   --fs-xs: 12px;
 
-  /* ── Space (4px grid, Vinted's --space scale) ── */
+  /* ── Space: a 4px grid ── */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
-  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
 
-  /* ── Radii: Vinted's small radii for photos and inputs, the owner's big ones for fields ── */
+  /* ── Radii: Marktplaats' small ones for photos and inputs, the owner's big ones for
+       cards and fields. The softer cards are the visible "this is not Marktplaats". ── */
   --r-photo: 8px;
   --r-control: 10px;
-  --r-card: 14px;
-  --r-choice: 16px;
+  --r-card: 16px;
   --r-field: 28px;
   --r-pill: 999px;
 
-  /* ── Elevation: none at rest. Blur only on things that float. ── */
-  --ring: inset 0 0 0 1px var(--c-border);
-  --shadow-float: 0 12px 32px rgba(21, 25, 26, .16), 0 2px 6px rgba(21, 25, 26, .08);
-  --shadow-thumb: 0 1px 2px rgba(21, 25, 26, .16);
+  /* ── Elevation: none at rest. Shadows only on things that float. ── */
+  --shadow-float: 0 12px 32px rgba(10, 13, 18, .16), 0 2px 6px rgba(10, 13, 18, .08);
+  --shadow-low: 0 4px 8px -2px rgba(10, 13, 18, .1);
   --focus: 0 0 0 2px var(--c-page), 0 0 0 4px var(--c-primary);
 
-  /* ── Motion ── */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --dur-press: 80ms;
-  --dur: 180ms;
-  --dur-arrive: 320ms;
+  --dur: 160ms;
 
-  /* ── Layout ── */
-  --container: 1280px;
+  --container: 1200px;
   --gutter: 20px;
   --topbar-h: 60px;
   --tabbar-h: 64px;
-  --photo-ratio: 2 / 3;          /* Vinted's card ratio; listing photos are 2:3 portrait */
 }
 
-/* Dark: Vinted's own dark ramp (research F §7), inverted tints, teal lifted for contrast. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --c-primary: #4aa6b2;
-    --c-primary-rgb: 74, 166, 178;
-    --c-primary-hover: #66b8c3;
-    --c-primary-lip: #164c53;
-    --c-on-primary: #0d1314;
-    --c-primary-medium: #1e6670;
-    --c-primary-light: #134a52;
-    --c-primary-tint: #12302f;
-    --c-ink: #eef2f2;
-    --c-ink-rgb: 238, 242, 242;
-    --c-text-2: #a9b3b4;
-    --c-text-3: #869192;
-    --c-control: #4a5556;
-    --c-control-input: #667273;
-    --c-control-strong: #869192;
-    --c-line: #2a3233;
-    --c-fill: #232a2b;
-    --c-page: #101515;
-    --c-surface: #171d1e;
-    --c-surface-2: #131919;
-    --c-border: rgba(238, 242, 242, .12);
-    --c-border-faint: rgba(238, 242, 242, .07);
-    --c-scrim: rgba(5, 8, 8, .66);
-    --c-on-photo: #ffffff;
-    --c-success: #43b883;
-    --c-success-ink: #6fd0a2;
-    --c-success-tint: #142a1f;
-    --c-success-light: #1d4a33;
-    --c-danger: #ec6b7a;
-    --c-danger-ink: #f39aa4;
-    --c-danger-tint: #2c1a1d;
-    --c-danger-light: #5c303b;
-    --c-amber: #f9bb42;
-    --c-amber-ink: #f6cd7a;
-    --c-amber-tint: #2e2514;
-    --c-amber-light: #4a3a1c;
-    --field-teal: #1d4448;
-    --field-sun: #463920;
-    --field-lilac: #2f2d55;
-    --field-mint: #1c4029;
-    --field-rose: #4a272d;
-    --field-ink: #eef2f2;
-    --s-1: #3987e5; --s-2: #d95926; --s-3: #c98500; --s-4: #d55181;
-    --s-5: #2f9a2f; --s-6: #9085e9; --s-7: #199e70;
-    --st-watching: #43b883;
-    --st-quiet: #869192;
-    --st-stuck: #f0a82a;
-    --st-paused: #869192;
-    --st-blocked: #ec6b7a;
-    --shadow-float: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
-    --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .5);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --c-primary: #4aa6b2;
-  --c-primary-rgb: 74, 166, 178;
-  --c-primary-hover: #66b8c3;
-  --c-primary-lip: #164c53;
-  --c-on-primary: #0d1314;
-  --c-primary-medium: #1e6670;
-  --c-primary-light: #134a52;
-  --c-primary-tint: #12302f;
-  --c-ink: #eef2f2;
-  --c-ink-rgb: 238, 242, 242;
-  --c-text-2: #a9b3b4;
-  --c-text-3: #869192;
-  --c-control: #4a5556;
-  --c-control-input: #667273;
-  --c-control-strong: #869192;
-  --c-line: #2a3233;
-  --c-fill: #232a2b;
-  --c-page: #101515;
-  --c-surface: #171d1e;
-  --c-surface-2: #131919;
-  --c-border: rgba(238, 242, 242, .12);
-  --c-border-faint: rgba(238, 242, 242, .07);
-  --c-scrim: rgba(5, 8, 8, .66);
-  --c-on-photo: #ffffff;
-  --c-success: #43b883;
-  --c-success-ink: #6fd0a2;
-  --c-success-tint: #142a1f;
-  --c-success-light: #1d4a33;
-  --c-danger: #ec6b7a;
-  --c-danger-ink: #f39aa4;
-  --c-danger-tint: #2c1a1d;
-  --c-danger-light: #5c303b;
-  --c-amber: #f9bb42;
-  --c-amber-ink: #f6cd7a;
-  --c-amber-tint: #2e2514;
-  --c-amber-light: #4a3a1c;
-  --field-teal: #1d4448;
-  --field-sun: #463920;
-  --field-lilac: #2f2d55;
-  --field-mint: #1c4029;
-  --field-rose: #4a272d;
-  --field-ink: #eef2f2;
-  --s-1: #3987e5; --s-2: #d95926; --s-3: #c98500; --s-4: #d55181;
-  --s-5: #2f9a2f; --s-6: #9085e9; --s-7: #199e70;
-  --st-watching: #43b883;
-  --st-quiet: #869192;
-  --st-stuck: #f0a82a;
-  --st-paused: #869192;
-  --st-blocked: #ec6b7a;
-  --shadow-float: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
-  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .5);
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

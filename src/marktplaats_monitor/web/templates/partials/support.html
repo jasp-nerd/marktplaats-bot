@@ -1,8 +1,8 @@
-{% import "partials/macros.html" as ui %}
+{% import "partials/macros.html" as ui with context %}
 {#
-  Asking for support, in two shapes. web/support.py says when the card shows.
-  The card sits on Finds after an alert has reached someone; the block is in Settings,
-  a page people open themselves. Neither is ever a pop-up.
+  Asking for support, in two shapes; web/support.py says when the card shows. The card sits
+  on Vondsten after an alert has reached someone; the block is in Settings, a page people
+  open themselves. Neither is ever a pop-up. Needs the `support_links(place)` global.
 #}
 
 {# Ko-fi's own cup, from the button Ko-fi offers for READMEs, drawn here so nothing loads from Ko-fi. #}
@@ -16,79 +16,30 @@
 </svg>
 {%- endmacro %}
 
-{#
-  The card on Finds, in one of three looks (heading, words, tint) so it doesn't turn into
-  wallpaper. Not teal, which the watch band above already is. The logo rather than Mags:
-  the watch band already has him. The thank-you texts swap in after a click.
-#}
-{% macro card(look) -%}
-{% set looks = [
-  ("", "Did it find you something good?", "I'm Jasper, a student, and I build marktplaats-monitor in my spare time. It's free and stays free. A coffee keeps me going, and a star on GitHub helps other people find it."),
-  ("sun", "Glad it's finding things", "marktplaats-monitor is free, with no ads and no account. If it helped, a coffee keeps it going, and a star on GitHub helps other people find it."),
-  ("lilac", "Found while it's still there", "Good listings go fast, and this tells you about them while you can still buy them. I'm a student keeping it free, so a coffee helps, and so does a star."),
-] %}
-{% set tint, heading, pitch = looks[look % looks|length] %}
+{% macro card() -%}
 {% set links = support_links("support-card") %}
-<aside class="support-card{% if tint %} support-card--{{ tint }}{% endif %}" aria-labelledby="support-title" data-support-card
-  data-thanks-coffee="Thank you!|That means a lot. It's what keeps it free for everyone."
-  data-thanks-star="Thanks for the star!|If you'd like to do more, a coffee helps too.">
-  <img class="support-card__logo" src="{{ static('img/icons/favicon.svg') }}" alt="" width="40" height="40">
-  <div class="support-card__body">
-    <h2 class="support-card__title" id="support-title" data-support-title>{{ heading }}</h2>
-    <p data-support-pitch>{{ pitch }}</p>
-    <div class="support-card__actions">
-      <a class="btn btn--kofi" href="{{ links.kofi }}" target="_blank" rel="noopener" data-support-thanks="coffee">{{ kofi_cup(24) }}Buy me a coffee<span class="sr-only"> on Ko-fi</span></a>
-      <a class="btn btn--secondary" href="{{ links.star }}" target="_blank" rel="noopener" data-support-thanks="star">{{ ui.icon("star") }}Star on GitHub</a>
-    </div>
-    <div class="support-card__quiet">
-      <a href="{{ links.issue }}" target="_blank" rel="noopener">Something not right? Tell me</a>
-      <form method="post" action="/support/hide" data-support-hide><button type="submit">Don't show again</button></form>
+<aside class="support card card--pad row row--top" aria-labelledby="support-title">
+  <img src="{{ static('img/icons/favicon.svg') }}" alt="" width="40" height="40">
+  <div class="stack grow">
+    <h2 class="t-h3" id="support-title">{{ t("web.support.title") }}</h2>
+    <p class="t-sm">{{ t("web.support.pitch") }}</p>
+    <div class="btn-row">
+      <a class="btn btn--secondary btn--sm" href="{{ links.kofi }}" target="_blank" rel="noopener">{{ kofi_cup(20) }}{{ t("web.support.coffee") }}</a>
+      <a class="btn btn--ghost btn--sm" href="{{ links.star }}" target="_blank" rel="noopener">{{ ui.icon("star", "i-sm") }}{{ t("web.support.star") }}</a>
+      <form method="post" action="/support/hide"><button class="btn btn--link t-sm" type="submit">{{ t("web.support.hide") }}</button></form>
     </div>
   </div>
 </aside>
 {%- endmacro %}
 
-{#
-  The block at the top of Settings' last part. One-off gifts, which people give more
-  readily than a monthly one. Ko-fi has no link that fills in an amount, so it says the
-  amount is chosen there. The free ways to help sit beside it, each offered once on the page.
-#}
 {% macro block(place) -%}
 {% set links = support_links(place) %}
-{% set tiers = [
-  ("Any amount", "You choose", "wave", "sun"),
-  ("Keeps it working", "€5 once", "parcel", "lilac"),
-  ("Keeps it getting better", "€10 once", "cheer", "mint"),
-] %}
-<section class="support" aria-labelledby="support-block-title">
-  <div class="support__story">
-    {{ ui.mags("wave", "support__mags") }}
-    <div>
-      <h2 class="support__title" id="support-block-title">Help keep it free</h2>
-      <p>I'm a student and build marktplaats-monitor in my free time. It has no ads, and it stays free. If it got you a good find, you can buy me a coffee.</p>
-    </div>
+<div class="card card--pad stack">
+  <p>{{ t("web.support.block") }}</p>
+  <div class="btn-row">
+    <a class="btn btn--secondary" href="{{ links.kofi }}" target="_blank" rel="noopener">{{ kofi_cup(22) }}{{ t("web.support.coffee") }}</a>
+    <a class="btn btn--ghost" href="{{ links.star }}" target="_blank" rel="noopener">{{ ui.icon("star", "i-sm") }}{{ t("web.support.star") }}</a>
+    <a class="btn btn--ghost" href="{{ links.issue }}" target="_blank" rel="noopener">{{ ui.icon("flag", "i-sm") }}{{ t("web.support.issue") }}</a>
   </div>
-  <ul class="tiers">
-    {% for name, note, pose, field in tiers %}
-    <li><a href="{{ links.kofi }}" target="_blank" rel="noopener">
-      <span class="tier__art tier__art--{{ field }}" aria-hidden="true">
-        <svg class="tier__heart tier__heart--a" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.1C1.3 8.6 3.4 5 7 5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.7 3.6 4.4 6.9C19.5 16.4 12 21 12 21z"/></svg>
-        <svg class="tier__heart tier__heart--b" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.4-9.1C1.3 8.6 3.4 5 7 5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.7 3.6 4.4 6.9C19.5 16.4 12 21 12 21z"/></svg>
-        <img class="tier__mags" src="{{ static('img/mags/mags-' ~ pose ~ '.webp') }}" alt="" loading="lazy" decoding="async">
-        {{ kofi_cup(44) }}
-      </span>
-      <span class="tier__name">{{ name }}</span>
-      <span class="tier__amount num">{{ note }}</span>
-    </a></li>
-    {% endfor %}
-  </ul>
-  <p class="support__small">These open Ko-fi, where you pick the amount.</p>
-  <div class="support__other">
-    <span>No money needed: a star on GitHub, or the link sent to a friend, helps others find it.</span>
-    <span class="support__links">
-      <a class="btn btn--secondary btn--sm" href="{{ links.star }}" target="_blank" rel="noopener">{{ ui.icon("star", "i-sm") }}Star on GitHub</a>
-      <button class="btn btn--secondary btn--sm" type="button" data-copy="{{ links.website }}">{{ ui.icon("copy", "i-sm") }}Copy the link</button>
-    </span>
-  </div>
-</section>
+</div>
 {%- endmacro %}

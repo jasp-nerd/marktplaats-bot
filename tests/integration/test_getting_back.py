@@ -4,6 +4,7 @@ that lead back to the dashboard from a phone."""
 from __future__ import annotations
 
 import asyncio
+import html
 import sys
 from pathlib import Path
 from typing import Any
@@ -207,7 +208,11 @@ async def test_with_phone_access_on_alerts_link_this_computer_on_the_network(
 
 @pytest.fixture
 def dashboard(tmp_path: Path, repo: Repo) -> Any:
-    with TestClient(create_app(_settings(tmp_path), repo), client=LOCAL_CLIENT) as client:
+    with TestClient(
+        create_app(_settings(tmp_path), repo),
+        client=LOCAL_CLIENT,
+        headers={"Accept-Language": "en"},
+    ) as client:
         yield client
 
 
@@ -215,7 +220,7 @@ def test_stop_in_settings_stops_and_says_how_to_start_again(
     dashboard: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("marktplaats_monitor.web.routes.settings_page.in_container", lambda: False)
-    assert 'data-action="/settings/stop"' in dashboard.get("/settings").text
+    assert 'action="/settings/stop"' in dashboard.get("/settings").text
 
     page = dashboard.post("/settings/stop").text
 
@@ -234,7 +239,7 @@ def test_the_installed_app_has_a_name_an_offline_page_and_a_service_worker(
     manifest = dashboard.get("/manifest.webmanifest").json()
     assert manifest["short_name"] == "marktplaats-monitor"
     assert manifest["id"] == "/"
-    assert "isn't running" in dashboard.get("/offline").text
+    assert "isn't running" in html.unescape(dashboard.get("/offline").text)
     assert "caches.match" in dashboard.get("/sw.js").text
 
 
@@ -251,19 +256,20 @@ def test_settings_offers_login_start_and_keeping_the_mac_awake(
     monkeypatch.setattr("marktplaats_monitor.web.core.in_container", lambda: False)
 
     page = dashboard.get("/settings").text
-    assert 'data-setting="start_at_login" checked' in page
-    assert 'data-setting="keep_awake"' in page
+    assert 'name="start_at_login" checked' in page
+    assert 'name="keep_awake"' in page
 
-    assert dashboard.post("/settings", data={"key": "start_at_login", "value": "0"}).json() == {
-        "ok": True
-    }
+    assert dashboard.post("/settings", data={"start_at_login": "off"}).json()["ok"] is True
     assert switched == [False]
-    dashboard.post("/settings", data={"key": "keep_awake", "value": "0"})
-    assert 'data-setting="keep_awake" checked' not in dashboard.get("/settings").text
+    dashboard.post("/settings", data={"keep_awake": "off"})
+    assert 'name="keep_awake" checked' not in dashboard.get("/settings").text
 
 
-def test_without_an_installer_service_there_is_no_login_switch(dashboard: TestClient) -> None:
-    assert 'data-setting="start_at_login"' not in dashboard.get("/settings").text
+def test_without_an_installer_service_there_is_no_login_switch(
+    dashboard: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(control, "starts_at_login", lambda *_, **__: None)
+    assert 'name="start_at_login"' not in dashboard.get("/settings").text
 
 
 async def test_a_new_install_keeps_the_mac_awake_by_default(tmp_path: Path, repo: Repo) -> None:

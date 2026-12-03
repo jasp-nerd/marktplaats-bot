@@ -1,32 +1,26 @@
-{% import "partials/macros.html" as ui %}
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sign in · marktplaats-monitor</title>
-  {% include "partials/head.html" %}
-</head>
-<body>
-{% include "partials/icons.svg" %}
-<main class="login" id="main">
-  <div class="field-panel field-panel--teal login__card">
-    <span class="brand login__brand"><span class="brand__name"><span>vinted-</span>bot</span></span>
-    {{ ui.mags("head", "login__mags") }}
-    <form class="card login__form" method="post" action="/login">
-      <input type="hidden" name="next" value="{{ next }}">
-      <h1 class="t-h1">Welcome back</h1>
-      <p>This marktplaats-monitor has a password. You only need it once per browser.</p>
-      <div class="field">
-        <label class="label" for="password">Password</label>
-        <div class="affix affix--end"><input class="input" id="password" name="password" type="password" autocomplete="current-password"{% if error %} aria-invalid="true" aria-describedby="pw-err"{% endif %} autofocus><button class="btn btn--ghost btn--sm affix__btn" type="button" data-show-password="password" aria-pressed="false">{{ ui.icon("eye", "i-sm") }}<span>Show</span></button></div>
-        {% if error %}<p class="help help--error" id="pw-err">{{ ui.icon("circle-alert") }}<span>{{ error }}</span></p>{% endif %}
-      </div>
-      <button class="btn btn--primary btn--lg btn--block" type="submit">Sign in</button>
-      <details class="faq"><summary>{{ ui.icon("circle-help", "i-sm") }}Forgot it?</summary><div class="prose">{% if from_env and container %}<p>It's the MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN setting in the <span class="code">environment:</span> section of the container's docker-compose.yml, or in the app's settings in a NAS app store. Look it up there, or change it and run <span class="code">docker compose up -d</span> (a plain restart keeps the old one).</p>{% elif from_env %}<p>It's the MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN setting on the computer running marktplaats-monitor (in its environment or its .env file). Look it up there, or change it and restart.</p>{% elif container %}<p>On the machine running the container, in the folder with its docker-compose.yml, run <span class="code">docker compose exec marktplaats-monitor marktplaats-monitor reset-password</span>. From a NAS app store, open the container's console there and run <span class="code">marktplaats-monitor reset-password</span>. It prints a new password and signs every browser out.</p>{% else %}<p>On the computer running marktplaats-monitor, open a terminal and run <span class="code">marktplaats-monitor reset-password</span>. It prints a new password and signs every browser out.</p>{% endif %}</div></details>
-    </form>
-  </div>
-</main>
-<script src="{{ static('js/app.js') }}" defer></script>
-</body>
-</html>
+{% extends "bare.html" %}
+{#
+  Sign in. Context: next (where to go after), error (message) or None,
+  from_env (the password comes from MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN), container (Docker).
+#}
+{% block title %}{{ t("web.login.title") }}{% endblock %}
+{% block content %}
+<div class="bare__card field-panel field-panel--blue">
+  {{ ui.rein("head", "rein--sm") }}
+  <form class="card card--pad stack" method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <h1 class="t-h1">{{ t("web.login.h1") }}</h1>
+    <p>{{ t("web.login.lead") }}</p>
+    <div class="field">
+      <label class="label" for="password">{{ t("web.login.password") }}</label>
+      <div class="affix"><input class="input" id="password" name="password" type="password" autocomplete="current-password"{% if error %} aria-invalid="true" aria-describedby="pw-err"{% endif %} autofocus><button class="btn btn--ghost btn--sm" type="button" data-reveal="password">{{ ui.icon("eye", "i-sm") }}{{ t("web.common.show_password") }}</button></div>
+      {% if error %}<p class="help help--error" id="pw-err">{{ ui.icon("circle-alert", "i-sm") }}<span>{{ error }}</span></p>{% endif %}
+    </div>
+    <button class="btn btn--primary btn--lg btn--block" type="submit">{{ t("web.login.submit") }}</button>
+    <details class="more">
+      <summary>{{ t("web.login.forgot") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+      <p class="t-sm">{% if from_env and container %}{{ t("web.login.forgot_env_docker") }}{% elif from_env %}{{ t("web.login.forgot_env") }}{% elif container %}{{ t("web.login.forgot_docker") }}{% else %}{{ t("web.login.forgot_local") }}{% endif %}</p>
+    </details>
+  </form>
+</div>
+{% endblock %}

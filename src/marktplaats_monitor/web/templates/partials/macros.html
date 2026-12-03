@@ -1,87 +1,114 @@
-{# Shared building blocks. Import with: {% import "partials/macros.html" as ui %} #}
+{#
+  Shared building blocks. Import with: {% import "partials/macros.html" as ui with context %}
+  ("with context" so `t` and the filters know the page's language).
+#}
 
 {% macro icon(name, cls="") -%}
 <svg class="i {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>
 {%- endmacro %}
 
-{# Mags is decorative everywhere: the text next to him always says the same thing. #}
-{% macro mags(pose, cls="", w=None) -%}
-<img class="mags {{ cls }}" src="{{ static('img/mags/mags-' ~ pose ~ '.webp') }}" alt=""{% if w %} width="{{ w }}"{% endif %} loading="lazy" decoding="async">
+{# Rein is decorative everywhere: the text next to him always says the same thing. Poses:
+   ai, alert, cheer, find, head, point, sleep, think, watch, wave, worried. #}
+{% macro rein(pose, cls="") -%}
+<img class="rein {{ cls }}" src="{{ static('img/rein/rein-' ~ pose ~ '.webp') }}" alt="" loading="lazy" decoding="async">
 {%- endmacro %}
 
-{% macro status(st, label) -%}
-<span class="status status--{{ st }}">{{ label }}</span>
+{# A search's health in one word: watching, quiet, stuck, stale, paused, blocked. #}
+{% macro status(st) -%}
+<span class="status status--{{ st }}">{{ t("web.status." ~ st) }}</span>
 {%- endmacro %}
 
+{# A search as a chip: s.color is its colour number (1 to 7), s.name its name. #}
 {% macro schip(s) -%}
-<span class="schip" style="--sc: {{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></span>
+<span class="schip sc-{{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></span>
 {%- endmacro %}
 
-{% macro dest_icon(kind) -%}
+{% macro dest_logo(kind) -%}
 {%- set m = {"discord": "message-circle", "telegram": "send", "ntfy": "smartphone", "browser": "monitor", "apprise": "mail", "webhook": "webhook"} -%}
-{{ icon(m.get(kind, "bell")) }}
+<span class="dest__logo dest__logo--{{ kind }}">{{ icon(m.get(kind, "bell")) }}</span>
 {%- endmacro %}
 
 {% macro field_error(errors, key) -%}
-{% if errors and errors.get(key) %}<p class="help help--error" id="err-{{ key }}">{{ icon("circle-alert") }}<span>{{ errors[key] }}</span></p>{% endif %}
+{% if errors and errors.get(key) %}<p class="help help--error" id="err-{{ key }}">{{ icon("circle-alert", "i-sm") }}<span>{{ errors[key] }}</span></p>{% endif %}
 {%- endmacro %}
 
 {% macro invalid(errors, key) -%}
 {% if errors and errors.get(key) %} aria-invalid="true" aria-describedby="err-{{ key }}"{% endif %}
 {%- endmacro %}
 
+{# A euro amount typed as "275" or "12,50". value is whole cents or None. #}
+{% macro euro_input(id, name, value, errors=None, placeholder="") -%}
+<span class="affix"><span class="affix__unit">€</span><input class="input num" id="{{ id }}" name="{{ name }}" inputmode="decimal" autocomplete="off" value="{{ value|amount }}" placeholder="{{ placeholder }}" data-money{{ invalid(errors, name) }}></span>
+{%- endmacro %}
+
 {#
-  The listing card. Only id, title, price, total, url, age and search are guaranteed:
-  Vinted's 2026 catalog often leaves out brand, size, condition, seller rating and extra
-  photos. Every optional line simply disappears, and the card still reads as complete.
+  The AI's word on a listing, as a chip. ai: {decision: "alert"|"maybe"|"skip"|None,
+  pending: bool}. A pending verdict says so; the alert itself never waits for it.
 #}
-{% macro item_card(it, extra_cls="", lazy=True, show_search=True) -%}
-<article class="item {{ extra_cls }}{% if it.is_new %} is-fresh{% endif %}" data-item-id="{{ it.id }}" data-seq="{{ it.seq }}" data-search="{{ it.search.id }}" data-deal="{{ 1 if it.deal_pct else 0 }}" data-tld="{{ it.tld }}" data-seller="{{ it.seller_id or '' }}">
-  <div class="item__media" style="--dominant: {{ it.dominant or 'var(--c-fill)' }}">
-    {% if it.photo %}
-    <img src="{{ it.photo }}" alt=""{% if lazy %} loading="lazy"{% endif %} decoding="async" referrerpolicy="no-referrer">
-    {% else %}
-    <div class="ph">{{ icon("shirt") }}</div>
+{% macro ai_chip(ai) -%}
+{% if ai.pending %}<span class="badge badge--ai-wait">{{ icon("sparkles") }}{{ t("web.ai.pending") }}</span>
+{% elif ai.decision %}<span class="badge badge--ai-{{ ai.decision }}">{{ icon("sparkles") }}{{ t("web.ai.decision." ~ ai.decision) }}</span>{% endif %}
+{%- endmacro %}
+
+{#
+  One listing, as a Marktplaats-like row (or a tile in grid view; the CSS decides).
+  it: see the context contract at the top of index.html. Only id, item_id, title, url,
+  price_type, when and search are guaranteed; every other line disappears when missing,
+  and the row still reads as complete.
+#}
+{% macro listing(it, lazy=True, show_search=True) -%}
+<article class="lst{% if it.is_new %} is-fresh{% endif %}" data-item-id="{{ it.id }}" data-seller="{{ it.seller_id or '' }}" data-url="{{ it.url }}"{% if it.deal_pct %} data-deal{% endif %}>
+  <a class="lst__photo" href="{{ it.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+    {% if it.photo %}<img src="{{ it.photo }}" alt=""{% if lazy %} loading="lazy"{% endif %} decoding="async" referrerpolicy="no-referrer">
+    {% else %}<span class="ph">{{ icon("image", "i-lg") }}</span>{% endif %}
+    {% if it.photo_count and it.photo_count > 1 %}<span class="lst__count">{{ icon("image") }}{{ it.photo_count }}</span>{% endif %}
+    {% if it.is_new %}<span class="lst__flags"><span class="badge badge--new">{{ t("web.feed.new") }}</span></span>{% endif %}
+  </a>
+  <div class="lst__main">
+    <h3 class="lst__title"><a href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a></h3>
+    {% if it.description %}<p class="lst__desc">{{ it.description }}</p>{% endif %}
+    {% if it.condition or it.delivery %}
+    <ul class="lst__facts">
+      {% if it.condition %}<li>{{ icon("tag") }}{{ it.condition }}</li>{% endif %}
+      {% if it.delivery %}<li>{{ icon("truck") }}{{ it.delivery }}</li>{% endif %}
+    </ul>
     {% endif %}
-    <a class="item__open" href="{{ it.url }}" target="_blank" rel="noopener" data-quickview aria-label="{{ it.title }}, {{ it.total }} including fees. Show details"></a>
-    <div class="item__flags">
-      {% if it.is_new %}<span class="badge badge--new">New</span>{% endif %}
-      {% if it.deal_pct %}<span class="badge badge--deal" title="{{ it.deal_pct }}% under the typical price{% if it.typical %} of {{ it.typical }}{% endif %}">{{ icon("trending-down") }}<span class="hide-sm">{{ it.deal_pct }}% under typical</span><span class="show-sm">&minus;{{ it.deal_pct }}%</span></span>{% endif %}
-    </div>
-    <button class="item__more" type="button" aria-label="More for {{ it.title }}" aria-haspopup="menu" aria-expanded="false" data-menu="item-menu">{{ icon("ellipsis") }}</button>
-    <button class="item__save" type="button" aria-label="Save {{ it.title }}" aria-pressed="{{ 'true' if it.saved else 'false' }}" data-toggle-save>{{ icon("heart") }}</button>
-  </div>
-  <div class="item__body">
-    <p class="item__title" title="{{ it.title }}">{{ it.title }}</p>
-    {% if it.meta %}<p class="item__meta">{{ it.meta }}</p>{% endif %}
-    {% if it.deal_pct %}<span class="badge badge--deal item__inline-deal">{{ icon("trending-down") }}{{ it.deal_pct }}% under typical</span>{% endif %}
-    <div class="item__prices">
-      <span class="item__base"><span>{{ it.price }}</span>{% if it.rating %}<span class="item__seller" title="Seller rating, {{ it.reviews or 0 }} reviews">{{ icon("star") }}{{ "%.1f"|format(it.rating) }}{% if it.reviews %} ({{ it.reviews }}){% endif %}</span>{% endif %}</span>
-      <span class="item__total">{{ it.total }} <small>incl. fees</small>{{ icon("shield-check") }}</span>
-    </div>
-    <div class="item__foot">
-      {% if show_search %}{{ schip(it.search) }}{% else %}<span></span>{% endif %}
-      <time datetime="{{ it.found_at }}" title="When we found it">{{ it.age }}</time>
+    <div class="lst__chips">
+      {% if show_search %}{{ schip(it.search) }}{% endif %}
+      {% if it.seller_business %}<span class="badge badge--biz">{{ icon("building-2") }}{{ t("web.feed.business") }}</span>{% else %}<span class="badge badge--muted">{{ t("web.feed.private") }}</span>{% endif %}
+      {% if it.promoted %}<span class="badge badge--top">{{ t("web.feed.promoted") }}</span>{% endif %}
+      {% if it.deal_pct %}<span class="badge badge--deal" title="{{ t('web.feed.deal_title', pct=it.deal_pct) }}">{{ icon("trending-down") }}{{ t("web.feed.deal", pct=it.deal_pct) }}</span>{% endif %}
+      {% if it.ai %}{{ ai_chip(it.ai) }}{% endif %}
     </div>
   </div>
-  <div class="item__list-actions">
-    <button class="btn btn--icon btn--sm" type="button" aria-label="Save {{ it.title }}" data-toggle-save aria-pressed="{{ 'true' if it.saved else 'false' }}">{{ icon("heart") }}</button>
-    <a class="btn btn--icon btn--sm" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="Open on Vinted">{{ icon("external-link") }}</a>
+  <div class="lst__side">
+    <p class="lst__price">{{ it.price_cents|price(it.price_type) }}</p>
+    {% if it.old_price_cents %}<p class="lst__was">{{ it.old_price_cents|money }}</p>{% endif %}
+    <p class="lst__when"><time{% if it.found_at %} datetime="{{ it.found_at }}"{% endif %}>{{ it.when }}</time></p>
+    {% if it.city or it.distance_m is not none %}<p class="lst__where">{% if it.distance_m is not none %}{{ it.distance_m|km }}{% if it.city %}, {% endif %}{% endif %}{{ it.city or "" }}</p>{% endif %}
+    {% if it.seller_name %}<p class="lst__seller">{{ it.seller_name }}</p>{% endif %}
+    <div class="lst__actions">
+      <button class="btn btn--icon" type="button" data-act="save" aria-pressed="{{ 'true' if it.saved else 'false' }}" aria-label="{{ t('web.feed.save') }}" title="{{ t('web.feed.save') }}">{{ icon("heart") }}</button>
+      <button class="btn btn--icon" type="button" data-act="hide" aria-label="{{ t('web.feed.hide') }}" title="{{ t('web.feed.hide') }}">{{ icon("eye-off") }}</button>
+      <button class="btn btn--icon" type="button" data-menu="item-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{{ t('web.feed.more') }}" title="{{ t('web.feed.more') }}">{{ icon("ellipsis") }}</button>
+    </div>
   </div>
+  {% if it.ai and it.ai.summary %}
+  <div class="lst__ai">
+    <p>{{ it.ai.summary }}{% if it.ai.fair_low_cents and it.ai.fair_high_cents %} <span class="t-3">{{ t("web.ai.fair_range", low=it.ai.fair_low_cents|money, high=it.ai.fair_high_cents|money) }}</span>{% endif %}</p>
+  </div>
+  {% endif %}
 </article>
 {%- endmacro %}
 
-{% macro spark(points, w=120, h=32, cls="") -%}
-{%- set lo = points|min -%}{%- set hi = points|max -%}{%- set span = (hi - lo) or 1 -%}
+{#
+  A bar chart as SVG, so the heights are attributes rather than inline styles.
+  points: list of numbers; labels: same length, may be empty strings.
+#}
+{% macro bars(points, labels, title) -%}
+{%- set hi = (points|max) or 1 -%}
 {%- set n = points|length -%}
-<svg class="{{ cls }}" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="none" aria-hidden="true">
-  {%- set ns = namespace(d="") -%}
-  {%- for p in points -%}
-    {%- set x = (loop.index0 * (w - 4) / ((n - 1) or 1) + 2)|round(1) -%}
-    {%- set y = (h - 4 - (p - lo) / span * (h - 8))|round(1) -%}
-    {%- set ns.d = ns.d ~ ("M" if loop.first else "L") ~ x ~ " " ~ y ~ " " -%}
-  {%- endfor -%}
-  <path d="{{ ns.d }}L{{ w - 2 }} {{ h }} L2 {{ h }} Z" fill="var(--c-primary)" opacity=".1"/>
-  <path d="{{ ns.d }}" fill="none" stroke="var(--c-primary)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+<svg class="chart" viewBox="0 0 {{ n * 20 }} 100" preserveAspectRatio="none" role="img" aria-label="{{ title }}">
+  {% for p in points %}<rect x="{{ loop.index0 * 20 + 4 }}" y="{{ 100 - (p / hi * 96)|round(1) }}" width="12" height="{{ (p / hi * 96)|round(1) if p else 0.5 }}" rx="2"><title>{{ labels[loop.index0] }}: {{ p }}</title></rect>{% endfor %}
 </svg>
 {%- endmacro %}

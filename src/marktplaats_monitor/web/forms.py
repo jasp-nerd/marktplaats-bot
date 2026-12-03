@@ -1,55 +1,52 @@
-"""Reading the search editor and the setup's search step.
+"""The search editor's form, both ways: a stored search as the fields it shows, and the
+posted fields as a `SearchDraft`.
 
-A form comes back as plain strings. This turns them into a search the repository will
-accept, or into a message per field that the page shows next to that field, so a typo
-never becomes a 422 page or a half-saved search. The same checks run again in the
-repository before anything is written.
+The field names are `rules.SearchFilters` and `SearchDraft`'s own, so nothing is renamed on
+the way; what the form says differently (euros typed as "12,50", kilometres, a colour
+slot 1-7, one subcategory) is turned into the model's units here. Validation itself is the
+model's: a bad value raises `InvalidInputError` naming its field, and `message` puts that
+in the reader's words.
 """
 
 from __future__ import annotations
 
-import json
+import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from typing import Any
-from urllib.parse import urlencode
+from typing import Any, Final, get_args
 
-from marktplaats_monitor.db.repo import Query
-from marktplaats_monitor.engine import validation
-from marktplaats_monitor.engine.validation import InvalidInputError
-from marktplaats_monitor.marktplaats import urls
+from marktplaats_monitor import validation
+from marktplaats_monitor.botctl.commands import parse_postcode
+from marktplaats_monitor.db.models import Search
+from marktplaats_monitor.i18n import Language, t
+from marktplaats_monitor.marktplaats import taxonomy
+from marktplaats_monitor.marktplaats.errors import InvalidSearchError
+from marktplaats_monitor.marktplaats.models import PriceType, SiteKey
+from marktplaats_monitor.marktplaats.urls import SearchSpec, search_url
+from marktplaats_monitor.rules import QUIET_MODES, SearchDraft, SearchFilters, checked
+from marktplaats_monitor.web import views
 
-# The filters the editor shows as their own controls. Anything else a pasted link carries
-# (materials, patterns, price_to...) is kept as it was, so editing never broadens a search.
-BUILDER_LISTS = ("catalog_ids", "brand_ids", "size_ids", "status_ids", "color_ids")
-_MANAGED = {"search_text", "order", *BUILDER_LISTS}
-
-INTERVAL_PRESETS = (1, 3, 5, 10, 30, 60, 300, 900)
-
-
-@dataclass
-class SearchForm:
-    """What the editor shows: the values as typed, and what is wrong with them."""
-
-    values: dict[str, Any]
-    errors: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class ParsedSearch:
-    """A search ready to store."""
-
-    name: str
-    url: str
-    tld: str
-    params: dict[str, str]
-    poll_interval_s: int
-    filters: dict[str, Any]
-    destination_ids: list[int]
-
-
-def _ids(raw: str) -> str:
-    return ",".join(part.strip() for part in raw.split(",") if part.strip().isdigit())
+# How often to check, offered as chips; the default is the second.
+INTERVALS: Final = (2, 5, 10, 30, 60, 300)
+# The price types worth choosing between, in the order Marktplaats lists them.
+PRICE_TYPE_CHOICES: Final[tuple[PriceType, ...]] = (
+    "FIXED",
+    "MIN_BID",
+    "FAST_BID",
+    "SEE_DESCRIPTION",
+    "FREE",
+    "EXCHANGE",
+    "NOTK",
+)
+_SWITCHES: Final = (
+    "skip_business",
+    "skip_promoted",
+    "skip_reserved",
+    "skip_wanted",
+    "require_photos",
+    "skip_with_bids",
+)
+_SITES: Final[tuple[str, ...]] = get_args(SiteKey)
+_ON: Final = frozenset({"1", "on", "true", "yes"})
 
 
 def _text(form: Mapping[str, Any], key: str) -> str:
@@ -59,310 +56,334 @@ def _text(form: Mapping[str, Any], key: str) -> str:
 
 def _list(form: Any, key: str) -> list[str]:
     if hasattr(form, "getlist"):
-        return [str(value) for value in form.getlist(key)]
+        raw = form.getlist(key)
+    else:
+        value = form.get(key)
+        raw = value if isinstance(value, list) else [] if value is None else [value]
+    return [str(item).strip() for item in raw if str(item).strip()]
+
+
+def _int(raw: str) -> int | None:
+    return int(raw) if raw.isdigit() else None
+
+
+def _on(form: Mapping[str, Any], key: str) -> bool:
     value = form.get(key)
-    if isinstance(value, list):
-        return [str(v) for v in value]
-    return [str(value)] if value else []
+    if isinstance(value, bool):
+        return value
+    return isinstance(value, str) and value.strip().lower() in _ON
 
 
-def default_values(*, tld: str, interval: int, color: str) -> dict[str, Any]:
-    """An empty editor for a new search."""
+def blank(site: SiteKey = "nl") -> dict[str, Any]:
+    """The fields of a new search."""
+    defaults = SearchFilters()
     return {
         "name": "",
-        "tld": tld,
-        "link": "",
-        "search_text": "",
-        **dict.fromkeys(BUILDER_LISTS, ""),
-        "labels": "{}",
-        "extra_params": "{}",
+        "url": "",
+        "site": site,
+        "query": "",
+        "l1_category_id": None,
+        "l2_category_id": None,
+        "postcode": "",
+        "distance_km": None,
+        "attr_ids": set(),
         "include_terms": "",
-        "banned_keywords": "",
+        "include_scope": defaults.include_scope,
+        "exclude_terms": "",
+        "exclude_scope": defaults.exclude_scope,
         "regex": "",
-        "min_total_price": "",
-        "max_total_price": "",
-        "deal_on": False,
-        "deal_only_pct": "20",
-        "seller_min_rating": "",
-        "seller_min_reviews": "",
-        "skip_unrated_sellers": False,
-        "countries": [],
-        "interval": str(interval),
-        "max_age_min": "",
-        "quiet_on": False,
-        "quiet_start": "23:00",
-        "quiet_end": "07:30",
-        "quiet_mode": "hold",
-        "dest": [],
-        "color": color,
+        "min_price_cents": None,
+        "max_price_cents": None,
+        "price_types": [],
+        **{key: getattr(defaults, key) for key in _SWITCHES},
+        "seller_min_age_days": None,
+        "deal_only_pct": None,
+        "interval_s": validation.RECOMMENDED_INTERVAL_S,
+        "quiet_start": None,
+        "quiet_end": None,
+        "quiet_mode": defaults.quiet_mode,
+        "color": None,
         "tags": "",
         "notes": "",
-        "extra_tlds": [],
-        "resale_price": "",
-        "resale_fee_pct": "",
-        "resale_shipping": "",
-        "min_margin": "",
-        "resume": False,
+        "ai_wish": "",
+        "ai_mode": "off",
+        "ai_photos": False,
+        "route_all": True,
+        "dest_ids": set(),
     }
 
 
-def values_from_query(query: Query, routes: list[int]) -> dict[str, Any]:
-    """The editor filled in from a stored search."""
-    params = query.params
+def from_spec(spec: SearchSpec, values: dict[str, Any]) -> dict[str, Any]:
+    """The "what" fields filled from a search's request."""
     return {
-        "name": query.name,
-        "tld": query.tld,
-        "link": "",
-        "search_text": params.get("search_text", ""),
-        **{key: params.get(key, "") for key in BUILDER_LISTS},
-        "labels": "{}",
-        "extra_params": json.dumps({k: v for k, v in params.items() if k not in _MANAGED}),
-        "include_terms": ",".join(query.include_terms),
-        "banned_keywords": ",".join(query.banned_keywords),
-        "regex": query.regex or "",
-        "min_total_price": _plain(query.min_total_price),
-        "max_total_price": _plain(query.max_total_price),
-        "deal_on": query.deal_only_pct is not None,
-        "deal_only_pct": str(query.deal_only_pct or 20),
-        "seller_min_rating": f"{query.seller_min_rating:g}" if query.seller_min_rating else "",
-        "seller_min_reviews": str(query.seller_min_reviews or ""),
-        "skip_unrated_sellers": query.skip_unrated_sellers,
-        "countries": list(query.countries or []),
-        "interval": str(query.poll_interval_s),
-        "max_age_min": str(query.max_age_min or ""),
-        "quiet_on": query.quiet_start is not None,
-        "quiet_start": query.quiet_start or "23:00",
-        "quiet_end": query.quiet_end or "07:30",
-        "quiet_mode": query.quiet_mode,
-        "dest": [str(destination_id) for destination_id in routes],
-        "color": query.color or "",
-        "tags": ",".join(query.tags),
-        "notes": query.notes or "",
-        "extra_tlds": list(query.extra_tlds),
-        "resale_price": _plain(query.resale_price),
-        "resale_fee_pct": f"{query.resale_fee_pct:g}" if query.resale_fee_pct is not None else "",
-        "resale_shipping": _plain(query.resale_shipping),
-        "min_margin": _plain(query.min_margin),
-        "resume": False,
+        **values,
+        "site": spec.site,
+        "query": spec.query or "",
+        "l1_category_id": spec.l1_category_id,
+        "l2_category_id": spec.l2_category_ids[0] if spec.l2_category_ids else None,
+        "postcode": spec.postcode or "",
+        "distance_km": spec.distance_m // 1000 if spec.distance_m else None,
+        "attr_ids": set(spec.attributes_by_id),
     }
 
 
-def values_from_link(link: str, base: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
-    """Prefill the editor from a pasted Vinted link. Returns the values and any problem."""
-    try:
-        normalised = urls.normalise_search_url(link)
-    except urls.InvalidSearchURLError as exc:
-        return {**base, "link": link}, _sentence(str(exc))
-    tld = urls.extract_tld(normalised)
-    params = urls.parse_search_params(normalised)
-    values = {
-        **base,
-        "tld": tld,
-        "search_text": params.get("search_text", ""),
-        **{key: params.get(key, "") for key in BUILDER_LISTS},
-        "extra_params": json.dumps({k: v for k, v in params.items() if k not in _MANAGED}),
-    }
-    return values, None
-
-
-def _plain(amount: Any) -> str:
-    return "" if amount is None else f"{amount:f}".rstrip("0").rstrip(".")
-
-
-def _sentence(message: str) -> str:
-    message = message.strip()
-    return message[:1].upper() + message[1:] if message else message
-
-
-def values_from_form(form: Any) -> dict[str, Any]:
-    """The editor's values as posted, for showing them again next to any errors."""
-    values: dict[str, Any] = {
-        key: _text(form, key)
-        for key in (
-            "name",
-            "tld",
-            "link",
-            "search_text",
-            *BUILDER_LISTS,
-            "labels",
-            "extra_params",
-            "include_terms",
-            "banned_keywords",
-            "regex",
-            "min_total_price",
-            "max_total_price",
-            "deal_only_pct",
-            "seller_min_rating",
-            "seller_min_reviews",
-            "interval",
-            "max_age_min",
-            "quiet_start",
-            "quiet_end",
-            "quiet_mode",
-            "color",
-            "tags",
-            "notes",
-            "resale_price",
-            "resale_fee_pct",
-            "resale_shipping",
-            "min_margin",
-        )
-    }
-    for flag in ("deal_on", "skip_unrated_sellers", "quiet_on", "resume"):
-        values[flag] = bool(_text(form, flag))
-    for many in ("countries", "dest", "extra_tlds"):
-        values[many] = _list(form, many)
-    values["labels"] = values["labels"] or "{}"
-    values["extra_params"] = values["extra_params"] or "{}"
+def from_search(search: Search, dest_ids: list[int]) -> dict[str, Any]:
+    """The fields of a stored search, as the editor shows them."""
+    filters = search.filters
+    values = from_spec(search.spec, blank(search.site))
+    values.update(
+        {
+            "name": search.name,
+            "url": search.source_url,
+            "include_terms": ", ".join(filters.include_terms),
+            "include_scope": filters.include_scope,
+            "exclude_terms": ", ".join(filters.exclude_terms),
+            "exclude_scope": filters.exclude_scope,
+            "regex": filters.regex or "",
+            "min_price_cents": filters.min_price_cents,
+            "max_price_cents": filters.max_price_cents,
+            "price_types": list(filters.price_types),
+            **{key: getattr(filters, key) for key in _SWITCHES},
+            "seller_min_age_days": filters.seller_min_age_days,
+            "deal_only_pct": filters.deal_only_pct,
+            "interval_s": search.interval_s,
+            "quiet_start": filters.quiet_start,
+            "quiet_end": filters.quiet_end,
+            "quiet_mode": filters.quiet_mode,
+            "color": views.color_slot(search.color),
+            "tags": ", ".join(search.tags),
+            "notes": search.notes or "",
+            "ai_wish": search.ai_wish or "",
+            "ai_mode": search.ai_mode,
+            "ai_photos": search.ai_photos,
+            "route_all": search.route_all,
+            "dest_ids": set(dest_ids),
+        }
+    )
     return values
 
 
-def _params(values: dict[str, Any]) -> tuple[str, dict[str, str]]:
-    """The site and Vinted parameters the form describes. Raises InvalidInputError."""
-    if values["link"]:
-        try:
-            normalised = urls.normalise_search_url(values["link"])
-        except urls.InvalidSearchURLError as exc:
-            raise InvalidInputError("link", _sentence(str(exc))) from exc
-        return urls.extract_tld(normalised), urls.parse_search_params(normalised)
-
-    tld = values["tld"].lower().removeprefix("vinted.")
-    if tld not in urls.KNOWN_TLDS:
-        raise InvalidInputError("tld", "Pick one of Vinted's country sites.")
-    try:
-        extra = json.loads(values["extra_params"])
-    except ValueError:
-        extra = {}
-    params: dict[str, str] = {
-        str(k): str(v)
-        for k, v in (extra if isinstance(extra, dict) else {}).items()
-        if str(k) not in _MANAGED
-    }
-    if values["search_text"]:
-        params["search_text"] = values["search_text"]
-    for key in BUILDER_LISTS:
-        if ids := _ids(values[key]):
-            params[key] = ids
-    params["order"] = "newest_first"
-    return tld, params
-
-
-def search_url(tld: str, params: dict[str, str]) -> str:
-    """The canonical address of a search. Raises InvalidInputError for an empty one."""
-    if len(params) <= 1:
-        raise InvalidInputError(
-            "search_text",
-            "Add some words, a category or a brand, so the search isn't all of Vinted.",
-        )
-    try:
-        return urls.normalise_search_url(
-            f"https://www.vinted.{tld}/catalog?{urlencode(params, safe=',')}"
-        )
-    except urls.InvalidSearchURLError as exc:
-        raise InvalidInputError("search_text", _sentence(str(exc))) from exc
-
-
-def parse_search(values: dict[str, Any], *, default_interval: int) -> ParsedSearch:
-    """Everything the editor holds, checked. Raises InvalidInputError for the first problem.
-
-    `collect_errors` wraps this to gather every problem at once.
-    """
-    tld, params = _params(values)
-    url = search_url(tld, params)
-    min_price = validation.parse_price(values["min_total_price"], field="min_total_price")
-    max_price = validation.parse_price(values["max_total_price"], field="max_total_price")
-    if min_price is not None and max_price is not None and min_price > max_price:
-        raise InvalidInputError(
-            "min_total_price", "The lowest price is higher than the highest. Swap them?"
-        )
-    quiet_start, quiet_end, quiet_mode = validation.parse_quiet_hours(
-        values["quiet_start"] if values["quiet_on"] else None,
-        values["quiet_end"] if values["quiet_on"] else None,
-        values["quiet_mode"] or "hold",
+def read(form: Any) -> tuple[dict[str, Any], dict[str, str]]:
+    """The posted fields as the editor shows them again, and the raw texts that only the
+    model can judge (prices, numbers), keyed by field."""
+    site = _text(form, "site")
+    values = blank(site if site in _SITES else "nl")  # type: ignore[arg-type]
+    radius = _int(_text(form, "distance_km"))
+    interval = _int(_text(form, "interval_s"))
+    color = _int(_text(form, "color"))
+    quiet_mode = _text(form, "quiet_mode")
+    values.update(
+        {
+            "name": _text(form, "name"),
+            "url": _text(form, "url"),
+            "query": _text(form, "query"),
+            "l1_category_id": _int(_text(form, "l1_category_id")),
+            "l2_category_id": _int(_text(form, "l2_category_id")),
+            "postcode": _text(form, "postcode"),
+            "distance_km": radius,
+            "attr_ids": {int(v) for v in _list(form, "attr_ids") if v.isdigit()},
+            "include_terms": _text(form, "include_terms"),
+            "include_scope": _scope(_text(form, "include_scope")),
+            "exclude_terms": _text(form, "exclude_terms"),
+            "exclude_scope": _scope(_text(form, "exclude_scope")),
+            "regex": _text(form, "regex"),
+            "price_types": [p for p in PRICE_TYPE_CHOICES if p in _list(form, "price_types")],
+            **{key: _on(form, key) for key in _SWITCHES},
+            "interval_s": interval or validation.RECOMMENDED_INTERVAL_S,
+            "quiet_start": _text(form, "quiet_start") or None,
+            "quiet_end": _text(form, "quiet_end") or None,
+            "quiet_mode": quiet_mode if quiet_mode in QUIET_MODES else "hold",
+            "color": color if color and 1 <= color <= len(views.COLORS) else None,
+            "tags": _text(form, "tags"),
+            "notes": _text(form, "notes"),
+            "ai_wish": _text(form, "ai_wish"),
+            "ai_mode": _ai_mode(_text(form, "ai_mode")),
+            "ai_photos": _on(form, "ai_photos"),
+            # Only "0" means "the ones ticked"; a form without the choice keeps "everywhere".
+            "route_all": _text(form, "route_all") != "0",
+            "dest_ids": {int(v) for v in _list(form, "dest_ids") if v.isdigit()},
+            "facets_shown": _on(form, "facets_shown"),
+        }
     )
-    filters: dict[str, Any] = {
-        "max_total_price": max_price,
-        "min_total_price": min_price,
-        "include_terms": validation.parse_words(values["include_terms"], field="include_terms"),
-        "banned_keywords": validation.parse_words(
-            values["banned_keywords"], field="banned_keywords"
-        ),
-        "regex": validation.parse_regex(values["regex"]),
-        "deal_only_pct": (
-            validation.parse_percent(values["deal_only_pct"], field="deal_only_pct")
-            if values["deal_on"]
-            else None
-        ),
-        "seller_min_rating": validation.parse_rating(values["seller_min_rating"]),
-        "seller_min_reviews": validation.parse_count(
-            values["seller_min_reviews"], field="seller_min_reviews"
-        ),
-        "skip_unrated_sellers": values["skip_unrated_sellers"],
-        "countries": validation.parse_countries(values["countries"]) or None,
-        "max_age_min": validation.parse_minutes(values["max_age_min"], field="max_age_min"),
-        "quiet_start": quiet_start,
-        "quiet_end": quiet_end,
-        "quiet_mode": quiet_mode,
-        "color": validation.parse_color(values["color"]),
-        "tags": validation.parse_words(values["tags"], field="tags"),
-        "notes": validation.parse_notes(values["notes"]),
-        "extra_tlds": validation.parse_tlds(values["extra_tlds"], primary=tld),
-        **_resale(values),
+    raw = {
+        key: _text(form, key)
+        for key in ("min_price_cents", "max_price_cents", "seller_min_age_days", "deal_only_pct")
     }
-    name = validation.parse_name(
-        values["name"], fallback=validation.default_search_name(params, tld)
-    )
-    interval = validation.parse_interval(values["interval"], default=default_interval)
-    destinations = [int(raw) for raw in values["dest"] if str(raw).isdigit()]
-    return ParsedSearch(name, url, tld, params, interval, filters, destinations)
-
-
-def _resale(values: dict[str, Any]) -> dict[str, Any]:
-    """The reselling sums: what a find resells for, the platform's cut, postage, the floor."""
-    resale_price = validation.parse_price(values["resale_price"], field="resale_price")
-    min_margin = validation.parse_price(values["min_margin"], field="min_margin")
-    if min_margin is not None and resale_price is None:
-        raise InvalidInputError(
-            "min_margin", "Set what it resells for first: the margin is worked out from that."
-        )
-    return {
-        "resale_price": resale_price,
-        "resale_fee_pct": validation.parse_fee_pct(values["resale_fee_pct"]),
-        "resale_shipping": validation.parse_price(
-            values["resale_shipping"], field="resale_shipping"
-        ),
-        "min_margin": min_margin,
-    }
-
-
-def collect_errors(
-    values: dict[str, Any], *, default_interval: int
-) -> tuple[ParsedSearch | None, dict[str, str]]:
-    """Parse the form, with a message for every field that is wrong, not just the first."""
-    parsed, errors = best_effort(values, default_interval=default_interval)
-    return (None if errors else parsed), errors
-
-
-def best_effort(
-    values: dict[str, Any], *, default_interval: int
-) -> tuple[ParsedSearch | None, dict[str, str]]:
-    """The search with every faulty field left blank, and what was wrong with each.
-
-    Blanking a failing field and parsing again means one mistake does not hide the next,
-    and the preview can still run on everything else. Bounded by the number of fields.
-    """
-    errors: dict[str, str] = {}
-    trial = dict(values)
-    for _ in range(len(values) + 1):
+    # Shown again as typed when they hold a number; otherwise the model says what is wrong.
+    for key in ("min_price_cents", "max_price_cents"):
         try:
-            return parse_search(trial, default_interval=default_interval), errors
-        except InvalidInputError as exc:
-            if exc.field in errors or exc.field not in trial or exc.field == "search_text":
-                # An empty search cannot be fixed by blanking more of it.
-                errors.setdefault(exc.field, exc.message)
-                break
-            errors[exc.field] = exc.message
-            trial[exc.field] = [] if isinstance(trial[exc.field], list) else ""
-            if exc.field in {"quiet_start", "quiet_end", "quiet_mode"}:
-                trial["quiet_on"] = False
-    return None, errors
+            values[key] = validation.parse_price_cents(raw[key] or None, field=key)
+        except validation.InvalidInputError:
+            values[key] = None
+    for key in ("seller_min_age_days", "deal_only_pct"):
+        values[key] = _int(raw[key])
+    return values, raw
+
+
+def _scope(raw: str) -> str:
+    return "title_description" if raw == "title_description" else "title"
+
+
+def _ai_mode(raw: str) -> str:
+    return raw if raw in {"off", "annotate", "gate"} else "off"
+
+
+def spec_from_fields(values: Mapping[str, Any], base: SearchSpec | None = None) -> SearchSpec:
+    """The request the "what" fields describe. Raises InvalidInputError for the postcode.
+
+    `base` is the search being edited: whatever its link held that the fields cannot show
+    (several subcategories, filters by name, ranges, a seller) is kept.
+    """
+    site: SiteKey = values["site"]
+    postcode = values["postcode"]
+    if postcode:
+        normalised = parse_postcode(postcode, site)
+        if normalised is None:
+            raise validation.InvalidInputError("postcode", "not a postcode")
+        postcode = normalised
+    l1 = values["l1_category_id"]
+    l2 = values["l2_category_id"]
+    km = values["distance_km"]
+    fields: dict[str, Any] = {
+        "site": site,
+        "query": values["query"] or None,
+        "l1_category_id": l1,
+        "attributes_by_id": tuple(sorted(values["attr_ids"])) if l1 else (),
+        "postcode": postcode or None,
+        "distance_m": km * 1000 if km and postcode else None,
+        "l2_category_ids": (l2,) if l1 and l2 else (),
+    }
+    if base is None or base.site != site or base.l1_category_id != l1:
+        return SearchSpec(**fields)
+    # One subcategory shows here; a link may have chosen several, which stay while the
+    # first of them is still picked.
+    if l2 is not None and l2 in base.l2_category_ids:
+        fields["l2_category_ids"] = base.l2_category_ids
+    # The category's filters only show when Marktplaats could be asked for them; without
+    # them on the page, nothing was unticked.
+    if not values.get("facets_shown"):
+        fields["attributes_by_id"] = base.attributes_by_id
+    return base.model_copy(update=fields)
+
+
+def require_something(spec: SearchSpec) -> None:
+    """Marktplaats refuses a search with neither words nor a category, so we do first."""
+    if not spec.query and spec.l1_category_id is None and not spec.seller_ids:
+        raise InvalidSearchError("no words and no category", reason="no_words_or_category")
+
+
+def filters(values: Mapping[str, Any], raw: Mapping[str, str]) -> SearchFilters:
+    """The search's own checks. Raises InvalidInputError naming the field."""
+    return checked(
+        SearchFilters,
+        {
+            "include_terms": values["include_terms"],
+            "include_scope": values["include_scope"],
+            "exclude_terms": values["exclude_terms"],
+            "exclude_scope": values["exclude_scope"],
+            "regex": values["regex"] or None,
+            "min_price_cents": raw.get("min_price_cents") or None,
+            "max_price_cents": raw.get("max_price_cents") or None,
+            "price_types": values["price_types"],
+            **{key: values[key] for key in _SWITCHES},
+            "seller_min_age_days": raw.get("seller_min_age_days") or None,
+            "deal_only_pct": raw.get("deal_only_pct") or None,
+            "quiet_start": values["quiet_start"],
+            "quiet_end": values["quiet_end"],
+            "quiet_mode": values["quiet_mode"],
+        },
+    )
+
+
+def draft(
+    values: Mapping[str, Any],
+    raw: Mapping[str, str],
+    spec: SearchSpec,
+    source_url: str,
+    *,
+    fallback_name: str,
+    color: str | None = None,
+) -> SearchDraft:
+    """The whole search. `color` is the stored one when the form picked none."""
+    return checked(
+        SearchDraft,
+        {
+            "name": values["name"] or fallback_name,
+            "source_url": source_url,
+            "spec": spec,
+            "interval_s": values["interval_s"],
+            "filters": filters(values, raw),
+            "color": views.color_hex(values["color"]) or color,
+            "notes": values["notes"],
+            "tags": values["tags"],
+            "ai_wish": values["ai_wish"],
+            "ai_mode": values["ai_mode"],
+            "ai_photos": values["ai_photos"],
+        },
+    )
+
+
+def default_name(spec: SearchSpec) -> str:
+    """A name when none was typed: the words, else the category."""
+    if spec.query:
+        return spec.query[:1].upper() + spec.query[1:]
+    for category_id in (*spec.l2_category_ids, spec.l1_category_id):
+        if category_id is not None and (found := taxonomy.category(spec.site, category_id)):
+            return found.name
+    return "Marktplaats"
+
+
+def link_of(spec: SearchSpec) -> str:
+    return search_url(spec)
+
+
+# --- Saying what is wrong, in the reader's words ---------------------------------------
+
+# English model messages, recognised by a phrase, and the catalog key that says them.
+_MESSAGES: Final[tuple[tuple[str, str], ...]] = (
+    ("interval", "web.editor.error.interval"),
+    ("once a day", "web.editor.error.interval"),
+    ("Pick a distance", "web.editor.error.distance"),
+    ("above the maximum", "web.editor.error.min_above_max"),
+    ("is not a price", "web.editor.error.price"),
+    ("cannot be negative", "web.editor.error.negative"),
+    ("too large", "web.editor.error.too_large"),
+    ("both a start and an end", "web.editor.error.quiet_both"),
+    ("different time", "web.editor.error.quiet_same"),
+    ("is not a time", "web.editor.error.time"),
+    ("Describe what you are looking for", "web.editor.error.wish_needed"),
+    ("Keep this under", "web.editor.error.too_long"),
+    ("Keep the name under", "web.editor.error.too_long"),
+    ("too long for a keyword", "web.editor.error.word_long"),
+    ("keywords", "web.editor.error.too_many_words"),
+    ("percentage", "web.editor.error.percent"),
+    ("not a whole number", "web.editor.error.whole_number"),
+    ("not a postcode", "web.editor.error.postcode"),
+)
+_REGEX: Final = re.compile(r"regex|pattern|expression", re.IGNORECASE)
+
+
+def message(error: validation.InvalidInputError, language: Language) -> str:
+    """An InvalidInputError's sentence in the reader's language."""
+    if error.field == "regex" or _REGEX.search(error.message):
+        return t("web.editor.error.regex", language)
+    for phrase, key in _MESSAGES:
+        if phrase in error.message:
+            return t(key, language)
+    return error.message
+
+
+def field_of(error: validation.InvalidInputError) -> str:
+    """The form field an error belongs to (the model calls some differently)."""
+    match error.field:
+        case "interval":
+            return "interval_s"
+        case "source_url" | "spec":
+            return ""
+        case name:
+            return name.rsplit(".", 1)[-1]
+
+
+def link_message(error: InvalidSearchError, language: Language) -> str:
+    """Why a pasted link or a search does not work, in the reader's words."""
+    return t(f"web.link.{error.reason}", language)

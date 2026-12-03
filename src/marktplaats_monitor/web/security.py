@@ -11,7 +11,8 @@ comes from this computer or a private network: home and office ranges (RFC 1918)
 self-assigned addresses, Tailscale's 100.64.0.0/10 and their IPv6 counterparts. Docker's
 port mapping hands requests on from its bridge, a private address, so LAN access to a
 container still works. Putting the dashboard on the internet on purpose, behind a
-reverse proxy, is said with MARKTPLAATS_MONITOR_WEB_PUBLIC_URL or MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS
+reverse proxy, is said with MARKTPLAATS_MONITOR_WEB_PUBLIC_URL or
+MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS
 naming a public host, or MARKTPLAATS_MONITOR_WEB_ALLOW_PUBLIC=true. A proxy on the same machine or
 network needs none of these, since its own address is the one seen here.
 

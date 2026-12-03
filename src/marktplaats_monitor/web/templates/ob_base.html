@@ -1,54 +1,60 @@
-{% import "partials/macros.html" as ui %}
+{% import "partials/macros.html" as ui with context %}
+{#
+  The setup wizard's frame: one question on the left, a colour field with Rein and a live
+  preview on the right. Six screens: hello, alerts, search, ai, test, ready.
+
+  The wizard's answers are kept on the server (a draft per session), never in hidden
+  fields: a webhook URL or an e-mail password must not travel through every page.
+
+  Context every step gets:
+    lang, request    as in base.html
+    step             1-6, for the dots
+    errors           {field: message} from the last submit, or None
+  Blocks: title, question (inside the form), cta, hint, back, field, field_class, action
+#}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang or default_lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Welcome{% endblock %} · marktplaats-monitor</title>
+  <title>{% block title %}{{ t("wizard.title") }}{% endblock %} · marktplaats-monitor</title>
   {% include "partials/head.html" %}
 </head>
-<body class="is-task"{% if guess_timezone %} data-guess-tz{% endif %}>
+<body class="is-task">
 {% include "partials/icons.svg" %}
-{#
-  Setup: one question per screen. Answers travel in the hidden "state" field; the search
-  and the place for alerts are stored at the test step. Skipping stores only "setup done".
-#}
-<div class="ob {% block ob_class %}{% endblock %}">
+<div class="ob">
   <div class="ob__main">
     <div class="ob__top">
       <span class="brand">
-        <span class="brand__mark" style="--tick: 1"><img src="{{ static('img/mags/mags-head.webp') }}" alt=""></span>
-        <span class="brand__name"><span>vinted-</span>bot</span>
+        <span class="brand__mark"><img src="{{ static('img/rein/rein-head.webp') }}" alt=""></span>
+        <span class="brand__name">marktplaats-<span>monitor</span></span>
       </span>
       <div class="ob__top-end">
-        {% if step %}
-        <span class="steps" role="img" aria-label="Step {{ step }} of 5">
-          {% for n in range(1, 6) %}<i class="{% if n < step %}is-done{% elif n == step %}is-now{% endif %}"></i>{% endfor %}
+        <span class="dots" role="img" aria-label="{{ t('wizard.step_of', step=step, total=6) }}">
+          {% for n in range(1, 7) %}<i class="{% if n < step %}is-done{% elif n == step %}is-now{% endif %}"></i>{% endfor %}
         </span>
-        {% endif %}
-        {% if step < 5 %}<form method="post" action="/welcome/skip"><button class="btn btn--ghost btn--sm" type="submit"><span>Skip<span class="skip-setup-long"> setup</span></span></button></form>{% endif %}
+        {% if step < 5 %}<form method="post" action="/welcome/skip"><button class="btn btn--ghost btn--sm" type="submit">{{ t("wizard.skip_setup") }}</button></form>{% endif %}
       </div>
     </div>
-    <form class="ob__q" id="ob-form" method="post" action="{% block action %}{% endblock %}" novalidate>
-      <input type="hidden" name="state" value="{{ state_json }}">
-      {% block submitted %}<input type="hidden" name="submitted" value="1">{% endblock %}
+    <form class="ob__q" id="ob-form" method="post" action="{% block action %}{% endblock %}" novalidate{% block form_attrs %}{% endblock %}>
       {% block question %}{% endblock %}
     </form>
     <div class="ob__nav">
       {% block nav %}
-      {# Back comes after the main button in the page, so pressing Enter goes forward. #}
-      <button class="btn btn--primary btn--lg" type="submit" form="ob-form">{% block cta %}Continue{% endblock %}{{ ui.icon("arrow-right") }}</button>
+      {# Back comes after the main button in the page, so Enter goes forward. #}
+      <button class="btn btn--primary btn--lg" type="submit" form="ob-form">{% block cta %}{{ t("web.common.continue") }}{% endblock %}{{ ui.icon("arrow-right") }}</button>
       {% block back %}{% endblock %}
       <span class="hint">{% block hint %}{% endblock %}</span>
       {% endblock %}
     </div>
+    {% set lang_links = True %}
+    {% include "partials/footer.html" %}
   </div>
-  <aside class="ob__field field-panel {% block field_class %}field-panel--teal{% endblock %}" aria-label="Preview">
+  <aside class="ob__field field-panel {% block field_class %}field-panel--blue{% endblock %}" aria-label="{{ t('wizard.preview') }}">
     {% block field %}{% endblock %}
   </aside>
 </div>
 <div class="toasts" aria-live="polite" id="toasts"></div>
-<script src="{{ static('js/app.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
