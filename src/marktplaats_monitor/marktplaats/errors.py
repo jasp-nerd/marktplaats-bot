@@ -58,7 +58,18 @@ class InvalidSearchError(MarketError):
 
     Permanent: asking again with the same filters gets the same answer, so the search is
     paused with this message instead of being retried every few seconds.
+
+    `reason` is a stable code for the interface to translate ("listing_link",
+    "not_marktplaats", "no_words_or_category", "unknown_category", "bad_range",
+    "needs_online", "not_a_search", "empty", "refused"); the message is the English
+    fallback.
     """
+
+    def __init__(
+        self, message: str = "", *, status_code: int | None = None, reason: str = "refused"
+    ) -> None:
+        super().__init__(message, status_code=status_code)
+        self.reason = reason
 
 
 class NetworkError(MarketError):
