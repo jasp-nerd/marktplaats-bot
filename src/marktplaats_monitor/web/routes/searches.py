@@ -28,7 +28,8 @@ from marktplaats_monitor.marktplaats.errors import (
 )
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.web import core, forms, i18n, views
+from marktplaats_monitor.web import core, forms, i18n, payload, security, views
+from marktplaats_monitor.web.routes.alerts import quiet_end, until
 
 router = APIRouter()
 
@@ -134,14 +135,16 @@ async def search_page(request: Request, search_id: int, tab: str = "finds") -> R
             "sends_to": await _sends_to(context, search, await _destination_names(context), lang),
             "ai_mode": search.ai_mode,
             "ai_wish": search.ai_wish,
-            "rss_url": None,
+            "rss_url": await _rss_url(request, search_id),
         },
         "numbers": {
             "today": per_day.get(today, 0),
             "yesterday": per_day.get(today - timedelta(days=1), 0),
             "week": sum(per_day.get(day, 0) for day in days[-7:]),
             "typical_price_cents": await context.repo.listings.typical_price(search_id),
-            "sent_pct": None,
+            "sent_pct": await context.repo.feed.sent_percent(
+                search_id, since=now - _SKIPPED_WINDOW_S
+            ),
         },
         "days": [
             {"label": t(f"web.weekday.{day.weekday()}", lang), "count": per_day.get(day, 0)}
@@ -214,6 +217,32 @@ async def pause_search(request: Request, search_id: int) -> Response:
     message = t("web.searches.paused" if paused else "web.searches.resumed", lang, name=search.name)
     if wants_json:
         return core.answer(message, paused=paused)
+    return core.redirect(core.url("search_detail", id=search_id), message)
+
+
+@router.post("/searches/{search_id}/mute")
+async def mute_search(request: Request, search_id: int) -> Response:
+    """Keep a search watching but quiet for a while (for=1h|morning), or end it (for=off).
+
+    What it finds meanwhile is not sent afterwards: a mute means "not now", unlike a
+    destination's pause, which holds alerts back until it ends.
+    """
+    context = core.ctx(request)
+    search = await _search(context, search_id)
+    lang = await core.language(request)
+    choice = (await payload.fields(request)).get("for", "")
+    zone = await core.zone(context)
+    at = core.now()
+    end = None if choice == "off" else quiet_end(choice, zone, at)
+    if end is None and choice != "off":
+        raise HTTPException(400)
+    await context.repo.searches.mute(search_id, end)
+    core.searches_changed(context)
+    message = (
+        t("web.detail.unmuted", lang, name=search.name)
+        if end is None
+        else t("web.detail.muted", lang, name=search.name, until=until(end, lang, zone, at))
+    )
     return core.redirect(core.url("search_detail", id=search_id), message)
 
 
@@ -465,10 +494,19 @@ async def _sends_to(
 
 
 def _muted(search: Search, lang: Language, zone: Any) -> str | None:
-    if not search.is_muted(core.now()) or search.muted_until is None:
+    at = core.now()
+    if not search.is_muted(at) or search.muted_until is None:
         return None
-    clock = datetime.fromtimestamp(search.muted_until, zone).strftime("%H:%M")
-    return t("web.searches.until", lang, time=clock)
+    return until(search.muted_until, lang, zone, at)
+
+
+async def _rss_url(request: Request, search_id: int) -> str:
+    """The search's feed address, with the key a feed reader needs while there is a password."""
+    context = core.ctx(request)
+    address = f"{str(request.base_url).rstrip('/')}/rss/{search_id}.xml"
+    if await security.password_required(context.settings, context.repo):
+        return f"{address}?key={await security.feed_key(context.repo)}"
+    return address
 
 
 def _timeline(

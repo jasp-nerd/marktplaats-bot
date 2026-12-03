@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Decision
 from marktplaats_monitor.marktplaats import taxonomy
 from marktplaats_monitor.marktplaats.errors import BlockedError
 from marktplaats_monitor.marktplaats.urls import SearchSpec
-from marktplaats_monitor.web import preview
+from marktplaats_monitor.web import preview, security
 from tests.fakes import listing
 from tests.integration.web_kit import MarketFake, add_search, text_of
 
@@ -367,6 +369,67 @@ async def test_the_health_tab_tells_the_story(web: TestClient, repo: Repo) -> No
     words = text_of(web.get(f"/searches/{search_id}", params={"tab": "health"}).text)
 
     assert "Zoekopdracht aangemaakt" in words
+
+
+@pytest.mark.parametrize(("choice", "at_least_s"), [("1h", 3500), ("morning", 60)])
+async def test_the_page_mutes_a_search_for_a_while(
+    web: TestClient, repo: Repo, choice: str, at_least_s: int
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    answer = web.post(f"/searches/{search_id}/mute", data={"for": choice}, follow_redirects=False)
+
+    search = await repo.searches.get(search_id)
+    assert search is not None and search.muted_until is not None
+    assert (answer.status_code, search.muted_until > time.time() + at_least_s) == (303, True)
+
+
+async def test_a_muted_search_says_until_when_and_can_be_unmuted(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    web.post(f"/searches/{search_id}/mute", data={"for": "1h"})
+    assert "Stil tot" in text_of(web.get(f"/searches/{search_id}").text)
+
+    web.post(f"/searches/{search_id}/mute", data={"for": "off"})
+
+    search = await repo.searches.get(search_id)
+    assert search is not None and search.muted_until is None
+
+
+async def test_an_unknown_mute_choice_is_refused(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    assert web.post(f"/searches/{search_id}/mute", data={"for": "forever"}).status_code == 400
+
+
+async def test_the_health_tab_gives_the_feed_address(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+
+    words = text_of(web.get(f"/searches/{search_id}", params={"tab": "health"}).text)
+
+    assert f"/rss/{search_id}.xml" in words
+
+
+async def test_with_a_password_the_feed_address_carries_its_key(
+    make_web: Callable[..., TestClient], repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    signed_in = make_web(web_auth_token=SecretStr("a-long-password"))
+    key = await security.feed_key(repo)
+
+    page = signed_in.get(f"/searches/{search_id}", params={"tab": "health"})
+
+    assert f"/rss/{search_id}.xml?key={key}" in page.text
+
+
+async def test_the_skipped_tab_says_how_much_got_through(web: TestClient, repo: Repo) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await with_find(repo, search_id)
+
+    words = text_of(web.get(f"/searches/{search_id}", params={"tab": "skipped"}).text)
+
+    assert "50% van de nieuwe advertenties kwam door je filters" in words
 
 
 # --- The live preview ---------------------------------------------------------------------
