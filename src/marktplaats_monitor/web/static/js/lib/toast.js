@@ -1,7 +1,8 @@
 /* Short confirmations at the bottom of the screen, with an optional undo-style action. */
 import { $, el } from "./dom.js";
 
-export function toast(text, { action = null, onAction = null, ms = 4000 } = {}) {
+// An undo needs time to read, find and press; a plain confirmation does not.
+export function toast(text, { action = null, onAction = null, ms = action ? 10000 : 4000 } = {}) {
   const box = $("#toasts");
   if (!box) return;
   const note = el("div", { class: "toast", role: "status" }, el("span", { text }));
