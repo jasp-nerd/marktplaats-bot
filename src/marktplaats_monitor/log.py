@@ -23,7 +23,7 @@ from marktplaats_monitor.telemetry.recorder import log_processor
 # These libraries are chatty at INFO and none of it is about your searches. aiosqlite logs
 # every statement at DEBUG, which buried everything else when someone turned DEBUG on to
 # attach logs to an issue.
-_NOISY_LOGGERS = ("httpx", "httpcore", "aiogram.event", "uvicorn.access", "aiosqlite")
+_NOISY_LOGGERS = ("httpx", "httpcore", "uvicorn.access", "aiosqlite")
 
 
 Stamper = Callable[[Any, str, MutableMapping[str, Any]], MutableMapping[str, Any]]
