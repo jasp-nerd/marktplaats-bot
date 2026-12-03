@@ -206,6 +206,7 @@ legend { padding: 0; }
 .setting:first-child { border-top: 0; }
 .setting__text { flex: 1; min-width: 0; }
 .setting__text b { display: block; color: var(--c-ink); font-weight: var(--fw-semibold); }
+.setting__text b.row { display: flex; } /* a name with its colour dot keeps the gap */
 .setting__text span { font-size: var(--fs-sm); }
 .setting__control { flex: none; }
 @media (max-width: 560px) { .setting--stack { flex-direction: column; align-items: stretch; } }
