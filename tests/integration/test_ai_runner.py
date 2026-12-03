@@ -183,3 +183,24 @@ async def test_a_database_error_costs_one_verdict_not_the_workers(repo: Repo, ho
     await asyncio.wait_for(workers, timeout=5)
 
     assert await repo.ai.cached("nl:m1", search.wish_hash or "") is not None
+
+
+async def test_a_verdict_does_not_release_an_alert_held_for_quiet_hours(
+    repo: Repo, hook: int
+) -> None:
+    setup = Setup(repo, Judge(Verdict("alert")))
+    search = await setup.search("gate")
+    at = int(time.time())
+    morning = at + 3600
+    held = Decision(
+        listing=listing(1),
+        verdict="sent",
+        ai_pending=True,
+        send_at=morning,
+        held_until=morning,
+    )
+    await repo.listings.record_check(search, [held], at=at, window_from_ms=None)
+
+    await setup.runner.handle(search, listing(1), None)
+
+    assert await repo.db.fetch_value("SELECT next_attempt_at FROM outbox") == morning

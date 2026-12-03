@@ -121,12 +121,17 @@ class AiVerdicts:
 async def _settle_gate(
     conn: aiosqlite.Connection, search_id: int, dedup_key: str, *, skip: bool, at: int
 ) -> None:
-    """Release a gated alert that is still waiting, or turn it down."""
+    """Release a gated alert that is still waiting, or turn it down.
+
+    Released, never earlier than the end of quiet hours: an alert held through the night
+    was held for the person, not for the AI.
+    """
     if not skip:
         await conn.execute(
-            "UPDATE outbox SET next_attempt_at = ? WHERE kind = 'listing' AND search_id = ? "
-            "AND dedup_key = ? AND status = 'pending' AND next_attempt_at > ?",
-            (at, search_id, dedup_key, at),
+            "UPDATE outbox SET next_attempt_at = MAX(:at, COALESCE(held_until, 0)) "
+            "WHERE kind = 'listing' AND search_id = :search AND dedup_key = :key "
+            "AND status = 'pending' AND next_attempt_at > MAX(:at, COALESCE(held_until, 0))",
+            {"at": at, "search": search_id, "key": dedup_key},
         )
         return
     cursor = await conn.execute(
