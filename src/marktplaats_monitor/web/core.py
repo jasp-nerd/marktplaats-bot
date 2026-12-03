@@ -8,13 +8,9 @@ the app factory fills it once and nothing registers itself into it.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import sys
 import time
 from dataclasses import dataclass, field
-from functools import cache
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
@@ -22,7 +18,6 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 
 from marktplaats_monitor import __version__, control, network
 from marktplaats_monitor.config import Settings, in_container
@@ -34,12 +29,15 @@ from marktplaats_monitor.marktplaats.taxonomy import Taxonomy
 from marktplaats_monitor.web import security, support, views
 from marktplaats_monitor.web.preview import PreviewService
 from marktplaats_monitor.web.security import LoginThrottle
+from marktplaats_monitor.web.templating import STATIC_DIR, TEMPLATES, url
 
-HERE = Path(__file__).parent
-STATIC_DIR = HERE / "static"
+__all__ = ["STATIC_DIR", "TEMPLATES", "url"]
+
 SESSION_COOKIE = "marktplaats_monitor_session"
 FLASH_COOKIE = "vs_toast"
-TROUBLESHOOTING_URL = "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md"
+TROUBLESHOOTING_URL = (
+    "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/troubleshooting.md"
+)
 SELF_HOSTING_URL = "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/docs/self-hosting.md"
 
 
@@ -77,47 +75,7 @@ def ctx(request: Request) -> WebContext:
     return context
 
 
-# --- Templates ---------------------------------------------------------------------
-
-ROUTES = {
-    "home": "/",
-    "searches": "/searches",
-    "search_new": "/searches/new",
-    "search_edit": "/searches/{id}/edit",
-    "search_detail": "/searches/{id}",
-    "watchlist": "/watchlist",
-    "alerts": "/alerts",
-    "stats": "/stats",
-    "settings": "/settings",
-    "login": "/login",
-    "welcome_1": "/welcome",
-    "welcome_2": "/welcome/country",
-    "welcome_3": "/welcome/search",
-    "welcome_4": "/welcome/alerts",
-    "welcome_5": "/welcome/test",
-    "welcome_6": "/welcome/ready",
-}
-
-
-def url(name: str, **params: Any) -> str:
-    return ROUTES[name].format(**params)
-
-
-@cache
-def _digest(path: str) -> str:
-    return hashlib.sha256((STATIC_DIR / path).read_bytes()).hexdigest()[:10]
-
-
-def static(path: str) -> str:
-    """A static file's address with its content hash, so a new release is never stale."""
-    return f"/static/{path}?v={_digest(path)}"
-
-
-TEMPLATES = Jinja2Templates(directory=str(HERE / "templates"))
-TEMPLATES.env.trim_blocks = True
-TEMPLATES.env.lstrip_blocks = True
-TEMPLATES.env.globals.update(url=url, static=static, money=views.money, support_links=support.links)
-TEMPLATES.env.filters["tojson_attr"] = json.dumps
+TEMPLATES.env.globals.update(support_links=support.links)
 
 
 async def timezone(context: WebContext) -> ZoneInfo:
