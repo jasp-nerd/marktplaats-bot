@@ -16,12 +16,11 @@ import shutil
 import sys
 
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.log import get_logger
 
 log = get_logger(__name__)
 
-KEY = "keep_awake"
 CHECK_EVERY_S = 5.0
 
 
@@ -30,14 +29,14 @@ def available(platform: str = sys.platform) -> bool:
 
 
 async def wanted(repo: Repo, settings: Settings) -> bool:
-    value = await repo.get_state_value(KEY)
+    value = (await repo.settings.get()).keep_awake
     if value is None:
         return settings.supervised == "launchd"
-    return value == "1"
+    return value
 
 
 async def set_wanted(repo: Repo, on: bool) -> None:
-    await repo.set_state_value(KEY, "1" if on else "0")
+    await repo.settings.update(keep_awake=on)
 
 
 async def keep(repo: Repo, settings: Settings, stop: asyncio.Event) -> None:

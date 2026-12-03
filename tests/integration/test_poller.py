@@ -1,454 +1,309 @@
-"""How the poller behaves when things go wrong.
-
-These are the cases that decide whether the app survives a week unattended, so they run
-against the real poller, session manager and database rather than stand-ins.
-"""
+"""One check: what counts as new, what is announced, and what is only recorded."""
 
 from __future__ import annotations
 
-import asyncio
-import json
-import time
-from collections.abc import Callable
-from decimal import Decimal
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
-from tests.conftest import ScriptedTransport
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine import poller as poller_module
-from marktplaats_monitor.engine.poller import Poller
-from marktplaats_monitor.telemetry import recorder
-from marktplaats_monitor.marktplaats.client import VintedClient
-from marktplaats_monitor.marktplaats.proxies import ProxyRotation
-from marktplaats_monitor.marktplaats.session import SessionManager
-from marktplaats_monitor.marktplaats.transport import Response, TransportPool
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.db.models import Search
+from marktplaats_monitor.engine.pacing import Pacer
+from marktplaats_monitor.engine.poller import (
+    CATCH_UP_SILENT_AFTER_S,
+    MAX_PAGES,
+    Poller,
+    Refused,
+    window_start,
+)
+from marktplaats_monitor.marktplaats.errors import BlockedError
+from marktplaats_monitor.marktplaats.models import ListingDetail
+from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_monitor.rules import SearchDraft, SearchFilters
+from tests.fakes import SPEC, FakeClient, FakeClock, listing, listings
+
+# --- The offeredSince window ---------------------------------------------------------
+
+NOW = 1_780_000_000.0
 
 
-async def make_poller(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    *,
-    db: Any,
-    max_total_price: str | None = None,
-) -> tuple[Poller, asyncio.Event]:
-    query_id = await repo.add_query(
-        name="test search",
-        url="https://www.vinted.fr/catalog?search_text=nike",
-        tld="fr",
-        params={"search_text": "nike", "order": "newest_first"},
-        poll_interval_s=60,
-        max_total_price=Decimal(max_total_price) if max_total_price else None,
+def test_the_window_reaches_back_ten_minutes_at_least() -> None:
+    assert window_start(NOW, interval_s=5, last_success_at=int(NOW) - 5) == NOW - 600
+
+
+def test_a_slow_search_looks_back_three_intervals() -> None:
+    assert window_start(NOW, interval_s=600, last_success_at=int(NOW) - 600) == NOW - 1800
+
+
+def test_after_a_gap_the_window_covers_everything_since_the_last_good_check() -> None:
+    assert window_start(NOW, interval_s=5, last_success_at=int(NOW) - 7200) == NOW - 7200
+
+
+def test_the_window_never_reaches_back_more_than_a_day() -> None:
+    assert window_start(NOW, interval_s=5, last_success_at=int(NOW) - 5 * 86_400) == NOW - 86_400
+
+
+# --- Checks --------------------------------------------------------------------------
+
+
+class Setup:
+    def __init__(self, repo: Repo, client: FakeClient, clock: FakeClock) -> None:
+        self.repo = repo
+        self.client = client
+        self.clock = clock
+        self.poller = Poller(
+            repo=repo,
+            client=client,
+            pacer=Pacer(1000.0, clock=clock),
+            default_timezone="UTC",
+            clock=clock,
+        )
+
+    async def search(self, spec: SearchSpec = SPEC, **fields: Any) -> Search:
+        filters = SearchFilters(**fields.pop("filters", {}))
+        draft = SearchDraft(
+            name=fields.pop("name", "Fietsen"),
+            source_url="https://www.marktplaats.nl/q/fiets/",
+            spec=spec,
+            filters=filters,
+            **fields,
+        )
+        searches = await self.repo.searches.all()
+        if any(s.spec_key == draft.spec_key for s in searches):
+            search_id = await self.repo.searches.duplicate(
+                next(s.id for s in searches if s.spec_key == draft.spec_key)
+            )
+            assert search_id is not None
+            await self.repo.searches.update(search_id, draft)
+            await self.repo.searches.set_paused(search_id, False)
+        else:
+            search_id = await self.repo.searches.add(draft)
+        found = await self.repo.searches.get(search_id)
+        assert found is not None
+        return found
+
+    async def check(self, *searches: Search) -> Any:
+        states = {s.id: await self.repo.searches.state(s.id) for s in searches}
+        outcome = await self.poller.check(list(searches), states)
+        self.clock.advance(5)
+        return outcome
+
+    async def outbox(self) -> list[dict[str, Any]]:
+        rows = await self.repo.db.fetch_all(
+            "SELECT kind, dedup_key, destination_id, silent, next_attempt_at, status "
+            "FROM outbox ORDER BY id"
+        )
+        return [dict(row) for row in rows]
+
+
+@pytest.fixture
+async def setup(repo: Repo) -> Setup:
+    await repo.destinations.add(kind="webhook", name="hook", config={"url": "https://e.x/h"})
+    return Setup(repo, FakeClient(), FakeClock())
+
+
+async def test_the_first_check_records_what_is_there_and_announces_nothing(setup: Setup) -> None:
+    search = await setup.search()
+    setup.client.add(*listings([1, 2, 3]))
+
+    outcome = await setup.check(search)
+
+    assert (outcome.queued, outcome.new[search.id]) == (0, 3)
+    assert await setup.outbox() == []
+    assert len(await setup.repo.listings.seen(search.id, ["nl:m1", "nl:m2", "nl:m3"])) == 3
+
+
+async def test_after_the_first_check_a_new_listing_is_announced_once(setup: Setup) -> None:
+    search = await setup.search()
+    setup.client.add(listing(1))
+    await setup.check(search)
+    setup.client.add(listing(2))
+
+    assert (await setup.check(search)).queued == 1
+    assert (await setup.check(search)).queued == 0
+    assert [row["dedup_key"] for row in await setup.outbox()] == ["nl:m2"]
+
+
+async def test_a_first_run_sample_sends_the_newest_match(setup: Setup) -> None:
+    search = await setup.search(first_run_sample=True, filters={"exclude_terms": ["kapot"]})
+    setup.client.add(listing(1), listing(2), listing(3, title="Fiets kapot"))
+
+    await setup.check(search)
+
+    assert [row["dedup_key"] for row in await setup.outbox()] == ["nl:m2"]
+
+
+async def test_each_request_asks_only_for_the_window(setup: Setup) -> None:
+    search = await setup.search()
+
+    await setup.check(search)
+
+    call = setup.client.searches[0]
+    assert call.since_ms == int((setup.clock.now - 5 - 600) * 1000)
+    assert call.offset == 0
+
+
+async def test_a_check_after_a_long_gap_records_without_announcing(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    setup.clock.advance(CATCH_UP_SILENT_AFTER_S + 60)
+    setup.client.add(listing(9))
+
+    assert (await setup.check(search)).queued == 0
+    assert setup.client.searches[-1].since_ms is not None
+    assert setup.client.searches[-1].since_ms <= int((setup.clock.now - 5 - 3600) * 1000)
+
+
+async def test_pages_are_followed_while_they_hold_unseen_listings(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    setup.client.add(*listings(range(1, 66)))
+
+    outcome = await setup.check(search)
+
+    assert [call.offset for call in setup.client.searches[1:]] == [0, 30, 60]
+    assert outcome.queued == 65
+
+
+async def test_paging_stops_at_a_page_with_nothing_unseen(setup: Setup) -> None:
+    search = await setup.search()
+    setup.client.add(*listings(range(1, 61)))
+    await setup.check(search)
+    calls = len(setup.client.searches)
+    setup.client.add(listing(100))
+
+    await setup.check(search)
+
+    # Page one has the new listing, so page two is read; it holds nothing new: stop.
+    assert [call.offset for call in setup.client.searches[calls:]] == [0, 30]
+
+
+async def test_paging_stops_when_the_total_is_reached(setup: Setup) -> None:
+    search = await setup.search()
+    setup.client.add(*listings(range(1, 11)))
+
+    await setup.check(search)
+
+    assert len(setup.client.searches) == 1
+
+
+async def test_a_flood_is_cut_off_at_the_page_limit(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    setup.client.add(*listings(range(1, 400)))
+
+    outcome = await setup.check(search)
+
+    assert outcome.pages == MAX_PAGES
+
+
+async def test_identical_searches_share_a_request_and_keep_their_own_seen_sets(
+    setup: Setup,
+) -> None:
+    cheap = await setup.search(name="Goedkoop", filters={"max_price_cents": 5_000})
+    any_price = await setup.search(name="Alles")
+    await setup.check(cheap, any_price)
+    calls = len(setup.client.searches)
+    setup.client.add(listing(1, price_cents=3_000), listing(2, price_cents=9_000))
+
+    outcome = await setup.check(cheap, any_price)
+
+    assert len(setup.client.searches) == calls + 1
+    # m1 matched both, but a destination hears about a listing once.
+    assert outcome.queued == 2
+    assert sorted(row["dedup_key"] for row in await setup.outbox()) == ["nl:m1", "nl:m2"]
+    rejections = await setup.repo.feed.rejections(cheap.id)
+    assert [(r.dedup_key, r.reason) for r in rejections] == [("nl:m2", "over_budget")]
+
+
+async def test_a_listing_page_is_read_only_when_a_filter_needs_it(setup: Setup) -> None:
+    plain = await setup.search(name="Plain")
+    await setup.check(plain)
+    setup.client.add(listing(1))
+    await setup.check(plain)
+    assert setup.client.detail_reads == []
+
+    careful = await setup.search(
+        spec=SearchSpec(site="nl", query="racefiets"), filters={"seller_min_age_days": 30}
     )
-    query = await repo.get_query(query_id)
-    assert query is not None
-    return poller_for(query, transport, repo, settings, db=db)
+    await setup.check(careful)
+    setup.client.add(listing(2))
+    await setup.check(careful)
+
+    assert setup.client.detail_reads == ["m2"]
 
 
-def poller_for(
-    query: Any,
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    *,
-    db: Any,
-) -> tuple[Poller, asyncio.Event]:
-    """Build a poller over an existing search, as a restarted process would."""
-    sessions = SessionManager(db, transport)
-    client = VintedClient(transport, sessions)
-    work = asyncio.Event()
-    poller = Poller(
-        query,
-        repo=repo,
-        client=client,
-        sessions=sessions,
-        settings=settings,
-        stop=asyncio.Event(),
-        work_available=work,
-    )
-    return poller, work
-
-
-async def test_empty_results_are_a_success_not_a_failure(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, work = await make_poller(transport, repo, settings, db=db)
-    transport.queue_catalog([])
-
-    delay = await poller.tick()
-
-    state = await repo.get_state(poller.query.id)
-    assert state.last_status == "ok"
-    assert state.last_success_at is not None
-    assert await repo.outbox_depth() == 0
-    assert not work.is_set()
-    assert delay >= settings.poll_default_interval_s
-
-
-async def test_first_check_records_without_announcing(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    poller, work = await make_poller(transport, repo, settings, db=db)
-    destination_id = await repo.add_destination(kind="webhook", name="test", config={"url": "x"})
-    await repo.route(poller.query.id, destination_id)
-
-    now = int(time.time())
-    transport.queue_catalog([make_item(i, photo_ts=now - i) for i in range(1, 6)])
-
-    await poller.tick()
-
-    assert await repo.outbox_depth() == 0, "a new search must not replay the catalog"
-    assert len(await repo.known_item_ids([1, 2, 3, 4, 5])) == 5, "but it must remember them"
-    assert not work.is_set()
-
-
-async def test_first_check_in_newest_mode_announces_exactly_one(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    """A regression guard.
-
-    The whole page has to be recorded so none of it is ever mistaken for new, but only one
-    listing may be announced. Queueing a notification per recorded listing is exactly the
-    opening flood this mode exists to avoid, and it is an easy mistake to make because the
-    two lists differ only here.
-    """
-    poller, _ = await make_poller(
-        transport, repo, settings.model_copy(update={"first_run_mode": "newest"}), db=db
-    )
-    destination_id = await repo.add_destination(kind="webhook", name="test", config={"url": "x"})
-    await repo.route(poller.query.id, destination_id)
-
-    now = int(time.time())
-    # Includes listings far outside the freshness window, as a real first page does.
-    # Listing ids rise with upload time, so the highest id is the newest.
-    transport.queue_catalog([make_item(i, photo_ts=now - (31 - i) * 3600) for i in range(1, 31)])
-
-    await poller.tick()
-
-    assert await repo.outbox_depth() == 1
-    assert len(await repo.known_item_ids(list(range(1, 31)))) == 30
-
-    queued = await repo.claim_batch(destination_id, 50)
-    assert [n.item.item_id for n in queued] == [30], "the newest listing, and only that"
-
-
-async def test_only_listings_newer_than_the_last_check_are_announced(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    poller, work = await make_poller(transport, repo, settings, db=db)
-    destination_id = await repo.add_destination(kind="webhook", name="test", config={"url": "x"})
-    await repo.route(poller.query.id, destination_id)
-
-    now = int(time.time())
-    transport.queue_catalog([make_item(1, photo_ts=now - 300)])
-    await poller.tick()
-    assert await repo.outbox_depth() == 0
-
-    # The same listing again, plus one genuinely new one.
-    transport.queue_catalog([make_item(2, photo_ts=now - 10), make_item(1, photo_ts=now - 300)])
-    await poller.tick()
-
-    assert await repo.outbox_depth() == 1
-    assert work.is_set()
-
-
-async def test_a_blocked_request_backs_off_and_replaces_the_session(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    transport.queue_status(403, "Forbidden")
-    homepage_visits_before = sum(1 for r in transport.requests if "/api/v2/" not in r["url"])
-
-    delay = await poller.tick()
-
-    state = await repo.get_state(poller.query.id)
-    assert state.last_status == "http_403"
-    assert state.count_403 == 1
-    assert delay > settings.poll_default_interval_s, "a block must slow us down, not speed us up"
-
-    homepage_visits_after = sum(1 for r in transport.requests if "/api/v2/" not in r["url"])
-    assert homepage_visits_after > homepage_visits_before, (
-        "being refused should start a fresh session rather than reuse the refused one"
-    )
-
-    # And the search keeps running rather than dying.
-    transport.queue_catalog([])
-    assert await poller.tick() > 0
-    assert (await repo.get_state(poller.query.id)).last_status == "ok"
-
-
-async def test_a_blocked_proxy_is_set_aside_and_the_next_one_is_used(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any, tmp_path: Any
-) -> None:
-    proxy_file = tmp_path / "proxies.txt"
-    proxy_file.write_text("http://one.test\nhttp://two.test")
-    rotation = ProxyRotation.from_file(proxy_file)
-
-    query_id = await repo.add_query(
-        name="proxied",
-        url="https://www.vinted.fr/catalog?search_text=x",
-        tld="fr",
-        params={"search_text": "x"},
-        poll_interval_s=60,
-    )
-    query = await repo.get_query(query_id)
-    assert query is not None
-
-    sessions = SessionManager(db, TransportPool(lambda _proxy: transport), proxies=rotation)
-    poller = Poller(
-        query,
-        repo=repo,
-        client=VintedClient(None, sessions),
-        sessions=sessions,
-        settings=settings,
-        stop=asyncio.Event(),
-    )
-
-    transport.queue_status(403, "Forbidden")
-    await poller.tick()
-
-    assert rotation.available() == 1, "the route that was refused should sit out"
-
-
-async def test_backoff_grows_with_repeated_blocks(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-
-    delays = []
-    for _ in range(3):
-        transport.queue_status(403, "Forbidden")
-        delays.append(await poller.tick())
-
-    assert delays[0] < delays[1] < delays[2]
-
-
-async def test_waking_up_ends_a_long_backoff_and_starts_the_ladder_over(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """After a laptop slept, its searches sat out a sixteen-minute backoff on a network
-    that was working again."""
-    monkeypatch.setattr(poller_module, "_WAKE_SPREAD_S", 0.0)
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    poller._woke = woke = asyncio.Event()
-    for _ in range(4):
-        transport.queue_status(403, "Forbidden")
-        await poller.tick()
-    waiting = asyncio.create_task(poller._wait(900))
-    await asyncio.sleep(0.01)  # settled into its wait
-
-    woke.set()
-    woke.clear()
-    await asyncio.wait_for(waiting, 1)
-    transport.queue_status(403, "Forbidden")
-
-    assert await poller.tick() < 2 * 60 * 1.15
-
-
-async def test_rate_limiting_waits_exactly_as_long_as_asked(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    transport.queue_status(429, "slow down", **{"retry-after": "42"})
-
-    delay = await poller.tick()
-
-    assert delay == 42.0
-    state = await repo.get_state(poller.query.id)
-    assert state.count_429 == 1
-    assert await db.fetch_one("SELECT 1 FROM sessions WHERE tld = 'fr'") is not None, (
-        "a rate limit is not a reason to throw away a working session"
+async def test_a_young_seller_is_skipped_with_the_reason(setup: Setup) -> None:
+    search = await setup.search(filters={"seller_min_age_days": 30})
+    await setup.check(search)
+    setup.client.add(listing(1))
+    setup.client.details["m1"] = ListingDetail(
+        item_id="m1", site="nl", seller_since=_days_ago(setup.clock, 2)
     )
 
-
-async def test_an_expired_token_is_replaced_and_the_next_check_works(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-
-    # Vinted reports this inside a 200 body as well as with a 401.
-    transport.queue(_json_response({"code": 100, "message": "invalid_authentication_token"}))
-    delay = await poller.tick()
-
-    assert (await repo.get_state(poller.query.id)).last_status == "http_401"
-    assert delay <= 60, "a stale token should be retried promptly, not backed off"
-    assert await db.fetch_one("SELECT 1 FROM sessions WHERE tld = 'fr'") is None
-
-    transport.queue_catalog([make_item(1, photo_ts=int(time.time()))])
-    await poller.tick()
-    assert (await repo.get_state(poller.query.id)).last_status == "ok"
+    assert (await setup.check(search)).queued == 0
+    [rejection] = await setup.repo.feed.rejections(search.id)
+    assert (rejection.reason, rejection.params) == ("young_account", {"days": 2, "min_days": 30})
 
 
-async def test_a_refused_homepage_backs_off_instead_of_crashing(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    """A 403 on the homepage used to escape the check and kill the search's task."""
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    for _ in range(3):
-        transport.queue_root(Response(status_code=403, text="", headers={}, cookies={}))
+async def test_quiet_hours_hold_alerts_until_the_window_ends(setup: Setup) -> None:
+    hour = int(setup.clock.now // 3600 % 24)
+    start, end = f"{hour:02d}:00", f"{(hour + 2) % 24:02d}:00"
+    search = await setup.search(filters={"quiet_start": start, "quiet_end": end})
+    await setup.check(search)
+    setup.client.add(listing(1))
 
-    delays = [await poller.tick() for _ in range(3)]
+    await setup.check(search)
 
-    assert delays[0] > settings.poll_default_interval_s
-    assert delays[0] < delays[1] < delays[2]
-
-
-async def test_a_refused_homepage_is_loaded_once_per_check(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    for _ in range(2):
-        transport.queue_root(Response(status_code=403, text="", headers={}, cookies={}))
-
-    await poller.tick()
-
-    assert [r["url"] for r in transport.requests if "/svc-" not in r["url"]] == [
-        "https://www.vinted.fr/"
-    ]
+    [row] = await setup.outbox()
+    assert setup.clock.now < row["next_attempt_at"] <= setup.clock.now + 2 * 3600
+    assert row["next_attempt_at"] % 3600 == 0, "held until the window's end, on the hour"
 
 
-async def test_tokens_that_keep_being_rejected_back_off(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    for _ in range(4):
-        transport.queue_status(401, "")
-
-    delays = [await poller.tick() for _ in range(4)]
-
-    assert delays[:2] == [5.0, 5.0]
-    assert delays[2] > settings.poll_default_interval_s
-    assert delays[3] > delays[2]
-
-
-async def test_a_response_that_is_not_a_catalog_is_reported_not_announced(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any
-) -> None:
-    poller, work = await make_poller(transport, repo, settings, db=db)
-    transport.queue_status(200, "<html>are you a robot?</html>")
-
-    await poller.tick()
-
-    state = await repo.get_state(poller.query.id)
-    assert state.last_status == "malformed"
-    assert state.last_error is not None
-    assert await repo.outbox_depth() == 0
-    assert not work.is_set()
-
-
-async def test_listings_over_the_total_price_limit_are_skipped(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db, max_total_price="20")
-    destination_id = await repo.add_destination(kind="webhook", name="test", config={"url": "x"})
-    await repo.route(poller.query.id, destination_id)
-
-    now = int(time.time())
-    transport.queue_catalog([make_item(1, photo_ts=now - 600)])
-    await poller.tick()
-
-    # 18.00 asking price becomes 20.50 with buyer protection, which is over the limit even
-    # though Vinted's own price filter would have let it through.
-    transport.queue_catalog(
-        [make_item(2, photo_ts=now, price="18.0"), make_item(3, photo_ts=now, price="10.0")]
+async def test_quiet_hours_can_drop_alerts_and_say_so(setup: Setup) -> None:
+    hour = int(setup.clock.now // 3600 % 24)
+    search = await setup.search(
+        filters={
+            "quiet_start": f"{hour:02d}:00",
+            "quiet_end": f"{(hour + 1) % 24:02d}:00",
+            "quiet_mode": "drop",
+        }
     )
-    await poller.tick()
+    await setup.check(search)
+    setup.client.add(listing(1))
 
-    queued = await repo.claim_batch(destination_id, 10)
-    assert [n.item.item_id for n in queued] == [3]
+    await setup.check(search)
 
-
-async def test_a_restart_does_not_resend_what_was_already_sent(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    destination_id = await repo.add_destination(kind="webhook", name="test", config={"url": "x"})
-    await repo.route(poller.query.id, destination_id)
-
-    now = int(time.time())
-    transport.queue_catalog([make_item(1, photo_ts=now - 500)])
-    await poller.tick()
-
-    transport.queue_catalog([make_item(2, photo_ts=now - 5)])
-    await poller.tick()
-    first_batch = await repo.claim_batch(destination_id, 10)
-    await repo.mark_sent([n.outbox_id for n in first_batch])
-
-    # A fresh poller over the same database, as if the process had restarted.
-    restarted, _ = poller_for(poller.query, transport, repo, settings, db=db)
-    transport.queue_catalog([make_item(2, photo_ts=now - 5)])
-    await restarted.tick()
-
-    assert await repo.outbox_depth() == 0
+    assert await setup.outbox() == []
+    assert [r.reason for r in await setup.repo.feed.rejections(search.id)] == ["quiet_hours"]
 
 
-def _json_response(payload: dict[str, Any]) -> Response:
-    return Response(status_code=200, text=json.dumps(payload), headers={}, cookies={})
+async def test_a_muted_search_records_but_does_not_send(setup: Setup) -> None:
+    search = await setup.search()
+    await setup.check(search)
+    await setup.repo.searches.mute(search.id, int(setup.clock.now) + 3600)
+    muted = await setup.repo.searches.get(search.id)
+    assert muted is not None
+    setup.client.add(listing(1))
+
+    await setup.check(muted)
+
+    assert await setup.outbox() == []
 
 
-@pytest.mark.parametrize("status", [500, 502, 503])
-async def test_server_errors_are_transient(
-    transport: ScriptedTransport, repo: Repo, settings: Settings, db: Any, status: int
-) -> None:
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    transport.queue_status(status, "oops")
+async def test_a_refusal_records_nothing_and_says_how_long_to_wait(setup: Setup) -> None:
+    search = await setup.search()
+    setup.client.add(listing(1))
+    setup.client.errors.append(BlockedError("403", retry_after=15))
 
-    delay = await poller.tick()
+    with pytest.raises(Refused) as refused:
+        await setup.check(search)
 
-    assert delay > 0
-    assert (await repo.get_state(poller.query.id)).last_status == "network"
+    assert refused.value.wait_s == 15
+    assert (await setup.repo.searches.state(search.id)).last_success_at is None
+    assert await setup.repo.listings.seen(search.id, ["nl:m1"]) == set()
 
 
-async def test_checks_and_blocks_are_counted_for_the_usage_statistics(
-    transport: ScriptedTransport,
-    repo: Repo,
-    settings: Settings,
-    db: Any,
-    make_item: Callable[..., dict[str, Any]],
-) -> None:
-    recorder.activate()
-    poller, _ = await make_poller(transport, repo, settings, db=db)
-    transport.queue_status(403, "Forbidden")
-    await poller.tick()
-    now = int(time.time())
-    transport.queue_catalog([make_item(1, photo_ts=now), make_item(2, photo_ts=now)])
-    await poller.tick()
-
-    counters, timings = recorder.take_totals()
-
-    assert counters["checks_blocked"] == 1
-    assert counters["checks_ok"] == 1
-    assert counters["items_seen"] == 2
-    assert timings["block_minutes"]["count"] == 1
-    assert timings["vinted_search_ms"]["count"] == 2
+def _days_ago(clock: FakeClock, days: int) -> datetime:
+    return datetime.fromtimestamp(clock.now, UTC) - timedelta(days=days)

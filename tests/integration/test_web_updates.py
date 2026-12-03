@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import __version__
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.engine.self_update import Install, InstallKind, Updater
 from marktplaats_monitor.web.server import create_app
 

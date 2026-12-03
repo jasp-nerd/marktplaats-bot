@@ -4,8 +4,8 @@ Shared by `marktplaats-monitor export` and the dashboard's download button, so b
 same columns in the same order. Blocked sellers' finds are left out, as everywhere else.
 
 CSV starts with a byte order mark: without one Excel reads the file as the local code page
-and shows "Très bon état" as "TrÃ¨s bon Ã©tat". Other spreadsheets and Python's csv module
-(with encoding="utf-8-sig") read it fine.
+and shows "Zo goed als nieuw, één keer gebruikt" with mangled accents. Other spreadsheets
+and Python's csv module (with encoding="utf-8-sig") read it fine.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from marktplaats_monitor.db.repo import FeedItem
+from marktplaats_monitor.db.models import FeedItem
 
 ExportFormat = Literal["csv", "json"]
 
@@ -26,50 +26,56 @@ COLUMNS = (
     "item_id",
     "site",
     "title",
-    "brand",
-    "size",
-    "condition",
     "price",
-    "total_price",
-    "currency",
+    "price_type",
     "typical_price",
     "deal_pct",
+    "condition",
+    "delivery",
+    "city",
+    "distance_km",
     "search",
     "seller",
-    "seller_country",
-    "mark",
+    "business_seller",
+    "marks",
     "found_at",
     "url",
     "photo_url",
 )
+
+_SITE_HOSTS = {"nl": "marktplaats.nl", "be-nl": "2dehands.be", "be-fr": "2ememain.be"}
 
 
 def _iso(epoch: int | None) -> str | None:
     return datetime.fromtimestamp(epoch, tz=UTC).isoformat() if epoch is not None else None
 
 
+def _euros(cents: int | None) -> str | None:
+    """Cents as "15.00": a string, so a spreadsheet or a script never sees a float."""
+    return f"{cents // 100}.{cents % 100:02d}" if cents is not None else None
+
+
 def _record(entry: FeedItem) -> dict[str, Any]:
-    item = entry.item
+    listing = entry.listing
     return {
-        "item_id": item.item_id,
-        "site": f"vinted.{item.tld}",
-        "title": item.title,
-        "brand": item.brand,
-        "size": item.size,
-        "condition": item.condition,
-        # Strings, so 15.00 stays 15.00 rather than becoming a float.
-        "price": str(item.price) if item.price is not None else None,
-        "total_price": str(item.total_price) if item.total_price is not None else None,
-        "currency": item.currency,
-        "typical_price": str(entry.typical_price) if entry.typical_price is not None else None,
+        "item_id": listing.item_id,
+        "site": _SITE_HOSTS[listing.site],
+        "title": listing.title,
+        "price": _euros(listing.price_cents),
+        "price_type": listing.price_type,
+        "typical_price": _euros(entry.typical_price_cents),
         "deal_pct": entry.deal_pct,
-        "search": entry.query_name,
-        "seller": item.seller_login,
-        "seller_country": entry.seller_country,
-        "mark": entry.mark,
+        "condition": listing.condition,
+        "delivery": listing.delivery,
+        "city": listing.city,
+        "distance_km": round(entry.distance_m / 1000, 1) if entry.distance_m is not None else None,
+        "search": entry.search_name,
+        "seller": listing.seller_name,
+        "business_seller": listing.seller_business,
+        "marks": ",".join(sorted(entry.marks)) or None,
         "found_at": _iso(entry.first_seen_at),
-        "url": item.url,
-        "photo_url": item.photo_url,
+        "url": listing.url,
+        "photo_url": listing.photo_url,
     }
 
 
@@ -93,7 +99,7 @@ _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 def _cell(value: Any) -> Any:
     """A CSV cell that a spreadsheet will show, not run.
 
-    Titles and seller names are whatever a Vinted seller typed, and a title such as
+    Titles and seller names are whatever a seller typed, and a title such as
     `=HYPERLINK(...)` would otherwise run as a formula when the export is opened in Excel
     or LibreOffice. A leading apostrophe is the convention both read as "this is text".
     Only strings are touched, so a negative deal percentage stays a number.

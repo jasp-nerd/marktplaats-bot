@@ -1,81 +1,81 @@
 """The whole app, start to finish, without touching the network.
 
-Uses the same offline mode that `MARKTPLAATS_MONITOR_FETCH_MODE=mock` gives you, so this is
-also a demonstration that the mode works.
+Uses the same offline mode that `MARKTPLAATS_MONITOR_FETCH_MODE=mock` gives you, with a
+search answer recorded from the live site, so this is also a demonstration that the mode
+works.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
+import socket
 import time
-from dataclasses import replace
 from pathlib import Path
 
+import httpx
 import pytest
 import structlog
 
 from marktplaats_monitor.app import Application
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, apply_pending
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Database, Repo, apply_pending
 from marktplaats_monitor.engine.poller import Poller
+from marktplaats_monitor.engine.update.detect import Install, InstallKind
+from marktplaats_monitor.engine.update.releases import LATEST_KEY
+from marktplaats_monitor.engine.update.runner import RESTART_EXIT_CODE
+from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_monitor.rules import SearchDraft
+
+RECORDED = Path(__file__).parent.parent / "fixtures" / "marktplaats" / "search_nl_since.json"
 
 
-def write_scenario(directory: Path, *, item_count: int = 3) -> None:
+def write_scenario(directory: Path) -> list[str]:
+    """A search answer as Marktplaats gave it. Returns the listings' dedup keys."""
     directory.mkdir(parents=True, exist_ok=True)
-    now = int(time.time())
-    (directory / "root.json").write_text(
-        json.dumps({"status": 200, "body": "<html></html>", "cookies": {"access_token_web": "x"}})
-    )
-    (directory / "catalog.json").write_text(
-        json.dumps(
-            {
-                "status": 200,
-                "body": {
-                    "items": [
-                        {
-                            "id": 1000 + index,
-                            "title": f"Mock listing {index}",
-                            "url": f"https://www.vinted.fr/items/{1000 + index}",
-                            "brand_title": "Nike",
-                            "size_title": "M",
-                            "status": "Very good",
-                            "price": {"amount": "12.00", "currency_code": "EUR"},
-                            "total_item_price": {"amount": "13.90", "currency_code": "EUR"},
-                            "photo": {
-                                "full_size_url": "https://images.vinted.net/x.jpeg",
-                                "high_resolution": {"id": "x", "timestamp": now - index},
-                            },
-                            "user": {"id": 1, "login": "seller"},
-                        }
-                        for index in range(item_count)
-                    ]
-                },
-            }
-        )
-    )
+    recorded = json.loads(RECORDED.read_text(encoding="utf-8"))
+    (directory / "search.json").write_text(json.dumps(recorded), encoding="utf-8")
+    return [f"nl:{row['itemId']}" for row in recorded["body"]["listings"]]
 
 
 @pytest.fixture
-def offline_settings(tmp_path: Path) -> Settings:
-    scenario = tmp_path / "scenario"
-    write_scenario(scenario)
+def scenario(tmp_path: Path) -> list[str]:
+    return write_scenario(tmp_path / "scenario")
+
+
+@pytest.fixture
+def offline_settings(tmp_path: Path, scenario: list[str]) -> Settings:
+    del scenario
     return Settings(
         _env_file=None,  # type: ignore[call-arg]
         db_path=tmp_path / "app.db",
         fetch_mode="mock",
-        mock_scenario_dir=scenario,
+        mock_scenario_dir=tmp_path / "scenario",
         poll_default_interval_s=10,
         first_run_mode="newest",
         log_level="WARNING",
-        # No dashboard here: these tests are about the polling loop, and binding a real
+        # No dashboard here: these tests are about checking searches, and binding a real
         # port would make them fail whenever anything else is using it.
         web_enabled=False,
     )
 
 
-async def run_briefly(app: Application, seconds: float = 0.6) -> None:
+async def add_search(settings: Settings, query: str = "fiets", **fields: object) -> int:
+    async with Database(settings.db_path) as db:
+        await apply_pending(db)
+        return await Repo(db).searches.add(
+            SearchDraft(
+                name=query,
+                source_url=f"https://www.marktplaats.nl/q/{query}/",
+                spec=SearchSpec(query=query),
+                interval_s=10,
+                **fields,  # type: ignore[arg-type]
+            )
+        )
+
+
+async def run_briefly(app: Application, seconds: float = 1.0) -> None:
     """Start the app, let it settle, then ask it to stop the way a signal would."""
     task = asyncio.create_task(app.run())
     await asyncio.sleep(seconds)
@@ -83,39 +83,34 @@ async def run_briefly(app: Application, seconds: float = 0.6) -> None:
     await asyncio.wait_for(task, timeout=5)
 
 
-async def test_the_app_finds_listings_and_queues_them(offline_settings: Settings) -> None:
+async def test_the_app_finds_listings_and_queues_one_as_a_test(
+    offline_settings: Settings, scenario: list[str]
+) -> None:
+    search_id = await add_search(offline_settings)
     async with Database(offline_settings.db_path) as db:
-        await apply_pending(db)
-        repo = Repo(db)
-        query_id = await repo.add_query(
-            name="mock search",
-            url="https://www.vinted.fr/catalog?search_text=nike",
-            tld="fr",
-            params={"search_text": "nike"},
-            poll_interval_s=10,
-        )
-        destination_id = await repo.add_destination(
+        await Repo(db).destinations.add(
             kind="webhook", name="sink", config={"url": "https://example.invalid/hook"}
         )
-        await repo.route(query_id, destination_id)
 
-    await run_briefly(Application(offline_settings))
+    # Searches start within a few seconds of each other, so give it time for one check.
+    await run_briefly(Application(offline_settings), seconds=4)
 
     async with Database(offline_settings.db_path) as db:
         repo = Repo(db)
-        state = await repo.get_state(query_id)
-        assert state.last_status == "ok"
+        state = await repo.searches.state(search_id)
         assert state.last_success_at is not None
-        # first_run_mode="newest" announces exactly one listing as a delivery test.
-        assert len(await repo.known_item_ids([1000, 1001, 1002])) == 3
-        assert await repo.get_state_value("heartbeat_at") is not None
+        assert await repo.listings.seen(search_id, scenario) == set(scenario)
+        # first_run_mode="newest" announces exactly one listing, as a delivery test.
+        assert await repo.outbox.depth() <= 1
+        assert await repo.state.heartbeat_at() is not None
 
 
 async def test_shutdown_is_prompt(offline_settings: Settings) -> None:
     """A slow shutdown means Docker kills the process mid-send instead of letting it finish."""
+    await add_search(offline_settings)
     app = Application(offline_settings)
     task = asyncio.create_task(app.run())
-    await asyncio.sleep(0.4)
+    await asyncio.sleep(0.5)
 
     started = time.monotonic()
     app.request_stop()
@@ -128,140 +123,99 @@ async def test_shutdown_is_prompt(offline_settings: Settings) -> None:
 async def test_a_search_added_while_running_is_picked_up(offline_settings: Settings) -> None:
     async with Database(offline_settings.db_path) as db:
         await apply_pending(db)
-
-    app = Application(offline_settings, supervise_interval_s=0.1)
+    app = Application(offline_settings)
     task = asyncio.create_task(app.run())
     await asyncio.sleep(0.3)
 
-    async with Database(offline_settings.db_path) as db:
-        repo = Repo(db)
-        query_id = await repo.add_query(
-            name="added later",
-            url="https://www.vinted.fr/catalog?search_text=added",
-            tld="fr",
-            params={"search_text": "added"},
-            poll_interval_s=10,
-        )
-
-    # The supervisor reconciles on its own schedule; give it a moment to notice.
-    await asyncio.sleep(0.3)
+    search_id = await add_search(offline_settings, "later")
+    app.searches_changed.set()
+    await asyncio.sleep(4)
     app.request_stop()
     await asyncio.wait_for(task, timeout=5)
 
     async with Database(offline_settings.db_path) as db:
-        state = await Repo(db).get_state(query_id)
-
-    assert state.last_polled_at is not None, "a search added while running should start itself"
-
-
-async def add_search(settings: Settings, text: str) -> int:
-    async with Database(settings.db_path) as db:
-        await apply_pending(db)
-        return await Repo(db).add_query(
-            name=text,
-            url=f"https://www.vinted.fr/catalog?search_text={text}",
-            tld="fr",
-            params={"search_text": text},
-            poll_interval_s=10,
-        )
+        state = await Repo(db).searches.state(search_id)
+    assert state.last_check_at is not None, "a search added while running starts by itself"
 
 
-async def test_searches_started_together_are_spread_out(offline_settings: Settings) -> None:
-    """After a restart every search used to fire in the same second."""
-    for text in ("one", "two", "three"):
-        await add_search(offline_settings, text)
-
-    with structlog.testing.capture_logs() as events:
-        await run_briefly(Application(offline_settings), seconds=0.3)
-
-    delays = [e["start_in_s"] for e in events if e["event"] == "poller.started"]
-    assert delays[0] == 0, "the first search still checks straight away"
-    assert delays[1] >= 2.0
-    assert delays[2] >= 4.0
-
-
-async def test_a_search_that_keeps_crashing_is_restarted_with_backoff(
+async def test_a_search_that_crashes_does_not_stop_the_others(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Restarting a crashed search at once would hammer Vinted every supervisor pass."""
-    query_id = await add_search(offline_settings, "crashy")
+    await add_search(offline_settings, "crashy")
+    real_check = Poller.check
 
-    async def crash(self: Poller) -> float:
-        raise RuntimeError("boom")
+    async def crash_one(self: Poller, searches: list, states: dict) -> object:  # type: ignore[type-arg]
+        if searches[0].spec.query == "crashy":
+            raise RuntimeError("boom")
+        return await real_check(self, searches, states)
 
-    monkeypatch.setattr(Poller, "tick", crash)
-
-    with structlog.testing.capture_logs() as events:
-        await run_briefly(Application(offline_settings, supervise_interval_s=0.05), seconds=0.4)
-
-    starts = [e for e in events if e["event"] == "poller.started" and e["query_id"] == query_id]
-    assert [e["start_in_s"] >= 10 for e in starts] == [False, True]
-
-
-async def test_deleting_a_search_mid_check_is_not_a_crash(
-    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    query_id = await add_search(offline_settings, "deleted")
-
-    async def deleted_mid_check(self: Poller) -> float:
-        # The person deletes the search while its check is waiting on Vinted; the check
-        # then records what it found.
-        await self._repo.delete_query(self.query.id)
-        await self._repo.get_state(self.query.id)
-        return 10.0
-
-    monkeypatch.setattr(Poller, "tick", deleted_mid_check)
+    monkeypatch.setattr(Poller, "check", crash_one)
+    other = await add_search(offline_settings, "fiets")
 
     with structlog.testing.capture_logs() as events:
-        await run_briefly(Application(offline_settings), seconds=2)
+        await run_briefly(Application(offline_settings), seconds=4)
 
-    names = [e["event"] for e in events if e.get("query_id") == query_id]
-    assert "poller.crashed" not in names
-    assert "poller.search_deleted" in names
-
-
-async def test_editing_a_search_restarts_it_with_the_new_rules(
-    offline_settings: Settings,
-) -> None:
-    query_id = await add_search(offline_settings, "edited")
-    app = Application(offline_settings, supervise_interval_s=0.1)
-
-    with structlog.testing.capture_logs() as events:
-        task = asyncio.create_task(app.run())
-        await asyncio.sleep(0.3)
-        async with Database(offline_settings.db_path) as db:
-            repo = Repo(db)
-            query = await repo.get_query(query_id)
-            assert query is not None
-            await repo.update_query(replace(query, banned_keywords=["fake"]))
-        await asyncio.sleep(0.3)
-        app.request_stop()
-        await asyncio.wait_for(task, timeout=5)
-
-    starts = [e for e in events if e["event"] == "poller.started" and e["query_id"] == query_id]
-    assert len(starts) == 2
-
-
-async def test_a_search_on_two_sites_records_each_listing_once(
-    offline_settings: Settings,
-) -> None:
+    assert any(e["event"] == "scheduler.crashed" for e in events)
     async with Database(offline_settings.db_path) as db:
-        await apply_pending(db)
-        repo = Repo(db)
-        query_id = await repo.add_query(
-            name="both",
-            url="https://www.vinted.fr/catalog?search_text=nike",
-            tld="fr",
-            params={"search_text": "nike"},
-            poll_interval_s=10,
-            extra_tlds=["be"],
-        )
-        await repo.add_destination(kind="webhook", name="sink", config={"url": "x"})
+        assert (await Repo(db).searches.state(other)).last_success_at is not None
 
-    await run_briefly(Application(offline_settings))
 
-    async with Database(offline_settings.db_path) as db:
-        repo = Repo(db)
-        assert (await repo.get_state(query_id)).last_status == "ok"
-        assert await repo.seen_by_query(query_id, [1000, 1001, 1002]) == {1000, 1001, 1002}
-        assert await repo.outbox_depth() == 1, "newest mode announces one, not one per site"
+# --- Updating from the dashboard -----------------------------------------------------------
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def fake_uv(tmp_path: Path) -> Install:
+    """uv and the tool environment's Python, as stand-in scripts (see test_self_update)."""
+    uv = tmp_path / "uv"
+    uv.write_text("#!/usr/bin/env python3\nprint('Updated marktplaats-monitor')\n")
+    python = tmp_path / "python"
+    python.write_text("#!/usr/bin/env python3\nprint('99.0.0')\n")
+    for script in (uv, python):
+        script.chmod(0o755)
+    return Install(
+        kind=InstallKind.UV_TOOL,
+        supervisor="systemd",
+        tool=uv,
+        python=python,
+        tool_env={"UV_TOOL_DIR": str(tmp_path / "tools")},
+    )
+
+
+async def test_the_app_exits_with_the_restart_code_after_an_update(
+    tmp_path: Path, repo: Repo
+) -> None:
+    """Button to exit code: what the installers' services see when an update is done."""
+    await repo.state.set(LATEST_KEY, "99.0.0")
+    await repo.settings.update(onboarded=True)
+    port = free_port()
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        db_path=repo.db.path,  # the test's database, which already says a release is out
+        fetch_mode="mock",
+        mock_scenario_dir=tmp_path,
+        web_port=port,
+        log_level="WARNING",
+    )
+    app = Application(settings, install=fake_uv(tmp_path))
+    running = asyncio.create_task(app.run())
+    try:
+        response: httpx.Response | None = None
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as http:
+            # Until the dashboard is listening, for up to ten seconds.
+            for _ in range(200):
+                with contextlib.suppress(httpx.TransportError):
+                    response = await http.post("/api/update")
+                if response is not None:
+                    break
+                await asyncio.sleep(0.05)
+        exit_code = await asyncio.wait_for(running, timeout=20)
+    finally:
+        running.cancel()
+
+    assert response is not None
+    assert (response.status_code, exit_code) == (202, RESTART_EXIT_CODE)

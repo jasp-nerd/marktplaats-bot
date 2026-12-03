@@ -1,66 +1,57 @@
-"""Showing an alert before there is a real one.
+"""Showing an alert before there is a real one, and saying plainly why a test failed.
 
-Two jobs for the dashboard. `send_test` pushes a made-up listing through a destination's
-real sender, so "is my webhook right?" gets answered in a second instead of after the next
-match. `preview_payload` returns exactly what would be sent, without sending it, so the
-page can draw "this is what your alerts will look like".
+Two jobs for the dashboard and the setup wizard. `send_test` pushes a made-up listing
+through a destination's real sender, so "is my Telegram right?" is answered in a second
+instead of after the next find, and a failure comes back as a sentence a person can act on
+("open the bot and tap Start") rather than Telegram's "Bad Request: chat not found".
+`preview_payload` returns exactly what would be sent, without sending it, so the page can
+draw "this is what your alerts will look like".
 
-The sample listing is invented and says so, in the language of the site the person
-shops on. Its photo is the demo jeans on the project's own site, a stable public URL, so
-the test does not depend on a Vinted photo that may have gone, and still shows what a
-real alert's photo looks like.
+The sample is an invented racefiets in Utrecht, worded in the person's language. Its link
+opens a real Marktplaats search for racing bikes, so nothing in a test alert leads to a page
+that does not exist, and its seller has no id, so "block seller" on it cannot block anyone.
 """
 
 from __future__ import annotations
 
-import contextlib
 import time
 from dataclasses import dataclass
-from decimal import Decimal
-from typing import Any, ClassVar
+from datetime import UTC, datetime, timedelta
+from typing import Any, ClassVar, Final
 
 import httpx
 
-from marktplaats_monitor.db.repo import Destination, PendingNotification
-from marktplaats_monitor.deliver import apprise, discord, ntfy, telegram, webhook
+from marktplaats_monitor.ai.judge import Verdict
+from marktplaats_monitor.deliver import actions
+from marktplaats_monitor.deliver.apprise import digest_message, listing_message
 from marktplaats_monitor.deliver.base import SenderConfigError
-from marktplaats_monitor.deliver.dispatcher import awaiting_pairing, build_sender
-from marktplaats_monitor.deliver.labels import labels_for
-from marktplaats_monitor.deliver.render import KINDS, view
-from marktplaats_monitor.marktplaats.models import Item
+from marktplaats_monitor.deliver.discord import DiscordSender
+from marktplaats_monitor.deliver.ntfy import NtfySender
+from marktplaats_monitor.deliver.ratelimit import RateLimits
+from marktplaats_monitor.deliver.render import Alert, AlertKind, view
+from marktplaats_monitor.deliver.senders import build_sender
+from marktplaats_monitor.deliver.telegram import TelegramApi, TelegramSender
+from marktplaats_monitor.deliver.webhook import WebhookSender
+from marktplaats_monitor.i18n import Language, t
+from marktplaats_monitor.marktplaats.models import Listing, ListingDetail
+from marktplaats_monitor.marktplaats.urls import SearchSpec, search_url
 
-SAMPLE_PHOTO = "https://marktplaats-monitor.jaspnerd.dev/assets/demo/straight-leg-jeans.jpg"
-# Front, back and detail, like a real listing: with one photo the "All photos" look and
-# Discord's gallery have nothing to show, and a test of them looks broken.
-SAMPLE_PHOTOS = (
-    SAMPLE_PHOTO,
-    "https://marktplaats-monitor.jaspnerd.dev/assets/demo/straight-leg-jeans-2.jpg",
-    "https://marktplaats-monitor.jaspnerd.dev/assets/demo/straight-leg-jeans-3.jpg",
+# Inside the dashboard the sample's photo is the dashboard's own copy; anything that leaves
+# the computer (a test to Telegram or Discord) needs an address the platform can fetch.
+SAMPLE_PHOTO_PATH: Final = "/static/img/demo/racefiets.webp"
+SAMPLE_PHOTO_URL: Final = (
+    "https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/"
+    "src/marktplaats_monitor/web/static/img/demo/racefiets.webp"
 )
-SAMPLE_ITEM_ID = 1_000_000_001
-
-# The sample's words in each language the alert labels speak: "(test alert)", the
-# condition, and the search name. A Dutch alert that says "Very good" reads as broken.
-_SAMPLE_WORDS: dict[str, tuple[str, str, str]] = {
-    "en": ("test alert", "Very good", "Test alert"),
-    "fr": ("alerte test", "Très bon état", "Alerte test"),
-    "de": ("Testalarm", "Sehr gut", "Testalarm"),
-    "nl": ("testmelding", "Heel goed", "Testmelding"),
-    "es": ("alerta de prueba", "Muy bueno", "Alerta de prueba"),
-    "it": ("avviso di prova", "Ottime condizioni", "Avviso di prova"),
-    "pl": ("alert testowy", "Bardzo dobry", "Alert testowy"),
-    "lt": ("bandomasis pranešimas", "Labai gera", "Bandomasis pranešimas"),
-    "cs": ("testovací upozornění", "Velmi dobrý", "Testovací upozornění"),
-}
-
-_CURRENCY_BY_TLD = {"co.uk": "GBP", "pl": "PLN", "cz": "CZK", "com": "USD"}
-
-# Ireland: English labels with euro prices, the closest thing to a neutral default. The
-# dashboard can pass the site the user actually searches.
-DEFAULT_SAMPLE_TLD = "ie"
-
-# The most listings a preview lays out: one full Discord digest.
-MAX_PREVIEW = 9
+SAMPLE_ITEM_ID: Final = "m1000000001"
+SAMPLE_SEARCH: Final = SearchSpec(site="nl", query="racefiets", ranges=("PriceCents:null:40000",))
+SAMPLE_PRICE_CENTS: Final = 27500
+SAMPLE_TYPICAL_CENTS: Final = 40000
+SAMPLE_PREVIOUS_CENTS: Final = 30000
+# Seconds between placing and finding: honest, within the 4 to 8 s index delay plus a check.
+SAMPLE_SPEED_S: Final = 9
+# The most alerts a preview lays out: one full digest.
+MAX_PREVIEW: Final = 9
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,168 +63,189 @@ class TestResult:
 
     ok: bool
     message: str
+    # The platform's own words, for the "details" disclosure and bug reports.
     detail: str | None = None
+    # The i18n key behind `message`, for a page that wants its own wording.
+    problem: str | None = None
 
 
-def sample_notification(
-    kind: str = "listing", *, tld: str = DEFAULT_SAMPLE_TLD, index: int = 0, deal: bool = False
-) -> PendingNotification:
-    """A realistic, clearly invented listing, worded in the site's language, whose links
-    open a real search on the site.
-
-    An ordinary listing by default. `deal` prices it as a steal with a resale margin,
-    for the previews and the test send, which show what those look like. No listing time,
-    like every real search result now, and no seller id, so a test alert's "block
-    seller" button cannot block anyone real.
-    """
-    if kind not in KINDS:
-        raise ValueError(f"unknown alert kind {kind!r}; expected one of {', '.join(KINDS)}")
-    now = int(time.time())
-    item_id = SAMPLE_ITEM_ID + index
-    marker, condition, search_name = _SAMPLE_WORDS.get(labels_for(tld).locale, _SAMPLE_WORDS["en"])
-    item = Item(
-        item_id=item_id,
-        tld=tld,
-        title=f"Levi's 501 straight jeans ({marker})",
-        # A real search for jeans like these, not an invented listing page that Vinted
-        # would answer with "page not found".
-        url=f"https://www.vinted.{tld}/catalog?search_text=levi%27s%20501",
-        brand="Levi's",
-        size="W31",
-        condition=condition,
-        price=Decimal("22.00"),
-        total_price=Decimal("23.80"),
-        currency=_CURRENCY_BY_TLD.get(tld, "EUR"),
-        photo_url=SAMPLE_PHOTO,
-        photo_urls=SAMPLE_PHOTOS,
-        seller_login="sample-seller",
-        seller_rating=0.98,
-        seller_feedback_count=213,
-        favourite_count=7,
+def sample_verdict(language: Language) -> Verdict:
+    return Verdict(
+        decision="alert",
+        summary=t("alert.sample.ai_summary", language),
+        reasons=(),
+        requirements=(),
+        fair_price_low_cents=22000,
+        fair_price_high_cents=32000,
+        price_label="good",
+        red_flags=(t("alert.sample.ai_flag", language),),
+        ask_seller=t("alert.sample.ai_ask", language),
+        model="sample",
+        cost_usd=None,
+        ms=0,
     )
-    return PendingNotification(
+
+
+def sample_alert(
+    language: Language = "nl",
+    *,
+    kind: AlertKind = "listing",
+    index: int = 0,
+    photo: str = SAMPLE_PHOTO_URL,
+    with_ai: bool = False,
+    now: int | None = None,
+) -> Alert:
+    """A realistic, clearly invented listing whose links open a real search."""
+    moment = now if now is not None else int(time.time())
+    link = search_url(SAMPLE_SEARCH)
+    listing = Listing(
+        item_id=f"m{1_000_000_001 + index}",
+        site="nl",
+        title=t("alert.sample.title", language),
+        url=link,
+        description=t("alert.sample.description", language),
+        price_cents=SAMPLE_PRICE_CENTS,
+        price_type="FIXED",
+        city="Utrecht",
+        distance_m=4200,
+        seller_name="Sanne",
+        seller_verified=True,
+        photo_urls=(photo,),
+        condition=t("alert.sample.condition", language),
+        delivery=t("alert.sample.delivery", language),
+    )
+    detail = ListingDetail(
+        item_id=listing.item_id,
+        site="nl",
+        price_cents=SAMPLE_PRICE_CENTS,
+        price_type="FIXED",
+        posted_at=datetime.fromtimestamp(moment - SAMPLE_SPEED_S, tz=UTC),
+        seller_since=datetime.fromtimestamp(moment, tz=UTC) - timedelta(days=3 * 365 + 40),
+    )
+    return Alert(
         outbox_id=index,
-        destination_id=0,
-        # No search sent it, which is what null means in the webhook payload.
-        query_id=None,
-        query_name=search_name,
-        attempts=0,
-        item=item,
-        detected_at=now - 60,
-        typical_price=Decimal("45.00") if deal else None,
-        margin=Decimal("18.60") if deal else None,
+        listing=listing,
         kind=kind,
-        previous_price=Decimal("32.00") if kind == "price_drop" else None,
+        language=language,
+        detail=detail,
+        verdict=sample_verdict(language) if with_ai or kind == "ai_update" else None,
+        search_name=t("alert.sample.search", language),
+        search_link=link,
+        typical_price_cents=SAMPLE_TYPICAL_CENTS,
+        deal_pct=round((SAMPLE_TYPICAL_CENTS - SAMPLE_PRICE_CENTS) * 100 / SAMPLE_TYPICAL_CENTS),
+        previous_price_cents=SAMPLE_PREVIOUS_CENTS if kind == "price_drop" else None,
+        detected_at=moment,
     )
+
+
+# Placeholders for what a preview needs to build a sender but never sends to.
+_PREVIEW_CONFIG: Final[dict[str, dict[str, Any]]] = {
+    "telegram": {"chat_id": "CHAT_ID"},
+    "discord": {"url": "https://discord.com/api/webhooks/0/preview"},
+    "ntfy": {"topic": "your-topic"},
+    "webhook": {"url": "https://example.invalid/hook"},
+}
+_PREVIEW_TOKEN: Final = "0:preview"
+# Where a destination sends to and how it signs in: never read for a preview.
+_ADDRESS_KEYS: Final = frozenset(
+    {"url", "urls", "topic", "server", "token", "secret", "headers", "chat_id"}
+)
 
 
 def preview_payload(
     destination_kind: str,
     *,
     config: dict[str, Any] | None = None,
-    kind: str = "listing",
+    language: Language = "nl",
+    kind: AlertKind = "listing",
     count: int = 1,
-    tld: str = DEFAULT_SAMPLE_TLD,
-    dashboard_url: str | None = None,
-) -> dict[str, Any]:
-    """The JSON a destination of this kind and config would receive for sample listings.
+    photo: str = SAMPLE_PHOTO_PATH,
+    with_ai: bool = False,
+) -> list[dict[str, Any]]:
+    """The requests a destination of this kind and config would make for sample alerts.
 
-    `count` above one shows the batch layout (several cards, or a digest). Only display
-    settings are read from `config`; addresses and secrets are never needed or echoed.
-    Discord answers with the message body; Telegram with {"method", "params"}.
+    `count` above one shows the batch layout (cards or a digest). Only display settings are
+    read from `config`; addresses and secrets are never needed or echoed. Each entry is the
+    JSON body, with Telegram's under `params` next to its `method`.
     """
-    config = config or {}
-    batch = [
-        sample_notification(kind, tld=tld, index=i, deal=True)
+    alerts = [
+        sample_alert(language, kind=kind, index=i, photo=photo, with_ai=with_ai)
         for i in range(max(1, min(count, MAX_PREVIEW)))
     ]
-    listings = [view(n, dashboard_url=dashboard_url) for n in batch]
+    settings = {k: v for k, v in (config or {}).items() if k not in _ADDRESS_KEYS}
+    display = {**settings, **_PREVIEW_CONFIG.get(destination_kind, {})}
     match destination_kind:
-        case "discord":
-            options = discord.DiscordOptions.from_config(config)
-            build = discord.classic_messages if options.style == "classic" else discord.v2_messages
-            return build(listings, options)[0].payload
         case "telegram":
-            options_tg = telegram.TelegramOptions.from_config(
-                {**config, "chat_id": config.get("chat_id") or "CHAT_ID"}
+            sender = TelegramSender(
+                display,
+                api=TelegramApi(_PREVIEW_TOKEN, httpx.AsyncClient()),
+                callback_key=actions.callback_key(_PREVIEW_TOKEN),
             )
-            if len(listings) == 1:
-                method, params = telegram.listing_call(listings[0], options_tg)
-            else:
-                method, params = telegram.digest_call(listings, options_tg)
-            return {"method": method, "params": params}
+            return [
+                {"method": m.extra["method"], "params": m.payload} for m in sender.messages(alerts)
+            ]
+        case "discord":
+            return [
+                m.payload
+                for m in DiscordSender(display, client=httpx.AsyncClient()).messages(alerts)
+            ]
         case "ntfy":
-            return ntfy.push(listings[0], topic=str(config.get("topic") or "your-topic"))
+            return [
+                m.payload for m in NtfySender(display, client=httpx.AsyncClient()).messages(alerts)
+            ]
         case "webhook":
-            return webhook.payload(batch)
+            return [
+                m.payload
+                for m in WebhookSender(display, client=httpx.AsyncClient()).messages(alerts)
+            ]
         case "apprise":
-            title, body = apprise.message(listings[0])
-            return {"title": title, "body": body, "body_format": "markdown", "attach": SAMPLE_PHOTO}
+            views = [view(alert) for alert in alerts]
+            title, body = listing_message(views[0]) if len(views) == 1 else digest_message(views)
+            return [{"title": title, "body": body, "body_format": "markdown"}]
         case unknown:
             raise ValueError(f"unknown destination type {unknown!r}")
 
 
 async def send_test(
-    destination: Destination,
+    destination_kind: str,
+    config: dict[str, Any],
     *,
-    dashboard_url: str | None,
+    name: str,
+    client: httpx.AsyncClient,
     telegram_token: str | None,
-    tld: str = DEFAULT_SAMPLE_TLD,
-    client: httpx.AsyncClient | None = None,
+    language: Language = "nl",
+    with_ai: bool = False,
+    limits: RateLimits | None = None,
 ) -> TestResult:
-    """Send one sample listing through a destination and say plainly how it went.
-
-    `dashboard_url` is where real alerts link the dashboard (managed.dashboard_url), so
-    the sample looks like them. `telegram_token` is the bot's current token
-    (managed.telegram_token). `tld` picks the
-    site the sample pretends to be from, which sets its language and currency. `client`
-    lets a caller that already holds a connection pool reuse it.
-    """
-    if awaiting_pairing(destination):
+    """Send one sample alert through a destination and say plainly how it went."""
+    if destination_kind == "telegram" and not config.get("chat_id"):
         return TestResult(
             ok=False,
-            message="This Telegram chat is not connected yet. Open the pairing link in the "
-            "chat first, then test again.",
+            message=t("alert.problem.telegram_not_paired", language),
+            problem="alert.problem.telegram_not_paired",
         )
-
-    async with contextlib.AsyncExitStack() as stack:
-        if client is None:
-            client = await stack.enter_async_context(httpx.AsyncClient(timeout=20.0))
-        try:
-            sender = build_sender(
-                destination,
-                client,
-                telegram_token=telegram_token,
-                dashboard_url=dashboard_url,
-            )
-        except SenderConfigError as exc:
-            return TestResult(
-                ok=False, message="This destination is not set up correctly.", detail=str(exc)
-            )
-        try:
-            # The same steal the preview beside the button shows, so the test pings the
-            # mention and buzzes the way the preview promises; an ordinary listing never
-            # showed the "ping for steals" mention at all.
-            result = await sender.send([sample_notification(tld=tld, deal=True)])
-        finally:
-            await sender.aclose()
-
+    try:
+        sender = build_sender(
+            destination_kind,
+            config,
+            client=client,
+            limits=limits or RateLimits(),
+            telegram_token=telegram_token,
+        )
+    except SenderConfigError as exc:
+        return TestResult(
+            ok=False,
+            message=t("alert.problem.misconfigured", language),
+            detail=str(exc),
+            problem="alert.problem.misconfigured",
+        )
+    try:
+        result = await sender.send([sample_alert(language, with_ai=with_ai)])
+    finally:
+        await sender.aclose()
     if result.delivered:
-        return TestResult(
-            ok=True, message=f"Sent. A sample alert should be in {destination.name} now."
-        )
-    if result.permanent_error:
-        return TestResult(
-            ok=False,
-            message="The destination refused it and looks gone or locked. Check the address.",
-            detail=result.permanent_error,
-        )
-    if result.retry:
-        return TestResult(
-            ok=False,
-            message="Could not get through right now. Try again in a minute.",
-            detail=result.error,
-        )
+        return TestResult(ok=True, message=t("alert.test.sent", language, name=name))
+    problem = result.problem or "alert.problem.refused"
     return TestResult(
-        ok=False, message="The destination rejected the message.", detail=result.error
+        ok=False, message=t(problem, language), detail=result.failure, problem=problem
     )

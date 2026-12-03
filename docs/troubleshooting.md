@@ -154,13 +154,14 @@ results. Almost always this is about where the request comes from or how many ar
 once, not what it asked for. Confirm it with the
 [reachability check](#marktplaats-reachable-from-this-machine).
 
-The app reacts by itself: it pauses every request to that site, then tries again after 15
-seconds, 30, a minute, and so on up to 10 minutes. A short refusal usually clears on its
-own. If the check passes, your address is fine and the problem is the app: please open an
+The app reacts by itself: it pauses every request to all three sites (Marktplaats counts
+per address, not per site), then sends one request every 10 seconds to see whether the
+block has lifted. Once one gets through it carries on at half speed and builds back up
+over two minutes. A refusal usually clears on its own within a minute. If the check passes, your address is fine and the problem is the app: please open an
 issue with your logs. If it keeps failing, options, cheapest first:
 
-1. **Wait.** These are usually temporary. A burst that was too fast was refused for about
-   15 seconds in testing.
+1. **Wait.** These are usually temporary. In testing, refusals lasted 15 seconds to a
+   minute.
 2. **Slow down.** Give your searches a longer interval in the dashboard (10 or 30 seconds),
    or lower `MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S` to 2. Fifty searches checked every 2
    seconds from one address is a lot more traffic than five.
@@ -169,8 +170,8 @@ issue with your logs. If it keeps failing, options, cheapest first:
 4. **Move it home.** Residential connections are refused far less often than datacenter
    ones. A Raspberry Pi is enough. If you run it on a rented server, run the reachability
    check there before paying for a longer term.
-5. **Use a proxy.** `MARKTPLAATS_MONITOR_PROXY_FILE` points at a text file with one proxy
-   URL per line. Free proxy lists are already blocked; if you go this route, use
+5. **Use a proxy.** `MARKTPLAATS_MONITOR_PROXY` sends every request through one proxy
+   URL. Free proxy lists are already blocked; if you go this route, use
    residential proxies in the Netherlands or Belgium. Most people never need this.
 6. **TLS impersonation** (`MARKTPLAATS_MONITOR_HTTP_IMPERSONATE=true`, needs the
    `impersonate` extra) makes requests look like a real browser at the connection level.

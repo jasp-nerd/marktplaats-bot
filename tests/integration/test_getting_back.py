@@ -11,19 +11,22 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import app, cli, control, instance, managed
-from marktplaats_monitor.botctl.telegram_bot import dashboard_text
+from marktplaats_monitor.cli import common, lifecycle
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.engine import awake
+from marktplaats_monitor.engine.update.detect import detect
+from marktplaats_monitor.engine.update.releases import LATEST_KEY, announce_new_version
 from marktplaats_monitor.web.server import create_app
+from tests.conftest import LOCAL_CLIENT
 
 
 def _settings(tmp_path: Path, **overrides: Any) -> Settings:
     return Settings(_env_file=None, db_path=tmp_path / "app.db", **overrides)  # type: ignore[call-arg]
 
 
-# --- `marktplaats-monitor run` ----------------------------------------------------------------------
+# --- `marktplaats-monitor run` ---------------------------------------------------------
 
 
 async def test_a_second_run_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -79,7 +82,7 @@ def test_open_when_running_opens_the_dashboard(
     monkeypatch.setattr("webbrowser.open", opened.append)
 
     with instance.Instance(settings):
-        assert cli._open(settings, browser=True, gui=False) == 0
+        assert lifecycle._open(settings, browser=True, gui=False) == 0
 
     assert opened == [f"http://localhost:{settings.web_port}"]
     assert "Starting" not in capsys.readouterr().out
@@ -93,7 +96,7 @@ def test_open_without_a_browser_prints_the_address(
     monkeypatch.setattr(control, "answers", lambda _: "marktplaats-monitor")
 
     with instance.Instance(settings):
-        cli._open(settings, browser=True, gui=False)
+        lifecycle._open(settings, browser=True, gui=False)
 
     assert f"Dashboard: http://localhost:{settings.web_port}" in capsys.readouterr().out
 
@@ -104,7 +107,7 @@ def test_another_program_on_the_port_is_named(
     settings = _settings(tmp_path)
     monkeypatch.setattr(control, "answers", lambda _: "other")
 
-    assert cli._open(settings, browser=False, gui=False) == 1
+    assert lifecycle._open(settings, browser=False, gui=False) == 1
     assert "Another program is using port" in capsys.readouterr().err
 
 
@@ -165,7 +168,7 @@ async def test_address_lets_the_network_in_with_a_password(
     settings = _settings(tmp_path)
     monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
 
-    assert await cli._cmd_address(settings, allow_network=True) == 0
+    assert await lifecycle._cmd_address(settings, allow_network=True) == 0
 
     out = capsys.readouterr().out
     assert "The dashboard now has a password" in out
@@ -178,7 +181,7 @@ async def test_address_says_how_to_let_a_phone_in(
 ) -> None:
     settings = _settings(tmp_path)
 
-    await cli._cmd_address(settings, allow_network=False)
+    await lifecycle._cmd_address(settings, allow_network=False)
 
     assert "marktplaats-monitor address --allow-network" in capsys.readouterr().out
 
@@ -197,28 +200,6 @@ async def test_with_phone_access_on_alerts_link_this_computer_on_the_network(
     await managed.set_phone_access(repo, True)
 
     assert await managed.dashboard_url(settings, repo) == f"http://192.168.1.20:{settings.web_port}"
-
-
-async def test_telegram_dashboard_explains_how_when_only_this_computer_can_open_it(
-    tmp_path: Path, repo: Repo
-) -> None:
-    text = await dashboard_text(repo, _settings(tmp_path))
-
-    assert "Open on your phone" in text
-    assert "marktplaats-monitor address --allow-network" in text
-
-
-async def test_telegram_dashboard_links_the_network_address(
-    tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("marktplaats_monitor.network.lan_addresses", lambda: ["192.168.1.20"])
-    monkeypatch.setattr(managed, "in_container", lambda: False)
-    await managed.set_phone_access(repo, True)
-
-    text = await dashboard_text(repo, _settings(tmp_path))
-
-    assert 'href="http://192.168.1.20:8090"' in text
-    assert "same Wi-Fi" in text
 
 
 # --- The dashboard -------------------------------------------------------------------------
@@ -285,62 +266,32 @@ def test_without_an_installer_service_there_is_no_login_switch(dashboard: TestCl
     assert 'data-setting="start_at_login"' not in dashboard.get("/settings").text
 
 
-async def test_keeping_awake_follows_the_old_launch_agent(
-    tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Someone who said no to keeping the Mac awake keeps that answer after updating."""
-    from marktplaats_monitor.engine import awake  # noqa: PLC0415
-
-    monkeypatch.setattr(control, "upgrade_service", lambda _: False)
-    settings = _settings(tmp_path, supervised="launchd")
-
-    await app._upgrade_service(settings, repo)
-
-    assert await awake.wanted(repo, settings) is False
-
-
 async def test_a_new_install_keeps_the_mac_awake_by_default(tmp_path: Path, repo: Repo) -> None:
-    from marktplaats_monitor.engine import awake  # noqa: PLC0415
-
     assert await awake.wanted(repo, _settings(tmp_path, supervised="launchd")) is True
     assert await awake.wanted(repo, _settings(tmp_path)) is False, "not when run by hand"
-
-
-async def test_telegram_dashboard_in_docker_points_at_the_public_address_setting(
-    tmp_path: Path, repo: Repo, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("marktplaats_monitor.botctl.telegram_bot.in_container", lambda: True)
-
-    text = await dashboard_text(repo, _settings(tmp_path, web_host="0.0.0.0"))
-
-    assert "MARKTPLAATS_MONITOR_WEB_PUBLIC_URL" in text
-    assert "Open on your phone" not in text
 
 
 def test_update_advice_from_a_terminal_sees_the_installers_service(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Typed in a terminal, MARKTPLAATS_MONITOR_SUPERVISED isn't set, but the service restarts it."""
+    """Typed in a terminal, MARKTPLAATS_MONITOR_SUPERVISED isn't set, but the service
+    restarts it."""
     monkeypatch.setattr(control, "installed_service", lambda _: control.Service.LAUNCHD)
 
-    assert cli._install(_settings(tmp_path)).supervisor == "launchd"
+    assert common.install(_settings(tmp_path)).supervisor == "launchd"
 
 
 async def test_no_new_version_notice_while_update_checks_are_off(
     tmp_path: Path, repo: Repo
 ) -> None:
-    from marktplaats_monitor.engine import self_update  # noqa: PLC0415
-
     sent: list[str] = []
 
     async def notify(message: str) -> None:
         sent.append(message)
 
-    await repo.set_latest_version("99.0.0")
-    await repo.set_update_check(False)
+    await repo.state.set(LATEST_KEY, "99.0.0")
+    await repo.settings.update(update_check=False)
 
-    await self_update.announce_new_version(
-        repo, self_update.detect(_settings(tmp_path)), _settings(tmp_path), notify
-    )
+    await announce_new_version(repo, detect(_settings(tmp_path)), notify)
 
     assert sent == []

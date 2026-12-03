@@ -1,6 +1,6 @@
 """Process settings, read once from the environment at startup.
 
-Everything a *user* owns — searches, destinations, routing, per-search filters — lives in
+Everything a *user* owns (searches, destinations, routing, per-search filters) lives in
 SQLite instead, managed through the CLI or web UI. Keeping those two apart means there is
 never a question of which copy of a setting wins.
 """
@@ -16,15 +16,12 @@ import platformdirs
 from pydantic import AliasChoices, Field, PrivateAttr, SecretStr, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from marktplaats_monitor.engine.validation import (
+from marktplaats_monitor.validation import (
     MIN_INTERVAL_S,
     RECOMMENDED_INTERVAL_S,
     InvalidInputError,
     parse_timezone,
 )
-
-# Ceiling for the 403 backoff ladder.
-MAX_BACKOFF_S = 900
 
 
 def in_container() -> bool:
@@ -105,7 +102,7 @@ class Settings(BaseSettings):
         env_prefix="MARKTPLAATS_MONITOR_",
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
-        # Ignored rather than refused: a leftover VINTED_SNIPER_ line, PUID, or another
+        # Ignored rather than refused: a leftover line, PUID, or another
         # program's keys in a shared .env used to stop the app starting at all. The ones
         # that look meant for us are named in a warning instead; see `unknown_keys`.
         extra="ignore",
@@ -122,12 +119,12 @@ class Settings(BaseSettings):
     item_retention_days: int = Field(
         default=30,
         ge=1,
-        description="Delete stored items older than this. Does not cause re-notification: "
-        "what each search and seller watch has already seen is kept apart from the items.",
+        description="Delete stored listings older than this. Does not cause re-notification: "
+        "what each search and watch has already seen is kept apart from the listings.",
     )
     keep_raw_json: bool = Field(
         default=False,
-        description="Store each item's raw API payload. Useful for debugging schema drift, "
+        description="Store each listing's raw API payload. Useful for debugging schema drift, "
         "but it keeps more seller data on disk than notifications need.",
     )
 
@@ -149,31 +146,38 @@ class Settings(BaseSettings):
         description="'json' when something else collects the logs, 'console' for people.",
     )
 
-    # --- Vinted transport ----------------------------------------------------------
+    # --- Talking to Marktplaats ----------------------------------------------------
+    max_requests_per_s: float = Field(
+        default=4.0,
+        gt=0,
+        le=15,
+        description="Search requests per second from this computer, for all three sites "
+        "together. Marktplaats allows about 25; staying well under that keeps it from "
+        "refusing. When the searches would need more, each is checked a little less often "
+        "instead (the dashboard shows by how much).",
+    )
+    detail_requests_per_s: float = Field(
+        default=0.5,
+        gt=0,
+        le=1,
+        description="Listing pages read per second, for filters that need one (seller "
+        "account age, bids), watched listings and AI verdicts. Marktplaats refuses more "
+        "than about one a second.",
+    )
     http_impersonate: bool = Field(
         default=False,
-        description="Route Vinted requests through curl_cffi with a browser TLS fingerprint. "
-        "Requires the 'impersonate' extra. Only needed if plain requests start getting 403s.",
+        description="Present a real browser's TLS fingerprint. Requires the 'impersonate' "
+        "extra. Only worth it when refused while the same search loads fine in a browser.",
     )
-    proxy_file: Path | None = Field(
+    proxy: str | None = Field(
         default=None,
-        description="Optional text file of proxy URLs, one per line. Off by default.",
-    )
-    session_rotate_minutes: int = Field(
-        default=60,
-        ge=1,
-        description="Discard and re-bootstrap a site session once it reaches this age. "
-        "Blocks correlate with session age more than with request rate.",
-    )
-    max_searches_per_s: float = Field(
-        default=8.0,
-        gt=0,
-        description="At most this many searches leave this computer per second, all searches "
-        "together; any more wait their turn. Vinted answered 12 a second from one address "
-        "without complaint and started refusing at 20.",
+        description="Send every request through this proxy URL, such as "
+        "http://user:pass@host:3128. Off by default and rarely needed.",
     )
     request_timeout_s: float = Field(
-        default=15.0, gt=0, description="Seconds to wait for Vinted before giving up on a request."
+        default=15.0,
+        gt=0,
+        description="Seconds to wait for Marktplaats before giving up on a request.",
     )
 
     # --- Polling -------------------------------------------------------------------
@@ -183,30 +187,18 @@ class Settings(BaseSettings):
         description="Default seconds between checks for a new search. Per-search overrides "
         "live in the database.",
     )
-    freshness_window_min: int = Field(
-        default=20,
-        ge=1,
-        description="Skip listings the app can tell were already on Vinted this many minutes "
-        "ago (it saw a newer listing by then). And after a gap longer than this, such as "
-        "the app being off, the first check records what it missed without announcing it, "
-        "so a restart never replays yesterday's catalog. A search's own 'ignore listings "
-        "older than' overrides it.",
-    )
     first_run_mode: Literal["silent", "newest"] = Field(
         default="silent",
         description="What a brand-new search does on its first check: 'silent' notifies "
-        "nothing, 'newest' sends exactly one item so you can confirm delivery works.",
+        "nothing, 'newest' sends exactly one listing so you can confirm delivery works.",
     )
 
     # --- Watchdog ------------------------------------------------------------------
     watchdog_stale_cycles: int = Field(
         default=10,
         ge=2,
-        description="Consecutive checks with no newer listing before a search is called stale.",
-    )
-    watchdog_action: Literal["warn", "rotate"] = Field(
-        default="warn",
-        description="What to do about a stale search: log a warning, or also force a new session.",
+        description="Consecutive checks with no new listing before a search is called stale, "
+        "if other searches on the same site are still finding things.",
     )
 
     # --- Delivery ------------------------------------------------------------------
@@ -241,7 +233,7 @@ class Settings(BaseSettings):
     # --- Development ---------------------------------------------------------------
     fetch_mode: Literal["live", "mock"] = Field(
         default="live",
-        description="'mock' replays recorded responses from disk instead of calling Vinted.",
+        description="'mock' replays recorded responses from disk instead of calling Marktplaats.",
     )
     mock_scenario_dir: Path | None = Field(
         default=None, description="Where the recorded responses are, for fetch_mode 'mock'."
@@ -265,7 +257,7 @@ class Settings(BaseSettings):
     web_public_url: str | None = Field(
         default=None,
         description="The address the dashboard is reachable at from wherever you read your "
-        "alerts — set it when the dashboard sits behind a reverse proxy or a tunnel. It "
+        "alerts. Set it when the dashboard sits behind a reverse proxy or a tunnel. It "
         "becomes the Dashboard link in Discord messages. Unset, that link points at "
         "http://<web_host>:<web_port>.",
     )
@@ -360,21 +352,26 @@ class Settings(BaseSettings):
             self.model_fields_set.discard("timezone")
         if self.fetch_mode == "mock" and self.mock_scenario_dir is None:
             raise ValueError(
-                "MARKTPLAATS_MONITOR_FETCH_MODE is 'mock' but MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR is not set."
+                "MARKTPLAATS_MONITOR_FETCH_MODE is 'mock' but "
+                "MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR is not set."
             )
         return self
 
     @classmethod
     def unknown_keys(cls) -> list[str]:
-        """VINTED_* names in the environment or the .env file that no setting reads.
+        """MARKTPLAATS_MONITOR_* names in the environment or the .env file that no setting reads.
 
         Usually a typo or a key from an older version, and silently ignoring it would leave
         someone wondering why their change did nothing.
         """
-        known = {f"MARKTPLAATS_MONITOR_{name.upper()}" for name in cls.model_fields} | INSTALLER_KEYS
+        known = {
+            f"MARKTPLAATS_MONITOR_{name.upper()}" for name in cls.model_fields
+        } | INSTALLER_KEYS
         names = set(os.environ) | _env_file_keys()
         return sorted(
-            n for n in names if n.upper().startswith("VINTED_") and n.upper() not in known
+            n
+            for n in names
+            if n.upper().startswith("MARKTPLAATS_MONITOR_") and n.upper() not in known
         )
 
 

@@ -1,655 +1,378 @@
-"""The loop that watches one search.
+"""One check: fetch what is new on Marktplaats, judge it, record it.
 
-Each search gets its own task. What matters here is what happens when a check fails: the
-error types from the Vinted layer each mean something different, and treating them the same
-is how a tool talks itself into a longer block. A rejected token is cheap to fix. A refused
-connection is not, and hammering it makes it worse.
+A check serves every search with the same request (`rules.spec_key`): identical searches
+are fetched once and each judges the rows with its own filters and its own seen-set.
 
-A search may run on several country sites. One poller fetches each in turn and judges the
-combined results, so there is one set of decisions and one floor rather than several that
-disagree. If any site fails, the whole check counts as failed and backs off: the listings
-the other sites returned are still there next time.
+What counts as new rests on two things Marktplaats gives us:
+
+1. **The `offeredSince` window.** Every request asks only for listings placed after
+   `now - max(10 min, 3 x interval, time since the last good check)`, capped at a day. The
+   window drops the paid DAGTOPPER rows that otherwise fill the first pages of a broad
+   date-sorted search for days, keeps each response tiny, and still covers whatever a
+   backoff or a restart made us miss.
+2. **A seen-set per search.** Listing ids are nearly but not strictly increasing, and a
+   DAGTOPPER bought at placement sits at the top for days, so "newer than the highest id"
+   would both miss and repeat listings. A listing a search has decided about, it never
+   judges again.
+
+A search's first check is silent: it records what is there and announces nothing (unless
+the search asks for one sample). So is a check after a long gap, such as a laptop that
+slept through the night: listings from hours ago are not news, and a morning flood is how
+people learn to ignore a tool.
 """
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
-import random
 import time
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
-from datetime import datetime
-from decimal import Decimal
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from marktplaats_monitor import telemetry
-from marktplaats_monitor.config import MAX_BACKOFF_S, Settings
-from marktplaats_monitor.db.repo import Query, QueryState, RejectedListing, Repo
-from marktplaats_monitor.engine import dedup, filters, quiet, rates, wakeups
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.db.models import Decision, Search, SearchState
+from marktplaats_monitor.engine import quiet
+from marktplaats_monitor.engine.ai import GATE_WAIT_S, AiRunner
+from marktplaats_monitor.engine.filters import TextRules
+from marktplaats_monitor.engine.judge import Context, Verdict, judge
+from marktplaats_monitor.engine.market import MarketClient
+from marktplaats_monitor.engine.pacing import Pacer
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.marktplaats.client import PER_PAGE, VintedClient
-from marktplaats_monitor.marktplaats.errors import (
-    AuthExpiredError,
-    BlockedError,
-    MalformedResponseError,
-    NetworkError,
-    RateLimitedError,
-    VintedError,
-)
-from marktplaats_monitor.marktplaats.models import Item, SellerProfile
-from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.client import PAGE_SIZE
+from marktplaats_monitor.marktplaats.errors import BlockedError, RateLimitedError
+from marktplaats_monitor.marktplaats.models import Listing, ListingDetail
 
 log = get_logger(__name__)
 
-SellerLookup = Callable[[str, int], Awaitable[SellerProfile | None]]
+WINDOW_MIN_S = 600
+WINDOW_MAX_S = 86_400
+# A check this long after the last good one records what it finds without announcing it.
+CATCH_UP_SILENT_AFTER_S = 3600
+# Pages per check at most (300 rows). Only a very broad search after downtime gets near;
+# past it the oldest of the backlog is let go rather than spending a minute of requests.
+MAX_PAGES = 10
+# The typical price is a two-week median; re-reading it every few seconds tells nothing new.
+TYPICAL_PRICE_TTL_S = 600
 
-# Spread checks out so a dozen searches do not all fire on the same second.
-_JITTER_FRACTION = 0.15
 
-# A network error retries sooner than a block, but no sooner than this ceiling allows.
-_NETWORK_BACKOFF_CAP_S = 120.0
+class Refused(Exception):  # noqa: N818 - a refusal, not an error in our code
+    """Marktplaats refused a request (403 or 429): every request waits `wait_s`."""
 
-# After waking up, searches check again within this many seconds of each other.
-_WAKE_SPREAD_S = 10.0
+    def __init__(self, wait_s: float, *, kind: str, cause: Exception) -> None:
+        super().__init__(f"{kind}, waiting {wait_s:.0f}s: {cause}")
+        self.wait_s = wait_s
+        self.kind = kind
 
-# Member pages change slowly; a week-old country is still the right country.
-SELLER_CACHE_S = 7 * 86_400
 
-# Seller lookups per check. A normal check has a handful of new listings and needs a few.
-# A busy search starts at the low figure and doubles each check that used every lookup
-# without Vinted objecting, up to the high one; a refusal drops it back to the start.
-# Repeat sellers come from the cache and cost nothing either way.
-_LOOKUPS_PER_CHECK_MIN = 10
-_LOOKUPS_PER_CHECK_MAX = 40
+def window_start(now: float, *, interval_s: int, last_success_at: int | None) -> float:
+    """The earliest placement time a check asks for, in epoch seconds."""
+    span: float = max(WINDOW_MIN_S, 3 * interval_s)
+    if last_success_at is not None:
+        span = max(span, now - last_success_at)
+    return now - min(span, WINDOW_MAX_S)
 
-# Listings still waiting on a seller lookup, kept between checks in the database, so an
-# edit that leaves the search itself alone, or a restart, does not lose them. A listing
-# used to be judged only while it was on the first page, so on a busy search most dropped
-# off the page undecided and were never judged at all. They wait at most the search's
-# freshness window (an alert later than that is not news), and at most this many at once.
-_UNDECIDED_MAX = 300
-# Marks a listing left waiting by the budget, worded once the check knows how many were.
-_BUDGET = "budget"
 
-# How long seller lookups stop after Vinted refuses one (403), or answers 429 without
-# saying how long to wait. The catalog itself keeps being checked meanwhile.
-_LOOKUP_PAUSE_S = 600.0
-
-# A rejected token is normally fixed by one homepage load. If fresh tokens keep being
-# rejected this many times in a row, something else is wrong, and retrying every few
-# seconds is just hammering: from here on a 401 backs off like any other refusal.
-_AUTH_FAILURES_BEFORE_BACKOFF = 3
-
-# A gap since the last good check longer than this many check intervals (or than the
-# freshness window, whichever is longer) means the app was off or blocked; see dedup.
-_CATCH_UP_INTERVALS = 3
+def is_silent(state: SearchState, now: float) -> bool:
+    """Whether this check only records: a first check, or one after a long gap."""
+    if state.last_success_at is None:
+        return True
+    return now - state.last_success_at > CATCH_UP_SILENT_AFTER_S
 
 
 @dataclass(slots=True)
-class _Verdicts:
-    """What one check decided about the listings that were new to it."""
+class Outcome:
+    """What one check did, for the scheduler's log line and the tests."""
 
-    matched: list[Item] = field(default_factory=list)
-    announce: list[Item] = field(default_factory=list)
-    rejected: list[RejectedListing] = field(default_factory=list)
-    seller_countries: dict[int, str] = field(default_factory=dict)
-    # Seller profiles fetched or read from the cache during this check, by seller id.
-    profiles: dict[int, SellerProfile | None] = field(default_factory=dict)
-    lookups_made: int = 0
-    # Listings whose seller could not be looked up this check, and why not.
-    waiting: list[tuple[Item, str]] = field(default_factory=list)
-    refused: bool = False
+    pages: int = 0
+    rows: int = 0
+    new: dict[int, int] = field(default_factory=dict)
+    queued: int = 0
 
 
 class Poller:
-    """Checks one saved search, forever, until asked to stop."""
+    """Runs checks. Holds only caches; every decision is written before it returns."""
 
     def __init__(
         self,
-        query: Query,
         *,
         repo: Repo,
-        client: VintedClient,
-        sessions: SessionManager,
-        settings: Settings,
-        stop: asyncio.Event,
-        work_available: asyncio.Event | None = None,
-        seller_lookup: SellerLookup | None = None,
-        start_delay_s: float = 0.0,
-        rng: random.Random | None = None,
-        woke: asyncio.Event | None = None,
+        client: MarketClient,
+        pacer: Pacer,
+        default_timezone: str,
+        ai: AiRunner | None = None,
+        sample_first_run: bool = False,
+        clock: Callable[[], float] = time.time,
     ) -> None:
-        self.query = query
         self._repo = repo
         self._client = client
-        self._sessions = sessions
-        self._settings = settings
-        self._stop = stop
-        self._work_available = work_available
-        self._seller_lookup = seller_lookup
-        self._start_delay_s = start_delay_s
-        # Set when the computer woke up or changed networks; see engine/wakeups.py.
-        self._woke = woke or asyncio.Event()
-        self._rng = rng or random.Random()
-        self._rules = filters.Rules(query)
-        self._consecutive_errors = 0
-        self._consecutive_auth_failures = 0
-        # Seller lookups are off until then after Vinted refused one (epoch seconds).
-        self._lookups_paused_until = 0.0
-        # Completed checks, so the supervisor can tell a poller that crashed straight away
-        # from one that ran for a while first.
-        self.successes = 0
-        # The site being fetched when an error escapes, so the right session is replaced.
-        self._site = query.tld
-        self._warned_no_lookup = False
-        self._lookup_budget = _LOOKUPS_PER_CHECK_MIN
-        # Euro exchange rates, read each check, for a search whose sites price in more
-        # than one currency; see engine/rates.py.
-        self._rates: dict[str, Decimal] = {}
-        self._log = log.bind(query_id=query.id, query=query.name, tld=query.tld)
-        # When Vinted started refusing this search, for how long blocks last.
-        self._blocked_since: float | None = None
+        self._pacer = pacer
+        self._default_timezone = default_timezone
+        self._ai = ai
+        # FIRST_RUN_MODE=newest: every new search sends one listing, to prove alerts arrive.
+        self._sample_first_run = sample_first_run
+        self._clock = clock
+        self._typical: dict[int, tuple[float, int | None]] = {}
 
-    async def run(self) -> None:
-        """Check on a schedule until the stop event is set."""
-        await self._wait(self._start_delay_s)
-        while not self._stop.is_set():
-            delay = await self.tick()
-            await self._wait(delay)
-
-    async def tick(self) -> float:
-        """Run one check. Returns how long to wait before the next one."""
-        try:
-            await self._check()
-        except AuthExpiredError as exc:
-            telemetry.count("checks_auth_expired")
-            return await self._auth_expired(exc)
-        except BlockedError as exc:
-            telemetry.count("checks_blocked")
-            if self._blocked_since is None:
-                self._blocked_since = time.monotonic()
-            # Vinted is refusing this client. A fresh cookie will not change that, so back
-            # off hard and come back with a different session. The session is only
-            # dropped here: minting the replacement is the next check's first step, so a
-            # homepage that refuses us too is one more refusal on this same ladder rather
-            # than an error escaping the loop.
-            self._consecutive_errors += 1
-            await self._repo.record_failure(self.query.id, "http_403", str(exc))
-            await self._sessions.discard(self._site, blocked=True)
-            delay = self._backoff()
-            self._log.warning(
-                "poll.blocked", site=self._site, error=str(exc), retry_in_s=round(delay)
+    async def check(self, searches: Sequence[Search], states: dict[int, SearchState]) -> Outcome:
+        """Check searches that share one request. Raises `Refused` or a `MarketError`
+        when Marktplaats did not answer; then nothing was recorded for any of them."""
+        now = self._clock()
+        outcome = Outcome()
+        lead = searches[0]
+        since = min(
+            window_start(
+                now,
+                interval_s=search.interval_s,
+                last_success_at=states.get(search.id, SearchState(search.id)).last_success_at,
             )
-            return delay
-        except RateLimitedError as exc:
-            telemetry.count("checks_rate_limited")
-            self._consecutive_errors += 1
-            await self._repo.record_failure(self.query.id, "http_429", str(exc))
-            delay = exc.retry_after or self._backoff()
-            self._log.warning("poll.rate_limited", site=self._site, retry_in_s=round(delay))
-            return float(delay)
-        except MalformedResponseError as exc:
-            # Not a retry problem: either the response shape changed or something was
-            # served in its place. Keep going at normal pace and make it visible.
-            telemetry.count("checks_malformed")
-            self._consecutive_errors += 1
-            await self._repo.record_failure(self.query.id, "malformed", str(exc))
-            self._log.error("poll.malformed_response", site=self._site, error=str(exc))
-            return self._interval()
-        except NetworkError as exc:
-            telemetry.count("checks_network_error")
-            self._consecutive_errors += 1
-            await self._repo.record_failure(self.query.id, "network", str(exc))
-            delay = self._backoff(cap=_NETWORK_BACKOFF_CAP_S)
-            self._log.warning(
-                "poll.network_error", site=self._site, error=str(exc), retry_in_s=round(delay)
-            )
-            return delay
-
-        self._consecutive_errors = 0
-        self._consecutive_auth_failures = 0
-        self.successes += 1
-        telemetry.count("checks_ok")
-        if self._blocked_since is not None:
-            telemetry.sample("block_minutes", (time.monotonic() - self._blocked_since) / 60)
-            self._blocked_since = None
-        return self._interval()
-
-    async def _auth_expired(self, exc: AuthExpiredError) -> float:
-        """A rejected token: retried promptly at first, on the backoff ladder if it persists."""
-        # The anonymous token aged out. A new one costs a single page load.
-        self._consecutive_auth_failures += 1
-        await self._repo.record_failure(self.query.id, "http_401", str(exc))
-        await self._sessions.invalidate(self._site)
-        if self._consecutive_auth_failures < _AUTH_FAILURES_BEFORE_BACKOFF:
-            self._log.info("poll.session_expired", site=self._site, error=str(exc))
-            return min(5.0, float(self.query.poll_interval_s))
-        self._consecutive_errors += 1
-        delay = self._backoff()
-        self._log.warning(
-            "poll.auth_keeps_failing",
-            site=self._site,
-            error=str(exc),
-            in_a_row=self._consecutive_auth_failures,
-            retry_in_s=round(delay),
+            for search in searches
         )
-        return delay
-
-    async def _fetch(self) -> tuple[list[Item], bool]:
-        """Every site's first page, in order, and whether each page was full.
-
-        Listing ids are shared across sites, so one floor covers them all. A listing on
-        several of them is kept once, as the first site shows it, which is the search's own
-        (Query.sites): that price is in the search's currency, the very total its buyer
-        pays, where the other site's would be converted at the day's rate and come out a
-        little different. Both copies used to be judged, the last one's verdict winning.
-        """
-        sites = self.query.sites
-        # All sites at once: they are separate hosts, and waiting for each in turn put
-        # every site's round trip on top of the alert's delay.
-        pages = await asyncio.gather(
-            *(self._client.search(site, self.query.params) for site in sites),
-            return_exceptions=True,
-        )
-        found: dict[int, Item] = {}
-        all_full = True
-        for site, page in zip(sites, pages, strict=True):
-            if isinstance(page, BaseException):
-                self._site = site
-                raise page
-            all_full = all_full and len(page) >= PER_PAGE
-            for item in page:
-                found.setdefault(item.item_id, item)
-        self._site = self.query.tld
-        return list(found.values()), all_full
-
-    async def _check(self) -> None:
-        items, page_is_full = await self._fetch()
-        if rates.spans_currencies(self.query):
-            self._rates = await rates.load(self._repo)
-        state = await self._repo.get_state(self.query.id)
-        ids = [item.item_id for item in items]
-        seen = await self._repo.seen_by_query(self.query.id, ids)
-        window_s = (self.query.max_age_min or self._settings.freshness_window_min) * 60
-        now = int(time.time())
-        catching_up = dedup.needs_catch_up(
-            state.last_success_at,
-            now=now,
-            gap_s=max(window_s, _CATCH_UP_INTERVALS * self.query.poll_interval_s),
-        )
-        quiet = state.is_first_run or catching_up
-        selection = dedup.select(
-            items=items,
-            seen_ids=seen,
-            floor_item_id=state.floor_item_id,
-            now=now,
-            freshness_window_s=window_s,
-            is_first_run=quiet,
-            page_is_full=page_is_full,
-            listed_by=await self._repo.listed_by([i for i in ids if i not in seen]),
-        )
-
-        if quiet:
-            announced = await self._seed(selection.new, announce=state.is_first_run)
-        else:
-            announced = await self._judge(
-                selection.new,
-                too_old=self._too_old(selection.too_old, now=now, window_s=window_s),
+        since_ms = int(since * 1000)
+        rows = await self._fetch(searches, since_ms, outcome)
+        outcome.rows = len(rows)
+        blocked = await self._repo.sellers.blocked()
+        prefs = await self._repo.settings.get()
+        tz = ZoneInfo(prefs.timezone or self._default_timezone)
+        # A listing's page, read once per check however many searches need it.
+        details: dict[str, ListingDetail] = {}
+        for search in searches:
+            state = states.get(search.id, SearchState(search.id))
+            queued, new = await self._check_one(
+                search,
+                state,
+                rows,
                 now=now,
-                window_s=window_s,
+                since_ms=since_ms,
+                context=Context(now=datetime.fromtimestamp(now, UTC), blocked=blocked),
+                tz=tz,
+                details=details,
             )
-
-        if announced and self._work_available is not None:
-            self._work_available.set()
-        telemetry.count("items_seen", len(items))
-        telemetry.count("items_new", len(selection.new))
-        if not quiet:
-            telemetry.count("alerts_queued", announced)
-
-        await self._repo.record_success(
-            self.query.id,
-            newest_raw_ts=selection.newest_raw_ts,
-            newest_item_ts=dedup.newest_timestamp(selection.new),
-            seen=len(items),
-            stale_cycles=self._stale_cycles(state, selection),
-            newest_raw_id=selection.newest_raw_id,
-            floor_item_id=selection.floor_item_id,
+            outcome.queued += queued
+            outcome.new[search.id] = new
+        telemetry.count("checks_ok", len(searches))
+        log.debug(
+            "poller.checked",
+            search_id=lead.id,
+            shared_with=len(searches) - 1,
+            pages=outcome.pages,
+            rows=outcome.rows,
+            queued=outcome.queued,
         )
+        return outcome
 
-        if state.is_first_run:
-            self._log.info(
-                "poll.seeded",
-                recorded=len(selection.new),
-                announced=announced,
-                mode=self._settings.first_run_mode,
-            )
-        elif catching_up:
-            self._log.info(
-                "poll.caught_up",
-                recorded=len(selection.new),
-                offline_min=round((now - (state.last_success_at or now)) / 60),
-                hint="listings from while the app was not checking are recorded, not announced",
-            )
-        elif announced:
-            self._log.info("poll.new_items", count=announced, returned=len(items))
+    async def _fetch(
+        self, searches: Sequence[Search], since_ms: int, outcome: Outcome
+    ) -> list[Listing]:
+        """Every row in the window, newest first, paging while pages still hold news."""
+        spec = searches[0].spec
+        rows: dict[str, Listing] = {}
+        offset = 0
+        while outcome.pages < MAX_PAGES:
+            await self._pacer.acquire("search")
+            try:
+                page = await self._client.search(spec, since_ms=since_ms, offset=offset)
+            except (BlockedError, RateLimitedError) as exc:
+                raise _refused(self._pacer, exc) from exc
+            self._pacer.answered()
+            outcome.pages += 1
+            fresh = [listing for listing in page.listings if listing.dedup_key not in rows]
+            for listing in fresh:
+                rows[listing.dedup_key] = listing
+            offset += PAGE_SIZE
+            if not fresh or page.total <= offset:
+                break
+            if not await self._anyone_unseen(searches, [listing.dedup_key for listing in fresh]):
+                break
+        return list(rows.values())
+
+    async def _anyone_unseen(self, searches: Sequence[Search], keys: list[str]) -> bool:
+        for search in searches:
+            if len(await self._repo.listings.seen(search.id, keys)) < len(keys):
+                return True
+        return False
+
+    async def _check_one(
+        self,
+        search: Search,
+        state: SearchState,
+        rows: list[Listing],
+        *,
+        now: float,
+        since_ms: int,
+        context: Context,
+        tz: ZoneInfo,
+        details: dict[str, ListingDetail],
+    ) -> tuple[int, int]:
+        seen = await self._repo.listings.seen(search.id, [row.dedup_key for row in rows])
+        # Oldest first, so alerts arrive in the order the listings were placed.
+        new = [row for row in reversed(rows) if row.dedup_key not in seen]
+        context = replace(context, typical_price_cents=await self._typical_price(search.id, now))
+        if is_silent(state, now):
+            decisions = self._seed(search, new, context, sample=state.last_success_at is None)
         else:
-            self._log.debug("poll.nothing_new", returned=len(items), judged=len(selection.new))
-
-    @staticmethod
-    def _stale_cycles(state: QueryState, selection: dedup.Selection) -> int:
-        """Checks in a row whose newest listing has not moved, for the watchdog."""
-        if selection.newest_raw_id is None:
-            return state.stale_cycles
-        if selection.newest_raw_id == state.newest_raw_id:
-            return state.stale_cycles + 1
-        return 0
-
-    async def _seed(self, unseen: list[Item], *, announce: bool = True) -> int:
-        """Record a page without shouting about it. Returns how many announced.
-
-        For a new search's first check, and with `announce` off for a catch-up after a
-        gap. Only listings passing the cheap rules are kept, so the typical price is built
-        from what the search actually wants. No seller lookups: nothing here is announced
-        except perhaps one, and a first page of ninety-six would be ninety-six requests.
-        """
-        blocked = frozenset(await self._repo.blocked_seller_ids())
-        keep = [
-            item
-            for item in unseen
-            if self._rules.check(item, blocked_sellers=blocked, rates=self._rates) is None
-        ]
-        pick = dedup.first_run_pick(keep, self._settings.first_run_mode) if announce else []
-        if not keep:
-            return 0
-        destination_ids = await self._repo.destination_ids_for_query(self.query.id)
-        await self._repo.record_new_items(
-            self.query,
-            keep,
-            destination_ids,
-            notify=pick,
-            seeded=True,
-            typical_prices=await self._repo.typical_prices(self.query.id),
-            keep_raw=self._settings.keep_raw_json,
+            decisions = await self._judge(search, new, context, now=now, tz=tz, details=details)
+        queued = await self._repo.listings.record_check(
+            search, decisions, at=int(now), window_from_ms=since_ms
         )
-        return len(pick) if destination_ids else 0
+        if search.filters.quiet_mode == "summary" and search.filters.quiet_start is not None:
+            local = datetime.fromtimestamp(now, tz)
+            if (
+                quiet.window_end(search.filters.quiet_start, search.filters.quiet_end, local)
+                is None
+            ):
+                await self._repo.listings.queue_summary(search, at=int(now))
+        if self._ai is not None:
+            for decision in decisions:
+                if decision.ai_pending:
+                    await self._ai.submit(search, decision.listing, decision.detail)
+        if decisions and is_silent(state, now):
+            log.info("poller.seeded", search_id=search.id, listings=len(decisions))
+        return queued, len(new)
 
-    def _too_old(
-        self, entries: list[tuple[Item, int]], *, now: int, window_s: int
-    ) -> list[RejectedListing]:
-        """Log listings that turned up after the freshness window, unless a rule skips them
-        anyway: "Not sent" should show what the search would have wanted."""
-        rejected = []
-        for item, listed in entries:
-            if self._rules.check(item, rates=self._rates) is not None:
-                continue
-            detail = (
-                f"already on Vinted {round((now - listed) / 60)} min ago; this search "
-                f"ignores listings older than {window_s // 60} min"
+    def _seed(
+        self, search: Search, new: list[Listing], context: Context, *, sample: bool
+    ) -> list[Decision]:
+        """Record without announcing; with `first_run_sample`, send the newest match.
+
+        Judged anyway (without page reads), so the typical price learns only from listings
+        the search would have wanted.
+        """
+        words = TextRules(search.filters)
+        decisions = []
+        for listing in new:
+            verdict = judge(listing, search.filters, context, words=words)
+            decisions.append(
+                Decision(listing=listing, verdict="seeded", reason=_seed_reason(verdict))
             )
-            rejected.append(RejectedListing(item, "too_old", detail))
-        return rejected
+        if sample and (search.first_run_sample or self._sample_first_run):
+            # `new` is oldest first: the newest match is the last one that passed.
+            for index in range(len(decisions) - 1, -1, -1):
+                if decisions[index].reason is None:
+                    decisions[index] = Decision(listing=decisions[index].listing, verdict="sent")
+                    break
+        return decisions
 
     async def _judge(
-        self, new: list[Item], *, too_old: list[RejectedListing], now: int, window_s: int
-    ) -> int:
-        """Filter what is new, record the verdicts, queue the alerts. Returns how many queued.
-
-        Listings still waiting on their seller from earlier checks are judged again after
-        the new ones, which get the lookups first: they are the freshest news.
-        """
-        fresh_ids = {item.item_id for item in new}
-        waits = await self._repo.seller_waits(self.query.id)
-        carried = [item for item_id, (item, _) in waits.items() if item_id not in fresh_ids]
-        candidates = [*new, *carried]
-        if not candidates and not too_old:
-            return 0
-        verdicts = _Verdicts(rejected=list(too_old))
-        blocked = frozenset(await self._repo.blocked_seller_ids())
-        for item in candidates:
-            rejection = self._rules.check(item, blocked_sellers=blocked, rates=self._rates)
-            if rejection is None:
-                rejection, final = await self._judge_seller(item, verdicts)
-            else:
-                final = True
-            if rejection is None:
-                verdicts.matched.append(item)
-            elif final:
-                verdicts.rejected.append(RejectedListing(item, rejection.reason, rejection.detail))
-        waits = self._settle_undecided(verdicts, waits, now=now, window_s=window_s)
-        verdicts.matched.sort(key=lambda item: item.item_id)
-
-        typical = await self._repo.typical_prices(self.query.id)
-        for item in verdicts.matched:
-            if deal := filters.check_deal(item, self.query, typical.get(item.currency or "")):
-                verdicts.rejected.append(
-                    RejectedListing(item, deal.reason, deal.detail, final=False)
+        self,
+        search: Search,
+        new: list[Listing],
+        context: Context,
+        *,
+        now: float,
+        tz: ZoneInfo,
+        details: dict[str, ListingDetail],
+    ) -> list[Decision]:
+        words = TextRules(search.filters)
+        decisions = []
+        quiet_end = _quiet_end(search, now, tz)
+        for listing in new:
+            detail = details.get(listing.dedup_key)
+            verdict = judge(listing, search.filters, context, words=words)
+            if verdict.needs_detail:
+                if detail is None:
+                    detail = details[listing.dedup_key] = await self._detail(listing)
+                verdict = judge(listing, search.filters, context, detail=detail, words=words)
+            decisions.append(
+                self._decide(
+                    search, listing, verdict, detail, context, now=now, quiet_end=quiet_end
                 )
-            else:
-                verdicts.announce.append(item)
+            )
+        return decisions
 
-        self._apply_mute(verdicts)
-        hold_until, silent = await self._apply_quiet_hours(verdicts)
-        destination_ids = await self._repo.destination_ids_for_query(self.query.id)
-        await self._repo.record_new_items(
-            self.query,
-            verdicts.matched,
-            destination_ids,
-            notify=verdicts.announce,
-            rejected=verdicts.rejected,
-            typical_prices=typical,
-            seller_countries=verdicts.seller_countries,
-            hold_until=hold_until,
-            silent=silent,
-            keep_raw=self._settings.keep_raw_json,
+    def _decide(
+        self,
+        search: Search,
+        listing: Listing,
+        verdict: Verdict,
+        detail: ListingDetail | None,
+        context: Context,
+        *,
+        now: float,
+        quiet_end: int | None,
+    ) -> Decision:
+        """Turn a verdict into what to record: sent, skipped, or kept for later."""
+        typical = context.typical_price_cents
+        if not verdict.send:
+            return Decision(
+                listing=listing,
+                verdict="skipped",
+                reason=verdict.reason,
+                params=verdict.params,
+                detail=detail,
+                typical_price_cents=typical,
+            )
+        if search.is_muted(int(now)):
+            return Decision(listing=listing, verdict="skipped", reason="muted", detail=detail)
+        ai = self._ai is not None and self._ai.wanted(search)
+        send_at = int(now) + GATE_WAIT_S if ai and search.ai_mode == "gate" else None
+        mode = search.filters.quiet_mode
+        if quiet_end is not None:
+            if mode == "drop":
+                return Decision(listing=listing, verdict="skipped", reason="quiet_hours")
+            if mode == "summary":
+                return Decision(
+                    listing=listing, verdict="quiet", detail=detail, typical_price_cents=typical
+                )
+            if mode == "hold":
+                return Decision(
+                    listing=listing,
+                    verdict="sent",
+                    detail=detail,
+                    typical_price_cents=typical,
+                    send_at=quiet_end,
+                    held_until=quiet_end,
+                    ai_pending=ai,
+                )
+        return Decision(
+            listing=listing,
+            verdict="sent",
+            detail=detail,
+            typical_price_cents=typical,
+            send_at=send_at,
+            silent=quiet_end is not None and mode == "silent",
+            ai_pending=ai,
         )
-        if waits or carried:
-            await self._repo.save_seller_waits(self.query.id, waits)
-        return len(verdicts.announce) if destination_ids else 0
 
-    async def _judge_seller(
-        self, item: Item, verdicts: _Verdicts
-    ) -> tuple[filters.Rejection | None, bool]:
-        """The seller checks for one listing: (rejection or None, whether it is final).
-
-        A listing whose seller could not be looked up is not final: it goes into
-        `verdicts.waiting` and `_settle_undecided` decides what becomes of it.
-        """
-        if not self.query.needs_seller_profile:
-            return None, True
-        profile: SellerProfile | None = None
-        if filters.needs_lookup(item, self.query):
-            if self._seller_lookup is None:
-                self._warn_no_lookup()
-            else:
-                profile = await self._seller_profile(item, verdicts)
-                if profile is None:
-                    return filters.Rejection("seller_unknown", ""), False
-                if profile.country_code:
-                    verdicts.seller_countries[profile.seller_id] = profile.country_code
-        return filters.check_seller(item, self.query, profile), True
-
-    async def _seller_profile(self, item: Item, verdicts: _Verdicts) -> SellerProfile | None:
-        """A seller's member page, from this check's memo, the cache, or one request."""
-        seller_id = item.seller_id
-        if seller_id is None or self._seller_lookup is None:
-            verdicts.waiting.append((item, "the listing does not say who the seller is"))
-            return None
-        if seller_id in verdicts.profiles:
-            profile = verdicts.profiles[seller_id]
-            if profile is None:
-                verdicts.waiting.append((item, "the lookup of this seller failed this check"))
-            return profile
-        cached = await self._repo.cached_seller(seller_id, max_age_s=SELLER_CACHE_S)
-        if cached is not None:
-            verdicts.profiles[seller_id] = cached
-            return cached
-        if (held_back := self._held_back(verdicts)) is not None:
-            verdicts.waiting.append((item, held_back))
-            return None
-        verdicts.lookups_made += 1
+    async def _detail(self, listing: Listing) -> ListingDetail:
+        await self._pacer.acquire("detail")
         try:
-            profile = await self._seller_lookup(item.tld, seller_id)
-            if profile is None:
-                verdicts.waiting.append((item, "Vinted has no public profile for this seller"))
+            detail = await self._client.listing(listing.site, listing.item_id)
         except (BlockedError, RateLimitedError) as exc:
-            # Vinted is refusing these lookups. Asking again for the next listing in the
-            # same check would only add to the refusals: stop until the pause is over,
-            # honouring Retry-After when given. The listings wait, logged as undecided.
-            retry_after = exc.retry_after if isinstance(exc, RateLimitedError) else None
-            pause = float(retry_after or _LOOKUP_PAUSE_S)
-            self._lookups_paused_until = time.time() + pause
-            verdicts.refused = True
-            verdicts.waiting.append((item, f"Vinted refused the seller lookup ({exc})"))
-            self._log.warning(
-                "poll.seller_lookups_paused",
-                seller_id=seller_id,
-                error=str(exc),
-                retry_in_s=round(pause),
-            )
-            profile = None
-        except VintedError as exc:
-            # The listing is logged as undecided and judged again next check, by which
-            # time the session has usually sorted itself out.
-            self._log.info("poll.seller_lookup_failed", seller_id=seller_id, error=str(exc))
-            verdicts.waiting.append((item, f"the seller lookup failed ({exc})"))
-            profile = None
-        verdicts.profiles[seller_id] = profile
-        if profile is not None:
-            await self._repo.cache_seller(profile)
-        return profile
+            raise _refused(self._pacer, exc) from exc
+        self._pacer.answered()
+        telemetry.count("listing_pages_read")
+        return detail
 
-    def _held_back(self, verdicts: _Verdicts) -> str | None:
-        """Why no lookup may be made right now, or None if one may."""
-        if time.time() < self._lookups_paused_until:
-            resume = datetime.fromtimestamp(self._lookups_paused_until).astimezone()
-            return f"seller lookups are paused until {resume:%H:%M} because Vinted refused one"
-        if verdicts.lookups_made >= self._lookup_budget:
-            return _BUDGET
+    async def _typical_price(self, search_id: int, now: float) -> int | None:
+        cached = self._typical.get(search_id)
+        if cached is not None and now - cached[0] < TYPICAL_PRICE_TTL_S:
+            return cached[1]
+        value = await self._repo.listings.typical_price(search_id, at=int(now))
+        self._typical[search_id] = (now, value)
+        return value
+
+    def forget(self, search_id: int) -> None:
+        """Drop what is cached for a search, after it was edited or removed."""
+        self._typical.pop(search_id, None)
+
+
+def _seed_reason(verdict: Verdict) -> str | None:
+    """A seeded listing's reason is only kept to say it would not have been sent."""
+    if verdict.send or verdict.needs_detail:
         return None
+    return verdict.reason
 
-    def _settle_undecided(
-        self, verdicts: _Verdicts, waits: dict[int, tuple[Item, int]], *, now: int, window_s: int
-    ) -> dict[int, tuple[Item, int]]:
-        """Carry listings still waiting on their seller to the next check, or give up.
-        Returns the waiting list to keep.
 
-        Each is logged in "Not sent" with the precise reason it is waiting, and replaced
-        by its verdict once one is reached: a match, a rejection, or giving up with the
-        reason why. Also adjusts the lookup budget for next time.
-        """
-        exhausted = verdicts.lookups_made >= self._lookup_budget
-        if verdicts.refused:
-            self._lookup_budget = _LOOKUPS_PER_CHECK_MIN
-        elif exhausted:
-            self._lookup_budget = min(self._lookup_budget * 2, _LOOKUPS_PER_CHECK_MAX)
+def _quiet_end(search: Search, now: float, tz: ZoneInfo) -> int | None:
+    filters = search.filters
+    end = quiet.window_end(filters.quiet_start, filters.quiet_end, datetime.fromtimestamp(now, tz))
+    return int(end.timestamp()) if end is not None else None
 
-        in_line = sum(1 for _, why in verdicts.waiting if why == _BUDGET)
-        budget_reason = (
-            f"waiting for a seller lookup: {in_line} listings were still waiting after "
-            f"this check's {verdicts.lookups_made} lookups"
-        )
-        kept: dict[int, tuple[Item, int]] = {}
-        for item, held_back in verdicts.waiting:
-            since = waits.get(item.item_id, (item, now))[1]
-            why = budget_reason if held_back == _BUDGET else held_back
-            if len(kept) >= _UNDECIDED_MAX:
-                given_up = (
-                    f"not looked up: {_UNDECIDED_MAX} listings were already waiting for a "
-                    "seller lookup. Narrow the search, or loosen its seller filters, so "
-                    "fewer listings need one"
-                )
-            elif now - since >= window_s:
-                given_up = (
-                    f"gave up after {round((now - since) / 60)} min without the seller's "
-                    f"details; last reason: {why}"
-                )
-            else:
-                kept[item.item_id] = (item, since)
-                verdicts.rejected.append(
-                    RejectedListing(
-                        item,
-                        "seller_unknown",
-                        f"{why}; tried again on the next check, for up to {window_s // 60} min",
-                        final=False,
-                    )
-                )
-                continue
-            verdicts.rejected.append(RejectedListing(item, "seller_unknown", given_up))
-        return kept
 
-    def _warn_no_lookup(self) -> None:
-        if not self._warned_no_lookup:
-            self._warned_no_lookup = True
-            self._log.warning(
-                "poll.seller_filters_unavailable",
-                hint="seller country and rating filters need seller lookups, which this "
-                "build cannot do yet; listings are passed through unjudged",
-            )
-
-    def _apply_mute(self, verdicts: _Verdicts) -> None:
-        """Announce nothing while the search is muted; log what was held back and why."""
-        now = int(time.time())
-        if not verdicts.announce or not self.query.is_muted(now):
-            return
-        minutes = max(1, round(((self.query.muted_until or now) - now) / 60))
-        verdicts.rejected.extend(
-            RejectedListing(item, "muted", f"search muted for another {minutes} min", final=False)
-            for item in verdicts.announce
-        )
-        verdicts.announce = []
-
-    async def _apply_quiet_hours(self, verdicts: _Verdicts) -> tuple[int | None, bool]:
-        """Hold, drop or silence this check's alerts if the search is in its quiet hours."""
-        if not verdicts.announce or self.query.quiet_start is None:
-            return None, False
-        app = await self._repo.app_settings(default_timezone=self._settings.timezone)
-        ends = quiet.window_end(
-            self.query.quiet_start, self.query.quiet_end, datetime.now(ZoneInfo(app.timezone))
-        )
-        if ends is None:
-            return None, False
-        match self.query.quiet_mode:
-            case "drop":
-                verdicts.rejected.extend(
-                    RejectedListing(
-                        item, "quiet_hours", f"quiet until {self.query.quiet_end}", final=False
-                    )
-                    for item in verdicts.announce
-                )
-                verdicts.announce = []
-                return None, False
-            case "silent":
-                return None, True
-            case _:
-                return int(ends.timestamp()), False
-
-    def _interval(self) -> float:
-        base = float(self.query.poll_interval_s)
-        return base + self._rng.uniform(0, base * _JITTER_FRACTION)
-
-    def _backoff(self, *, cap: float = MAX_BACKOFF_S) -> float:
-        """Exponential backoff with jitter, capped so a search never sleeps forever.
-
-        The jitter goes on after the cap. Clipping it away is what made every failing
-        search retry in the same second.
-        """
-        step = min(2.0**self._consecutive_errors * self.query.poll_interval_s, cap)
-        return step + self._rng.uniform(0, step * _JITTER_FRACTION)
-
-    async def _wait(self, seconds: float) -> None:
-        """Sleep, but wake immediately if the app is shutting down, and early when the
-        computer woke up or changed networks.
-
-        A backoff earned while the network was gone says nothing about the network now,
-        so it starts over. The early check is spread over a few seconds, so a dozen
-        searches waking together do not hit the site in the same one.
-        """
-        if await wakeups.wait_for_any(seconds, self._stop, self._woke) is self._woke:
-            self._consecutive_errors = 0
-            self._consecutive_auth_failures = 0
-            self._log.info("poll.woke_up", previous_wait_s=round(seconds))
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(
-                    self._stop.wait(), timeout=self._rng.uniform(0, _WAKE_SPREAD_S)
-                )
+def _refused(pacer: Pacer, exc: BlockedError | RateLimitedError) -> Refused:
+    kind = "blocked" if isinstance(exc, BlockedError) else "rate_limited"
+    wait = pacer.refused(retry_after=exc.retry_after)
+    telemetry.count(f"checks_{kind}")
+    log.warning(f"poll.{kind}", wait_s=round(wait), error=str(exc))
+    return Refused(wait, kind=kind, cause=exc)

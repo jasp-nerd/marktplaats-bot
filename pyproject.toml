@@ -38,7 +38,6 @@ dependencies = [
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
     "structlog>=25.1",
-    "aiogram>=3.17",
     # zoneinfo needs a time zone database; Windows and slim containers have none.
     "tzdata>=2025.2",
     # Where the database goes outside a container: the platform's per-user data folder.
@@ -132,7 +131,7 @@ ignore = [
 # A route table and a command table are long and branchy by nature. Splitting them to
 # satisfy a complexity metric would scatter related handlers across files for no gain.
 "src/marktplaats_monitor/web/server.py" = ["C901", "PLR0915", "PLR0917", "PLR0913"]
-"src/marktplaats_monitor/cli.py" = ["C901", "PLR0911", "PLR0912"]
+"src/marktplaats_monitor/cli/*.py" = ["C901", "PLR0911", "PLR0912"]
 # One send attempt has several distinct outcomes — delivered, paused, gone, retry, gave
 # up — and each needs its own early exit. Splitting them would hide the flow, not clarify it.
 "src/marktplaats_monitor/deliver/dispatcher.py" = ["C901", "PLR0911"]

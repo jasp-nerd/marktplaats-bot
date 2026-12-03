@@ -65,9 +65,9 @@ from pydantic import SecretStr
 
 from marktplaats_monitor import managed
 from marktplaats_monitor.config import Settings, in_container
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.network import is_local_address
+from marktplaats_monitor.validation import InvalidInputError
 
 LOOPBACK_NAMES = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -243,11 +243,11 @@ async def sync_password(repo: Repo, password: SecretStr | None) -> None:
     if password is None:
         return
     secret = password.get_secret_value()
-    if await _matches(secret, await repo.get_state_value(_ENV_PASSWORD_KEY)):
+    if await _matches(secret, await repo.state.get(_ENV_PASSWORD_KEY)):
         return
     fresh = await asyncio.to_thread(_fingerprint, secret, secrets.token_hex(16))
-    await repo.set_state_value(_SESSIONS_KEY, "{}")
-    await repo.set_state_value(_ENV_PASSWORD_KEY, fresh)
+    await repo.state.set(_SESSIONS_KEY, "{}")
+    await repo.state.set(_ENV_PASSWORD_KEY, fresh)
 
 
 # --- The password -------------------------------------------------------------------
@@ -260,14 +260,14 @@ def password_from_env(settings: Settings) -> bool:
 async def password_required(settings: Settings, repo: Repo) -> bool:
     if settings.web_auth_token is not None:
         return True
-    return await repo.get_state_value(_PASSWORD_KEY) is not None
+    return await repo.state.get(_PASSWORD_KEY) is not None
 
 
 async def password_matches(settings: Settings, repo: Repo, password: str) -> bool:
     if settings.web_auth_token is not None:
         expected = settings.web_auth_token.get_secret_value()
         return hmac.compare_digest(password.encode(), expected.encode())
-    return await _matches(password, await repo.get_state_value(_PASSWORD_KEY))
+    return await _matches(password, await repo.state.get(_PASSWORD_KEY))
 
 
 def suggest_password() -> str:
@@ -296,11 +296,11 @@ async def set_password(repo: Repo, password: str | None) -> None:
     because someone else knew the old one.
     """
     if password is None:
-        await repo.delete_state_value(_PASSWORD_KEY)
+        await repo.state.delete(_PASSWORD_KEY)
     else:
         fresh = await asyncio.to_thread(_fingerprint, password, secrets.token_hex(16))
-        await repo.set_state_value(_PASSWORD_KEY, fresh)
-    await repo.set_state_value(_SESSIONS_KEY, "{}")
+        await repo.state.set(_PASSWORD_KEY, fresh)
+    await repo.state.set(_SESSIONS_KEY, "{}")
 
 
 # --- Who can connect ----------------------------------------------------------------
@@ -342,7 +342,7 @@ async def access(settings: Settings, repo: Repo) -> Access:
 
 
 async def _sessions(repo: Repo, now: int) -> dict[str, int]:
-    raw = await repo.get_state_value(_SESSIONS_KEY)
+    raw = await repo.state.get(_SESSIONS_KEY)
     try:
         loaded = json.loads(raw) if raw else {}
     except json.JSONDecodeError:
@@ -363,7 +363,7 @@ async def start_session(repo: Repo) -> str:
     sessions = await _sessions(repo, now)
     sessions[_digest(token)] = now
     newest = sorted(sessions.items(), key=lambda pair: pair[1])[-_MAX_SESSIONS:]
-    await repo.set_state_value(_SESSIONS_KEY, json.dumps(dict(newest)))
+    await repo.state.set(_SESSIONS_KEY, json.dumps(dict(newest)))
     return token
 
 
@@ -379,7 +379,7 @@ async def end_session(repo: Repo, token: str | None) -> None:
     now = int(time.time())
     sessions = await _sessions(repo, now)
     if sessions.pop(_digest(token), None) is not None:
-        await repo.set_state_value(_SESSIONS_KEY, json.dumps(sessions))
+        await repo.state.set(_SESSIONS_KEY, json.dumps(sessions))
 
 
 # --- Wrong passwords ----------------------------------------------------------------
@@ -422,8 +422,8 @@ class LoginThrottle:
 
 async def feed_key(repo: Repo) -> str:
     """The key in feed addresses, made the first time it is asked for."""
-    key = await repo.get_state_value(_FEED_KEY)
+    key = await repo.state.get(_FEED_KEY)
     if not key:
         key = secrets.token_urlsafe(18)
-        await repo.set_state_value(_FEED_KEY, key)
+        await repo.state.set(_FEED_KEY, key)
     return key

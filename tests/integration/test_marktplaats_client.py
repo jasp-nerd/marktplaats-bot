@@ -210,13 +210,13 @@ async def test_a_200_that_is_not_a_search_answer_is_malformed(response: Response
         await client_for(ScriptedTransport(response)).search(FIETS, since_ms=None)
 
 
-async def test_403_pauses_the_host_for_15_seconds() -> None:
+async def test_403_pauses_for_10_seconds() -> None:
     clock = FakeClock()
     transport = ScriptedTransport(answer(403))
     client = client_for(transport, clock)
     with pytest.raises(BlockedError) as caught:
         await client.search(FIETS, since_ms=None)
-    assert caught.value.retry_after == 15
+    assert caught.value.retry_after == 10
 
 
 async def test_during_the_pause_nothing_is_sent() -> None:
@@ -225,13 +225,14 @@ async def test_during_the_pause_nothing_is_sent() -> None:
     client = client_for(transport, clock)
     with pytest.raises(BlockedError):
         await client.search(FIETS, since_ms=None)
-    clock.now += 10
+    clock.now += 6
     with pytest.raises(BlockedError) as caught:
         await client.search(FIETS, since_ms=None)
-    assert (len(transport.requests), caught.value.retry_after) == (1, 5)
+    assert (len(transport.requests), caught.value.retry_after) == (1, 4)
 
 
-async def test_repeated_refusals_double_the_pause() -> None:
+async def test_repeated_refusals_keep_probing_every_10_seconds() -> None:
+    """Measured: blocks lasted 15 to 62 s and did not grow when probed this often."""
     clock = FakeClock()
     transport = ScriptedTransport(answer(403), answer(403), answer(403))
     client = client_for(transport, clock)
@@ -241,29 +242,18 @@ async def test_repeated_refusals_double_the_pause() -> None:
             await client.search(FIETS, since_ms=None)
         pauses.append(caught.value.retry_after)
         clock.now += caught.value.retry_after or 0
-    assert pauses == [15, 30, 60]
+    assert pauses == [10, 10, 10]
 
 
-async def test_an_answer_after_a_pause_resets_the_backoff() -> None:
-    clock = FakeClock()
-    transport = ScriptedTransport(answer(403), recorded("search_nl_since"), answer(403))
-    client = client_for(transport, clock)
-    with pytest.raises(BlockedError):
-        await client.search(FIETS, since_ms=None)
-    clock.now += 15
-    await client.search(FIETS, since_ms=None)
-    with pytest.raises(BlockedError) as caught:
-        await client.search(FIETS, since_ms=None)
-    assert caught.value.retry_after == 15
-
-
-async def test_a_pause_is_per_host() -> None:
-    transport = ScriptedTransport(answer(403), recorded("search_be_nl_since"))
+async def test_a_pause_covers_all_three_sites() -> None:
+    """The firewall counts requests per address, whichever site they went to."""
+    transport = ScriptedTransport(answer(403))
     client = client_for(transport)
     with pytest.raises(BlockedError):
         await client.search(FIETS, since_ms=None)
-    page = await client.search(SearchSpec(site="be-nl", query="fiets"), since_ms=None)
-    assert page.listings
+    with pytest.raises(BlockedError):
+        await client.search(SearchSpec(site="be-nl", query="fiets"), since_ms=None)
+    assert len(transport.requests) == 1
 
 
 async def test_429_uses_the_wait_marktplaats_asks_for() -> None:
@@ -276,7 +266,7 @@ async def test_429_uses_the_wait_marktplaats_asks_for() -> None:
 async def test_429_without_a_wait_backs_off_like_a_block() -> None:
     with pytest.raises(RateLimitedError) as caught:
         await client_for(ScriptedTransport(answer(429))).search(FIETS, since_ms=None)
-    assert caught.value.retry_after == 15
+    assert caught.value.retry_after == 10
 
 
 async def test_requests_to_one_host_are_spaced_out() -> None:

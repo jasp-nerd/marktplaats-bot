@@ -7,10 +7,10 @@ the same searches twice. The lock goes with the process, so a crash or a power c
 leaves a stale "already running" behind; the run file alone proves nothing and is only
 read while the lock is held.
 
-The same folder holds `marktplaats-monitor.stopped` while someone has stopped the app on purpose
-(Settings, Stop marktplaats-monitor, or `marktplaats-monitor stop`). A running app notices it and shuts
-down cleanly; a background service starting the app at login sees it and exits at once,
-so "stopped" stays stopped until the person opens marktplaats-monitor again.
+The same folder holds `marktplaats-monitor.stopped` while someone has stopped the app on
+purpose (Settings, Stop marktplaats-monitor, or `marktplaats-monitor stop`). A running app
+notices it and shuts down cleanly; a background service starting the app at login sees it
+and exits at once, so "stopped" stays stopped until the person opens marktplaats-monitor again.
 """
 
 from __future__ import annotations
