@@ -180,13 +180,15 @@ class Outbox:
         An alert about a listing from two hours ago is not news, and a destination that was
         offline should not dump its whole backlog on return. Age counts from the end of
         quiet hours for anything held through them. A lease that ran out long ago counts
-        too: its worker is not coming back.
+        too: its worker is not coming back. One that was tried and kept failing is
+        `failed`, with its last error, so the Alerts page shows it.
         """
         cutoff = (at if at is not None else now()) - older_than_minutes * 60
         return await self._db.execute(
-            "UPDATE outbox SET status = 'cancelled', last_error = 'expired before delivery', "
-            "lease_expires_at = NULL WHERE status IN ('pending', 'sending') "
-            "AND COALESCE(held_until, created_at) < ?",
+            "UPDATE outbox SET status = CASE WHEN attempts > 0 THEN 'failed' ELSE 'cancelled' "
+            "END, last_error = CASE WHEN attempts > 0 THEN last_error "
+            "ELSE 'expired before delivery' END, lease_expires_at = NULL "
+            "WHERE status IN ('pending', 'sending') AND COALESCE(held_until, created_at) < ?",
             (cutoff,),
         )
 

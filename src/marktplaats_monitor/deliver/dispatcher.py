@@ -48,13 +48,17 @@ if TYPE_CHECKING:
 
 log = get_logger(__name__)
 
-# Give up on an alert after this many tries. Anything still failing is a configuration
-# problem, not bad luck.
-MAX_ATTEMPTS = 6
-
-# Retries stay short on purpose. Alerts for one destination go out in order, so a long
-# sleep at the front of the queue holds up every fresher listing behind it.
+# A platform's own "try again in" is followed, but kept short: alerts for one destination
+# go out in order, so a long sleep at the front of the queue holds up every fresher
+# listing behind it. A long wait it asks for pauses the destination instead.
 MAX_RETRY_DELAY_S = 5.0
+
+# A transient failure (the network, a 5xx) is tried again after 2 seconds, doubling, at
+# most a minute apart, until the alert is older than `outbox_expiry_minutes`: an outage of
+# a minute must not cost the alerts queued during it. A row waiting for its retry does
+# not hold up the others, which are claimed as they fall due.
+RETRY_FIRST_S = 2.0
+RETRY_MAX_S = 60.0
 
 # A status notice is tried again on this ladder (seconds, doubling, capped) until it is a
 # day old: the notices that matter most, "every search is failing", are sent while the
@@ -64,6 +68,13 @@ STATUS_RETRY_MAX_S = 300
 STATUS_NOTICE_EXPIRY_S = 86_400
 
 LEASE_S = 120
+
+
+def retry_delay(attempts: int, retry_after_s: float | None) -> float:
+    """Seconds until the next try of an alert that failed, `attempts` tries before this."""
+    if retry_after_s is not None:
+        return min(retry_after_s, MAX_RETRY_DELAY_S)
+    return min(RETRY_FIRST_S * 2.0**attempts, RETRY_MAX_S)
 
 
 def awaiting_pairing(destination: Destination) -> bool:
@@ -436,7 +447,7 @@ class Dispatcher:
             return 1
         await self._repo.outbox.mark_retry(
             [notification.outbox_id],
-            delay_s=min(result.retry_after_s or 1.0, MAX_RETRY_DELAY_S),
+            delay_s=retry_delay(notification.attempts, result.retry_after_s),
             error=result.failure,
         )
         log.warning("summary.failed", destination_id=destination.id, error=result.failure)
@@ -480,12 +491,14 @@ class Dispatcher:
         if retry := [i for i in result.retry if i not in handled]:
             await self._repo.destinations.note_failure(destination.id)
             attempts = {n.outbox_id: n.attempts for n in claimed}
-            give_up = [i for i in retry if attempts.get(i, 0) + 1 >= MAX_ATTEMPTS]
-            keep = [i for i in retry if i not in give_up]
-            await outbox.mark_retry(keep, delay_s=delay, error=reason)
-            await outbox.mark_failed(give_up, reason)
+            by_delay: dict[float, list[int]] = {}
+            for outbox_id in retry:
+                wait = retry_delay(attempts.get(outbox_id, 0), result.retry_after_s)
+                by_delay.setdefault(wait, []).append(outbox_id)
+            for wait, ids in by_delay.items():
+                await outbox.mark_retry(ids, delay_s=wait, error=reason)
             handled.update(retry)
-            telemetry.count(f"retried_{kind}", len(keep))
+            telemetry.count(f"retried_{kind}", len(retry))
         # Neither delivered nor worth another go: the platform refused that message.
         if refused := [a.outbox_id for a in alerts if a.outbox_id not in handled]:
             await outbox.mark_failed(refused, reason)
