@@ -14,7 +14,9 @@ import pytest
 from marktplaats_monitor.deliver.apprise import AppriseSender, escape_markdown, quiet_url
 from marktplaats_monitor.deliver.base import SenderConfigError
 from marktplaats_monitor.deliver.ntfy import NtfySender
+from marktplaats_monitor.deliver.preview import sample_verdict
 from marktplaats_monitor.deliver.webhook import SIGNATURE_HEADER, TIMESTAMP_HEADER, WebhookSender
+from marktplaats_monitor.i18n import Language
 from tests.unit.deliver_helpers import Recorder, alert, instant_limits
 
 
@@ -42,6 +44,20 @@ async def test_an_ntfy_push_has_the_photo_three_links_and_plain_text() -> None:
     assert [a["label"] for a in body["actions"]] == ["Openen", "Bekijk in app", "Zoekopdracht"]
     assert "**" not in body["message"]
     assert result.delivered == [1]
+
+
+@pytest.mark.parametrize(
+    ("language", "first_line"),
+    [
+        ("nl", "AI: past bij je wens. 58 cm frame met Shimano 105"),
+        ("en", "AI: matches what you want. 58 cm frame with Shimano 105"),
+        ("fr", "IA : correspond à votre souhait. Cadre 58 cm"),
+    ],
+)
+async def test_the_ntfy_ai_line_reads_as_two_sentences(language: Language, first_line: str) -> None:
+    rec = Recorder(default=ok)
+    await ntfy(rec).send([alert(verdict=sample_verdict(language), language=language)])
+    assert first_line in rec.payload()["message"]
 
 
 @pytest.mark.parametrize(
