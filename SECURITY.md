@@ -12,17 +12,20 @@ published once people have had a chance to update.
 
 ## Supported versions
 
-Only the newest release gets fixes. Vinted changes its site often enough that older versions
-stop working anyway; updating is the fix for most problems.
+Only the newest release gets fixes. Marktplaats changes its site now and then, and older
+versions stop working when it does; updating is the fix for most problems.
 
 ## What counts
 
 Things worth reporting, for example:
 
-- a way to read or change the dashboard, its webhook links or tokens without the dashboard
-  password when one is set;
-- secrets (webhook links, bot tokens, the dashboard password) ending up in logs, alerts or
-  anywhere else they shouldn't;
+- a way to read or change the dashboard, its webhook links, tokens or AI keys without the
+  dashboard password when one is set;
+- secrets (webhook links, bot tokens, AI keys, the dashboard password) ending up in logs,
+  alerts, error reports or anywhere else they shouldn't;
+- a way for text in a listing to make the AI verdict do anything other than give a
+  verdict, or to reach anything but the provider the user chose;
+- the Telegram bot answering or obeying a chat that was never paired;
 - the Docker image or the install scripts doing more than they say, or doing it unsafely.
 
 Not a vulnerability here: the dashboard having no password while it only listens on
@@ -31,7 +34,7 @@ computer can read its data either way.
 
 ## How the app limits what can go wrong
 
-- It reads Vinted as a logged-out visitor and holds no Vinted credentials.
+- It reads Marktplaats as a logged-out visitor and holds no Marktplaats credentials.
 - The dashboard listens on `localhost` only unless you change it, and warns in its log when
   it is reachable from elsewhere without a password.
 - It only answers to host names it was told about (localhost, IP addresses,
@@ -51,11 +54,17 @@ whether it worked or the status code. That is the intended feature for a self-ho
 and it is why the dashboard needs a password before it is reachable by anyone you would not
 hand your server to.
 
-On its own the app makes two kinds of request besides Vinted's, both anonymous: once a day
-it asks GitHub for the latest release (unless switched off in the settings), and once a
-day, only while a search runs on sites with different currencies, it fetches the European
-Central Bank's exchange rates.
+Besides Marktplaats, the app makes these requests on its own: once a day it asks GitHub for
+the latest release (unless switched off in the settings); it sends the usage statistics
+described in [docs/telemetry.md](docs/telemetry.md) (unless switched off); and, only when
+the AI verdict is on, it sends listing details to the provider the user chose, as
+[docs/ai.md](docs/ai.md) describes.
+
+## How the app and its builds are protected
+
 - The Docker image runs the app as a non-root user and works with a read-only filesystem.
+- AI keys and bot tokens are kept in the app's database on the user's own machine, never
+  logged, and shown in the dashboard only as their last characters.
 - Release images carry signed build provenance: `gh attestation verify
   oci://ghcr.io/jasp-nerd/marktplaats-monitor:latest --owner jasp-nerd`. Python packages on PyPI
   are published with trusted publishing and attestations.

@@ -18,4 +18,4 @@ body:
     id: else
     attributes:
       label: Anything else?
-      description: Other tools that do this well, screenshots, the Vinted site you use.
+      description: Other tools that do this well, screenshots, the site you use (marktplaats.nl, 2dehands.be, 2ememain.be).

@@ -1,160 +1,195 @@
 # When it stops finding things
 
-## First: are you on the newest version?
+## First: are you on 2.0 or newer?
 
-Vinted moved its search to a new address in September 2026. Versions before 2.0.0 still ask
-the old one and find nothing, or report errors such as a 404 or "malformed" on every search.
-No setting fixes that; [updating](self-hosting.md#updating) does.
+Version 2.0 is a complete rebuild of marktplaats-monitor. If you ran a 1.x version (the
+one set up with a `config.yaml` file), 2.0 does not read that file, its `.env` or its
+`data/monitor.sqlite3`: add your searches again in the dashboard by pasting their
+Marktplaats links, and add your places for alerts under Alerts.
 
 Check the version you run with `marktplaats-monitor --version` (Docker:
-`docker compose exec marktplaats-monitor marktplaats-monitor --version`). The dashboard also says when a
-newer version is out.
+`docker compose exec marktplaats-monitor marktplaats-monitor --version`). The dashboard also
+says when a newer version is out. Marktplaats changes its site now and then, and an update
+is the fix for most sudden breaks.
 
 ## Then: how is each search doing?
 
 The dashboard's Searches tab shows the state of every search next to its name, with a
-sentence saying why when you open it: **Running** or **Quiet** (working; quiet just means
-nothing new matched for a while), **Starting**, **Paused** or **Muted** (your doing),
-**Same results lately** (the watchdog's "stale", below), **Slowed down by Vinted** (403 or
-429), **Can't reach Vinted** (a network problem on this side) and **Waiting on Vinted**
-(an answer the app didn't expect). On the command line,
-`marktplaats-monitor status` prints the same: each search with a one-word state, when it last
-succeeded, and what went wrong if anything did. With Docker, put
-`docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command.
+sentence saying why when you open it:
+
+| State | What it means |
+|---|---|
+| **Running** | Working, and finding things. |
+| **Quiet** | Working; nothing new matched for a while. Nothing to fix. |
+| **Starting** | Its first check hasn't finished yet. |
+| **Paused** or **Muted** | Your doing, from the dashboard or a Telegram button. |
+| **Same results lately** | The watchdog's "stale", [below](#same-results-lately). |
+| **Slowed down by Marktplaats** | Marktplaats refused (403) or said "too many requests" (429). The app pauses and tries again by itself. |
+| **Can't reach Marktplaats** | A network problem on this side: no internet, DNS, a firewall. |
+| **Waiting on Marktplaats** | Marktplaats answered with something the app didn't expect. |
+
+On the command line, `marktplaats-monitor status` prints the same: each search with a
+one-word state, when it last succeeded, and what went wrong if anything did. With Docker,
+put `docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command.
 
 ```
 Running.
 
-nike air max [ok] — vinted.fr
-  last successful check: 34s ago
+racefiets [ok] - marktplaats.nl
+  last successful check: 4s ago
   newest listing seen:   112s ago
 
-carhartt jacket [failing] — vinted.co.uk
+bakfiets [failing] - 2dehands.be
   last successful check: 1840s ago
   blocked 12 times, rate limited 0 times
-  last error: vinted.co.uk refused the request with 403
+  last error: 2dehands.be refused the request with 403
 ```
 
 The state tells you which of the following sections to read.
 
-## Vinted reachable from this machine
+## Marktplaats reachable from this machine
 
-Most "it finds nothing" reports come down to one question: does Vinted answer the computer
-marktplaats-monitor runs on? In the dashboard, a search showing **Slowed down by Vinted** or
-**Can't reach Vinted** is the "no"; **Running** or **Quiet** is the "yes". When every
-search on a site has failed for 15 minutes, destinations with status notices on also get a
-message saying so (whether Vinted is refusing this address, or this computer can't reach
-the internet at all), and another when it works again. A notice that can't be sent right
-away, because the network is down, waits and is sent once it is back (for up to a day).
-To test it by hand, try one search once:
+Most "it finds nothing" reports come down to one question: does Marktplaats answer the
+computer marktplaats-monitor runs on? In the dashboard, a search showing **Slowed down by
+Marktplaats** or **Can't reach Marktplaats** is the "no"; **Running** or **Quiet** is the
+"yes". When every search on a site has failed for 15 minutes, destinations with status
+notices on also get a message saying so (whether Marktplaats is refusing this address, or
+this computer can't reach the internet at all), and another when it works again. A notice
+that can't be sent right away, because the network is down, waits and is sent once it is
+back (for up to a day). To test it by hand, try one search once:
 
 ```bash
-marktplaats-monitor check --url "https://www.vinted.fr/catalog?search_text=nike"
+marktplaats-monitor check --url "https://www.marktplaats.nl/q/racefiets/"
 ```
 
-Listings printed means the connection works. "Blocked" means Vinted is refusing this
-address. To confirm without marktplaats-monitor at all, ask Vinted for a session cookie, using the
-country site you watch:
+Listings printed means the connection works. "Blocked" means Marktplaats is refusing this
+address. To confirm without marktplaats-monitor at all, ask Marktplaats' search the same
+kind of question the app asks:
 
 ```bash
 # macOS, Linux, Raspberry Pi
-curl -s -c - -L "https://www.vinted.fr/" | grep access_token_web
+curl -s -o /dev/null -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
 
 # Windows (PowerShell)
-curl.exe -s -c - -L "https://www.vinted.fr/" | Select-String access_token_web
+curl.exe -s -o NUL -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
 
 # Docker
-docker compose exec marktplaats-monitor sh -c 'curl -s -c - -L "https://www.vinted.fr/" | grep access_token_web'
+docker compose exec marktplaats-monitor curl -s -o /dev/null -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
 ```
 
-**A line with `access_token_web` in it** means your address is fine. If searches still fail,
-the problem is in the app: please [open an issue](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose)
+For 2dehands or 2ememain, use `www.2dehands.be` or `www.2ememain.be` in place of
+`www.marktplaats.nl`.
+
+**`200`** means your address is fine. If searches still fail, the problem is in the app:
+please [open an issue](https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose)
 with the output of `marktplaats-monitor status` and the log.
 
-**Nothing printed** means Vinted is challenging this address, and no setting inside
+**`403`** means Marktplaats' firewall is refusing this address, and no setting inside
 marktplaats-monitor changes that. See [the 403 section](#failing-with-403) for what does.
 
-## "ok" but nothing is arriving
+**`000`** or nothing at all means this computer can't reach Marktplaats: no internet, or a
+network that blocks it.
+
+## Nothing arrives
 
 The search is working; it just isn't matching anything. Start with the search's **Not
-sent** list in the dashboard: every listing it skipped is there with the reason, such as
-over the price limit (with both currencies when a search spans sites), a word it lacks, too
-old, a seller filter, or a seller still waiting to be looked up. Common causes, in the order
-worth checking:
+sent** list in the dashboard: every listing it skipped is there with the reason. Common
+causes, in the order worth checking:
 
-**Your price limit includes buyer protection.** A limit of 20 rejects a listing priced at 18
-that costs 20.50 to actually buy. That is the intended behaviour, but it surprises people.
-Check what you set with `marktplaats-monitor searches`.
+**The search itself is narrow, or Marktplaats is quiet.** Open the search on Marktplaats
+in a browser, sorted by "Nieuwste eerst". If nothing new is there either, there is nothing
+wrong. Remember the first check is silent: you only hear about ads placed after you added
+the search.
 
-**The search itself is narrow.** Open the URL in a browser. If Vinted shows nothing new
-either, there is nothing wrong.
+**Your price limit and ads without a price.** A maximum price compares with the asking
+price. Ads with "Bieden" and no starting amount, "Zie omschrijving" or "N.o.t.k." have no
+amount to compare; the Not sent list says when that is why one was skipped. Leave the
+price type filter open if you want those too.
 
-**Excluded words are catching more than you meant.** Excluding "new" also excludes "brand new
-condition" and anything else containing it.
+**Postcode and distance.** A distance only works when the search has a postcode. Pasted
+from Marktplaats, both come from the address (the part after `#`). If you set a distance
+in the dashboard without a postcode, the search covers the whole country.
 
-**Must-include words match word beginnings.** "jean" matches "jeans" and "Jeans". Put a
-word in double quotes ("jean") when only that exact word will do.
+**Business sellers.** With "private sellers only" on, Admarkt ads, sellers with a webshop
+link and sellers Marktplaats calls a trader are skipped. On some searches (cars, phones,
+furniture) that is most of what is placed.
 
-**Seller filters on a busy search.** A country or rating filter needs one look at each new
-seller's profile, and those lookups are paced. On a search with a lot of new listings, the
-ones whose seller hasn't been looked up yet wait for later checks (up to the search's
-freshness window); Not sent says when that is what's happening.
+**Excluded words are catching more than you meant.** An excluded word is matched as a whole
+word, so excluding "deel" skips "fiets, deel van de set" but not "voordeel". Ending a word
+with `*` (`onderdeel*`) also skips every word that starts with it, which can be more than
+you meant.
 
-**Everything is a boosted listing.** Paid bumps are skipped, because they are old listings
-resurfacing rather than new ones.
+**Must-include words match word beginnings.** "fiets" matches "fietsen" and "Fietsen". Put a
+word in double quotes ("fiets") when only that exact word will do.
 
-## "stale"
+**Deals only.** A search set to alert only on deals needs 15 finds in two weeks before it
+knows what "usually" costs, and stays silent until then.
+
+**Quiet hours or a mute.** Held alerts go out when the quiet hours end; a mute from a
+Telegram button lasts an hour.
+
+## The AI verdict doesn't show
+
+Alerts never wait for the AI: they go out first, and the verdict is added a few seconds
+later. If it never comes, see [ai.md](ai.md#troubleshooting): usually the provider
+refused the key, a daily limit was reached, or a local model is too slow for the time it
+is given.
+
+## Same results lately
 
 The search has stopped seeing new listings while your other searches on the same site are
-still finding them. Vinted sometimes serves a catalog that has quietly stopped updating,
-which looks like success from the outside.
+still finding them. That can mean Marktplaats is answering with a list that has quietly
+stopped updating, which looks like success from the outside, or that the search has
+simply dried up.
 
-The app starts a fresh session on its own when it notices. If it stays stale for more than
-an hour, restart it: run the install command again if you used the installer, or
-`docker compose restart marktplaats-monitor` with Docker.
-
-If it persists after that, the search may have genuinely dried up. Compare with the same URL
-in a browser.
+Compare with the same search in a browser, sorted by "Nieuwste eerst". If the browser shows
+newer ads that the app doesn't, restart it: run the install command again if you used the
+installer, or `docker compose restart marktplaats-monitor` with Docker. If it persists,
+please open an issue with the search's link and the log.
 
 ## "failing" with 403
 
-Vinted is refusing the connection. Almost always this is about where the request comes from,
-not what it asked for. Confirm it with the
-[reachability check](#vinted-reachable-from-this-machine).
+Marktplaats is refusing the connection: its CloudFront firewall answers 403 instead of
+results. Almost always this is about where the request comes from or how many arrive at
+once, not what it asked for. Confirm it with the
+[reachability check](#marktplaats-reachable-from-this-machine).
 
-If the check passes, your address is fine and the problem is the app: please open an issue
-with your logs. If it fails, your address is being challenged. Options, cheapest first:
+The app reacts by itself: it pauses every request to that site, then tries again after 15
+seconds, 30, a minute, and so on up to 10 minutes. A short refusal usually clears on its
+own. If the check passes, your address is fine and the problem is the app: please open an
+issue with your logs. If it keeps failing, options, cheapest first:
 
-1. **Wait.** These are usually temporary. The app backs off on its own.
+1. **Wait.** These are usually temporary. A burst that was too fast was refused for about
+   15 seconds in testing.
 2. **Slow down.** Give your searches a longer interval in the dashboard (10 or 30 seconds),
-   or lower `MARKTPLAATS_MONITOR_MAX_SEARCHES_PER_S` to 2 or 3. Twenty searches checked every second
-   from one address is a lot more traffic than one search.
-3. **Move it home.** Residential connections are challenged far less than datacenter ones. A
-   Raspberry Pi is enough. vinted.com (the US site) goes further: in November 2026 it
-   refused every session from a rented server with a browser check that only a real
-   browser can pass, while the European sites answered the same server normally. To watch
-   vinted.com, run the app at home or use a residential proxy.
-4. **Turn on TLS impersonation.** Set `MARKTPLAATS_MONITOR_HTTP_IMPERSONATE=true`. This makes
-   requests look like a real browser at the connection level rather than like Python. It
-   needs the `impersonate` extra installed, and it is not a magic fix — if your address is
-   blocked outright, it stays blocked.
-5. **Use a proxy.** `MARKTPLAATS_MONITOR_PROXY_FILE` points at a text file with one proxy URL per
-   line. Free proxy lists are already blocked; if you go this route, use residential proxies
-   in the same country as the site you are watching. Most people never need this.
+   or lower `MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S` to 2. Fifty searches checked every 2
+   seconds from one address is a lot more traffic than five.
+3. **Turn off the VPN.** Many VPN exits are shared by thousands of people and treated like
+   datacenters.
+4. **Move it home.** Residential connections are refused far less often than datacenter
+   ones. A Raspberry Pi is enough. If you run it on a rented server, run the reachability
+   check there before paying for a longer term.
+5. **Use a proxy.** `MARKTPLAATS_MONITOR_PROXY_FILE` points at a text file with one proxy
+   URL per line. Free proxy lists are already blocked; if you go this route, use
+   residential proxies in the Netherlands or Belgium. Most people never need this.
+6. **TLS impersonation** (`MARKTPLAATS_MONITOR_HTTP_IMPERSONATE=true`, needs the
+   `impersonate` extra) makes requests look like a real browser at the connection level.
+   Marktplaats did not check for this in December 2026, so it is unlikely to help, but it
+   costs nothing to try if a browser on the same connection loads the search fine.
 
 ## "failing" with 429
 
-You are checking too often for how Vinted feels about your address right now. The app already
-waits as long as Vinted asks it to. If it keeps happening, increase the interval — the
-listings will still be there.
+You are asking too often for how Marktplaats feels about your address right now. The app
+already pauses and backs off. If it keeps happening, increase the interval or lower
+`MARKTPLAATS_MONITOR_MAX_REQUESTS_PER_S`: the listings will still be there.
 
 ## "failing" with malformed
 
-Vinted answered with something that is not a catalog. That usually means one of three
-things: a version from before September 2026's API move ([update](self-hosting.md#updating)),
-an anti-bot page instead of an answer (see the 403 section), or a new change on Vinted's
-side, which needs a fix here. If you are on the newest version, please open an issue with the
-logged error.
+Marktplaats answered with something that is not a list of listings. That usually means
+one of two things: a firewall page instead of an answer (see the 403 section), or a change
+on Marktplaats' side, which needs a fix here. A weekly check in this project's CI tests the
+live site, so a change is often caught before you notice. If you are on the newest version,
+please open an issue with the logged error.
 
 ## Notifications stopped but searches are fine
 
@@ -164,15 +199,15 @@ Check the destination:
 marktplaats-monitor destinations
 ```
 
-A destination marked `disabled` was switched off because the other end said it was gone — a
+A destination marked `disabled` was switched off because the other end said it was gone: a
 deleted Discord webhook, a blocked Telegram bot, a wrong chat id. This is deliberate:
 repeatedly sending to a dead webhook is what gets your address rate-limited by Discord
 itself. Remove it and add the new one.
 
 An ntfy destination can also be **paused**: the public ntfy.sh server allows about 250
-messages a day per internet address and answers "too many requests" after that. marktplaats-monitor
-then stops sending there until the limit resets, and the Alerts page says so. Narrow the
-search, or use Telegram or Discord for busy searches.
+messages a day per internet address and answers "too many requests" after that.
+marktplaats-monitor then stops sending there until the limit resets, and the Alerts page
+says so. Narrow the search, or use Telegram or Discord for busy searches.
 
 Also worth knowing: undelivered notifications are discarded after an hour by default. If
 Discord was down all night, you get the current listings when it comes back rather than a
@@ -185,28 +220,29 @@ what is wrong with it, for example a port that isn't a number. Fix that line whe
 it: the `.env` file in the data folder, or the `environment:` block of
 `docker-compose.yml` (then `docker compose up -d`).
 
-Two things only warn and carry on: a `MARKTPLAATS_MONITOR_` name it doesn't know (a typo, or a
-setting from an older version), which it lists and ignores; and a time zone it can't read,
-such as the `TZ=:/etc/localtime` some systems set, for which it uses the computer's own
-time zone instead.
+Two things only warn and carry on: a `MARKTPLAATS_MONITOR_` name it doesn't know (a typo,
+or a setting from an older version), which it lists and ignores; and a time zone it can't
+read, such as the `TZ=:/etc/localtime` some systems set, for which it uses the computer's
+own time zone instead.
 
 ## It says "Not running"
 
 The heartbeat is stale, meaning the process is not coming round its loop, or it is not
-running at all. The log says why; see [where the logs are](#where-the-logs-are). With Docker,
-`docker compose ps` also shows whether the container keeps restarting.
+running at all. The log says why; see [where the logs are](#where-the-logs-are). With
+Docker, `docker compose ps` also shows whether the container keeps restarting.
 
-Also worth grepping the logs for `web.no_password`: that warning means the dashboard is
+Also worth searching the logs for `web.no_password`: that warning means the dashboard is
 listening on an address other than localhost with no sign-in, so anyone who can reach the
 port can change your searches and where alerts go. Set a password in Settings (or
 `MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN`), or check that the published port is not public.
 
 ## I forgot the dashboard password
 
-On the computer running marktplaats-monitor, run `marktplaats-monitor reset-password` (with Docker:
-`docker compose exec marktplaats-monitor marktplaats-monitor reset-password`). It prints a new password and
-signs every browser out; change it to your own in Settings. If the password is
-`MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN`, it is in the environment or `.env` file instead.
+On the computer running marktplaats-monitor, run `marktplaats-monitor reset-password` (with
+Docker: `docker compose exec marktplaats-monitor marktplaats-monitor reset-password`). It
+prints a new password and signs every browser out; change it to your own in Settings. If
+the password is `MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN`, it is in the environment or `.env`
+file instead.
 
 ## The dashboard says "Unknown address"
 
@@ -214,22 +250,22 @@ It only answers to names it was told about, so that another website cannot point
 name at your computer and use the dashboard through your browser. Localhost, any IP
 address, one-word names (such as `nas`) and the names routers and VPNs hand out (`.local`,
 `.lan`, `.home`, `.home.arpa`, `.internal`, `fritz.box`, Tailscale's `.ts.net`) always
-work, since those only exist on your own network. If you
-reach it by any other name (a reverse proxy, a tunnel), add that name to
-`MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS`, or set `MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to the full address,
-and restart it (with Docker, `docker compose up -d`: a plain restart keeps the old
-settings). Behind a reverse proxy that does not pass the original
-`Host` on, add the name it forwards instead (often the container's name).
+work, since those only exist on your own network. If you reach it by any other name (a
+reverse proxy, a tunnel), add that name to `MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS`, or set
+`MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to the full address, and restart it (with Docker,
+`docker compose up -d`: a plain restart keeps the old settings). Behind a reverse proxy
+that does not pass the original `Host` on, add the name it forwards instead (often the
+container's name).
 
 ## The dashboard says "Not on this network"
 
-With phone access on (or `MARKTPLAATS_MONITOR_WEB_HOST` set), the dashboard only opens for this
-computer and devices on a private network: your home or office Wi-Fi, a LAN, Tailscale.
-The page names the address it saw. If that is a public internet address, your phone is
-on mobile data or another network: join the same Wi-Fi, or use Tailscale. If you put the
-dashboard on the internet on purpose behind a reverse proxy, set
-`MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to its public address (or `MARKTPLAATS_MONITOR_WEB_ALLOW_PUBLIC=true`)
-and start it again.
+With phone access on (or `MARKTPLAATS_MONITOR_WEB_HOST` set), the dashboard only opens for
+this computer and devices on a private network: your home or office Wi-Fi, a LAN,
+Tailscale. The page names the address it saw. If that is a public internet address, your
+phone is on mobile data or another network: join the same Wi-Fi, or use Tailscale. If you
+put the dashboard on the internet on purpose behind a reverse proxy, set
+`MARKTPLAATS_MONITOR_WEB_PUBLIC_URL` to its public address (or
+`MARKTPLAATS_MONITOR_WEB_ALLOW_PUBLIC=true`) and start it again.
 
 The Settings switch itself refuses to turn on when the network gives this computer only a
 public address (some universities and offices do): phone access there would put the
@@ -237,8 +273,9 @@ sign-in page on the internet.
 
 ## Telegram never connects
 
-The bot cannot message you first — that is a Telegram rule, not a limitation here. In the
-dashboard, Alerts, Add a place, Telegram, tap **Connect my chat**, then pick where alerts go:
+The bot cannot message you first: that is a Telegram rule, not a limitation here. In the
+dashboard, Alerts, Add a place, Telegram, tap **Connect my chat**, then pick where alerts
+go:
 
 - **A chat with your bot:** Open Telegram and press Start.
 - **A group:** Add to a group, and pick the group. Telegram adds the bot and sends the code.
@@ -247,25 +284,30 @@ dashboard, Alerts, Add a place, Telegram, tap **Connect my chat**, then pick whe
 - **A channel:** Add to a channel makes the bot an admin there that can post. Then post the
   code shown in the channel. The bot removes that post once it has connected.
 
-`marktplaats-monitor pair-telegram --bot-username yourbot` prints the same links and code. The app
-must be running for them to work, and they expire after thirty minutes.
+`marktplaats-monitor pair-telegram --bot-username yourbot` prints the same links and code.
+The app must be running for them to work, and they expire after thirty minutes.
 
 In a group with other bots in it, send the code with the bot's name in it, as shown.
 Telegram only passes a bare `/start` to the bot that spoke last.
+
+**The bot ignores a pasted link.** Only chats that were connected this way get an answer,
+so a link pasted in another chat, or by someone else, is ignored on purpose. The link must
+be a search, listing or seller page on marktplaats.nl, 2dehands.be or 2ememain.be; the
+Marktplaats app's Share button gives such a link.
 
 ## The update button didn't work
 
 The message under Settings, Updates says what happened, and uv's own output is underneath
 it (on Windows it is in the log file instead). The two usual causes:
 
-- **"Nothing newer was installed."** A release reaches GitHub a few minutes before PyPI, where
-  updates are downloaded from. Try again later.
-- **"uv stopped with an error."** Often no internet, or a full disk. marktplaats-monitor keeps running
-  the version it was on.
+- **"Nothing newer was installed."** A release reaches GitHub a few minutes before PyPI,
+  where updates are downloaded from. Try again later.
+- **"uv stopped with an error."** Often no internet, or a full disk. marktplaats-monitor
+  keeps running the version it was on.
 
-On Windows, if marktplaats-monitor comes back still on the old version, the upgrade that runs
-while it is closed failed, and the log file says why. Running the install command again does
-the same update by hand, on any system.
+On Windows, if marktplaats-monitor comes back still on the old version, the upgrade that
+runs while it is closed failed, and the log file says why. Running the install command
+again does the same update by hand, on any system.
 
 ## Everything is broken after an update
 
@@ -273,7 +315,7 @@ Go back to the previous release and open an issue. With Docker, pin its tag in
 `docker-compose.yml`, then `docker compose up -d`:
 
 ```yaml
-image: ghcr.io/jasp-nerd/marktplaats-monitor:2.1.0
+image: ghcr.io/jasp-nerd/marktplaats-monitor:2.0.0
 ```
 
 With the installer, run it with the release you want (macOS and Linux shown; on Windows set
@@ -281,12 +323,13 @@ the same variable with `$env:MARKTPLAATS_MONITOR_PACKAGE = "..."` first):
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | \
-  MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor==2.1.0" sh
+  MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor==2.0.0" sh
 ```
 
-Your searches carry over either way. The weekly canary tests against the live site, so an
-outright break usually gets caught before it ships. If you hit one anyway, the log is the
-useful thing to attach.
+Your searches carry over either way, as long as you go back to a 2.x release: 1.x is a
+different program and does not read the 2.x database. The weekly canary tests against the
+live site, so an outright break usually gets caught before it ships. If you hit one anyway,
+the log is the useful thing to attach.
 
 ## Installing
 
@@ -294,25 +337,25 @@ useful thing to attach.
 installing: open a new terminal window. The installer adds its folder to your PATH, and
 windows that were already open don't see that.
 
-**The installer says port 8090 is taken.** Something else listens there, often an older copy
-of marktplaats-monitor running in Docker. Stop that, or install on another port: put
-`MARKTPLAATS_MONITOR_WEB_PORT=8001` before `sh` in the install command (Windows:
-`$env:MARKTPLAATS_MONITOR_WEB_PORT = 8001` first). The dashboard is then on
-http://localhost:8001.
+**The installer says port 8090 is taken.** Something else listens there, often an older
+copy of marktplaats-monitor running in Docker. Stop that, or install on another port: put
+`MARKTPLAATS_MONITOR_WEB_PORT=8091` before `sh` in the install command (Windows:
+`$env:MARKTPLAATS_MONITOR_WEB_PORT = 8091` first). The dashboard is then on
+http://localhost:8091. vinted-bot uses 8000, so the two run side by side without this.
 
-**"running scripts is disabled on this system"** on Windows: use the install command exactly
-as written, including `-ExecutionPolicy ByPass`. That lifts the restriction for this one
-command only.
+**"running scripts is disabled on this system"** on Windows: use the install command
+exactly as written, including `-ExecutionPolicy ByPass`. That lifts the restriction for
+this one command only.
 
-**The download fails** at work or school: some networks block downloads from GitHub or from
-astral.sh, where uv comes from. Try from home.
+**The download fails** at work or school: some networks block downloads from GitHub or
+from astral.sh, where uv comes from. Try from home.
 
 **"It installed, but didn't start".** The log says why: see below.
 
 **Docker: "/data is not writable"** (the container stops straight after printing it): the
-folder mounted at `/data` belongs to a user the container can't write as. Set `PUID` and `PGID` to the
-folder's owner (`id` on the host prints yours) and start the container normally, without a
-`user:` line, so it can fix the ownership itself.
+folder mounted at `/data` belongs to a user the container can't write as. Set `PUID` and
+`PGID` to the folder's owner (`id` on the host prints yours) and start the container
+normally, without a `user:` line, so it can fix the ownership itself.
 
 ## Where the logs are
 
@@ -324,5 +367,21 @@ folder's owner (`id` on the host prints yours) and start the container normally,
 | Docker | `docker compose logs --tail 200 marktplaats-monitor` |
 
 When you open an issue, attach the last couple of hundred lines and the output of
-`marktplaats-monitor status`. The app keeps tokens and webhook links out of both, but glance over
-them before posting anyway.
+`marktplaats-monitor status`. The app keeps tokens, keys and webhook links out of both, but
+glance over them before posting anyway.
+
+## To verify against the code (TODO, for the maintainer)
+
+- [ ] State names and their order match `engine/health.py` and the dashboard: Running,
+      Quiet, Starting, Paused, Muted, Same results lately, Slowed down by Marktplaats,
+      Can't reach Marktplaats, Waiting on Marktplaats.
+- [ ] The `status` output sample (state words in brackets, the site shown as
+      `marktplaats.nl` / `2dehands.be`, the "refused the request with 403" wording).
+- [ ] `check --url` prints listings and says "Blocked" on a 403.
+- [ ] Not sent reasons named here exist: no amount to compare, business seller, deals-only
+      warm-up.
+- [ ] What "Same results lately" does by itself now that there is no session to renew
+      (the old text said it started a fresh session).
+- [ ] The Telegram bot ignores links from unpaired chats and accepts listing and seller
+      links as well as searches.
+- [ ] The anchor `ai.md#troubleshooting` exists.

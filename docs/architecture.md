@@ -1,215 +1,222 @@
 # How it works
 
 One process, one event loop, one SQLite file. There is no queue server, no second database
-and no worker fleet, because a tool watching a handful of searches does not need any of that
-and every extra moving part is another thing that can be broken at three in the morning.
+and no worker fleet, because a tool watching a few dozen searches does not need any of that
+and every extra moving part is another thing that can break at three in the morning.
 
 ```
-                    ┌─ poller ─┐  one task per search, one or more country sites each
-   Vinted ◀── HTTP ─┤ poller   │  fetch → decide what is new → filter → judge the price
-                    └─ poller ─┘
-                          │  one transaction: listings, verdicts, skipped reasons, outbox
-                          ▼
-                    ┌──────────┐
-                    │  SQLite  │  searches, listings, query_items, rejections, outbox,
-                    └──────────┘  watches, sessions, settings
-                          │  claim in order, one worker per destination
-                          ▼
-                  dispatcher ──▶ Discord · Telegram · ntfy · Apprise · webhook
+                         ┌───────────┐  heap of searches by due time; one request budget
+   Marktplaats ◀─ HTTP ──┤ scheduler │  for all of them; identical searches fetched once
+   2dehands              └───────────┘
+   2ememain                    │  one check: fetch → what is new → filters → verdict
+                               ▼
+                         ┌──────────┐
+                         │  SQLite  │  searches, listings, seen ids, rejections, outbox,
+                         └──────────┘  watches, settings, AI cache
+                               │  claim in order, one worker per destination
+                               ▼
+                         dispatcher ──▶ Telegram · Discord · ntfy · Apprise · webhook · RSS
+                               ▲
+                     ai ───────┘  verdict for a sent alert: the message is edited in place
 
    watcher     re-reads watched listings and sellers on a slow shared budget
-   watchdog    reads state across searches, spots a frozen catalog
+   watchdog    notices a search or a whole site that stopped working, and says so
    heartbeat   writes a timestamp the health check reads, pings an uptime URL if set
-   web         the dashboard over the same database, on by default
-   bot         optional Telegram commands for the paired chat
+   web         the dashboard and setup wizard, over the same database
+   bot         the Telegram bot: paste a link to add a search, buttons on every alert
 ```
 
 ## The parts
 
-**`vinted/`** is everything that touches Vinted. Since September 2026 a search goes to
-`svc-catalogue` on the site's `api.` host (`api.vinted.fr/svc-catalogue/items`), with the
-`Locale` and `X-Anon-Id` headers that pick the market. `transport.py` defines a small
-protocol so the HTTP client is a swappable detail: plain httpx by default, curl_cffi with a
-browser TLS fingerprint if you turn it on, or a replay-from-disk transport for tests and
-offline development. `session.py` gets an anonymous session by loading the homepage the way
-a browser would, one site at a time, keeps each session's cookies to itself, stores it so a
-restart does not need a new handshake, and replaces it on a timer. `client.py` holds every
-call: the search, a member's public profile (country, rating), a member's wardrobe, a
-listing's public page (read by `item_page.py`, because the JSON item endpoints refuse
-anything that is not a real browser), and the reachability check behind the dashboard's
-diagnosis. It refuses to believe a 200 is what it asked for until it has checked.
-`urls.py` turns a pasted address-bar URL (or Vinted's share text) into a canonical form, and
-translates the stored filters into the names `svc-catalogue` expects on every request, so a
-search saved before the rename still works and the next rename is one table.
-`taxonomy.py` feeds the dashboard's search builder: the category tree comes out of the search
-page's HTML and is cached for a week; filter options and brand search come live from
-`svc-filters`. `canary.py` is the weekly live check that CI runs.
+**`marktplaats/`** is everything that talks to Marktplaats. One JSON endpoint does the
+work: `GET /lrp/api/search` on `www.marktplaats.nl`, `www.2dehands.be` or `www.2ememain.be`,
+the same request the website makes in your browser. No login, no cookies, no special
+headers. `urls.py` turns a pasted address-bar URL (path segments such as `/q/racefiets/`
+and `/l/fietsen-en-brommers/`, plus the `#postcode:...|distanceMeters:...` part) into a
+`SearchSpec`, and a `SearchSpec` into request parameters, so a search is stored as what it
+means rather than as a URL. `client.py` holds every call: the search, a listing's own page
+(exact placement time, bids, seller details), a seller's profile and listings, and the
+reachability check behind the dashboard's diagnosis. `transport.py` keeps the HTTP client
+swappable: plain httpx by default, a replay-from-disk transport for tests. `taxonomy.py`
+feeds the dashboard's search builder with Marktplaats' own categories and filters.
+`canary.py` is the weekly live check CI runs. `models.py` is the contract the rest of the
+app relies on: a `Listing` with its id as a string (`m123` for a private seller, `a123` for
+a business), money in whole cents, the price type (Vraagprijs, Bieden, Gratis, ...), place
+and distance, seller, photos, and whether it is a paid placement.
 
-**`engine/`** decides what to do with the results. `dedup.py` works out what is genuinely
-new, `filters.py` applies your rules and says why it skipped anything, `poller.py` runs the
-loop for one search and maps failures to actions, `quiet.py` knows when a search should not
-wake anyone, `watcher.py` runs item and seller watches, `watchdog.py` compares searches
-against each other and notices a whole site failing, `health.py` assembles the status view, `updates.py` notices a newer
-release once a day, and `validation.py` turns what someone typed into values a search can
-hold. The dashboard, the CLI and the Telegram bot all go through `validation.py`, and the
-repository runs it again before writing, so a bad search cannot be stored whichever way it
-arrives.
+**`engine/`** decides. `scheduler.py` keeps every search in a heap ordered by when it is
+next due and runs checks on a small pool of workers, inside one global request budget.
+`poller.py` runs one check. `dedup.py` works out what is genuinely new, `filters.py`
+applies your rules and says why it skipped anything, `quiet.py` knows when a search should
+not wake anyone, `watcher.py` runs listing and seller watches, `watchdog.py` notices
+searches and sites that stopped working, `health.py` assembles the status view, and
+`validation.py` turns what someone typed into values a search can hold. The dashboard,
+the command line and the Telegram bot all go through `validation.py`, so a bad search
+cannot be stored whichever way it arrives.
 
-**`deliver/`** gets notifications out. `render.py` decides once how a listing reads (total
-price first, the deal badge, stars, absolute links) in the language of the listing's site,
-from the small table in `labels.py`, and each channel module only lays the result out.
-`dispatcher.py` runs one worker per destination, claiming work from the outbox in order
-through a token bucket in `ratelimit.py`. `preview.py` sends a made-up listing through a
-destination's real sender for the dashboard's test button, or returns what would be sent
-without sending it.
+**`ai/`** is the optional verdict. One interface for every provider: the OpenAI-compatible
+chat API covers OpenRouter, OpenAI, Gemini, Groq, Ollama, LM Studio and llama.cpp, and two
+small adapters run the user's own Codex CLI or a command of their choosing. `judge` turns a
+listing and the search's wish into a verdict with a fixed JSON schema, `plan_search` turns
+a sentence into a search. Verdicts are cached by listing, wish and model, and a daily limit
+stops the spending. See [ai.md](ai.md).
 
-**`botctl/`** is the Telegram bot: pairing a chat through a one-time link, then `/list`,
-`/pause`, `/resume`, `/add`, `/remove`, `/status` and `/dashboard` from that chat. Only paired chats get an
-answer.
+**`deliver/`** gets alerts out. `render.py` decides once how a listing reads (price and
+price type, distance, seller, the verdict when there is one) in the chosen language, and
+each channel module only lays the result out. `dispatcher.py` runs one worker per
+destination, claiming work from the outbox in order through a token bucket in
+`ratelimit.py`. When a verdict arrives after the alert was sent, the dispatcher edits the
+Telegram message or Discord post in place.
+
+**`botctl/`** is the Telegram bot, the remote control for people who live on their phone.
+A chat is paired through a one-time link from the dashboard. Paste a Marktplaats search
+link to follow it, a listing link to watch its price, or a seller link to follow their new
+listings. Buttons on every alert open, hide, block the seller, watch the price, ask for an
+AI verdict or mute the search. `/list`, `/pause`, `/resume`, `/status` and `/dashboard` do
+the rest. Only paired chats get an answer.
 
 **`web/`** is the dashboard: FastAPI with server-rendered templates, a little JavaScript for
-the live feed, and nothing that needs a build step. It reads and writes through the same
-repository as everything else, so a search added there is picked up by the supervisor in
-`app.py` without a restart.
+the live feed, nothing that needs a build step. The setup wizard walks a first-time user
+from a pasted link to a test message on their phone. It reads and writes through the same
+database as everything else, so a search added there is picked up without a restart.
 
-**`db/`** holds every SQL statement in `repo.py`, so a schema change has one place to look.
-`migrations.py` applies the numbered files in `db/migrations/` at startup, each in one
-transaction with foreign keys checked before it commits, so a failed upgrade leaves the
-database at the last version that fully applied. `export.py` writes found listings as CSV or
-JSON for both `marktplaats-monitor export` and the dashboard's download button.
+**`i18n/`** holds every string a person reads, in Dutch, English and French
+(`nl.json`, `en.json`, `fr.json`), looked up with `t(key, **values)`. The dashboard follows
+the language setting, or the browser's language until one is chosen.
 
-**Getting back to it.** `instance.py` keeps one running copy per database: `run` holds
-an operating-system lock next to the database and writes where it listens, so a second copy
-refuses to start and the commands can find the first. A note in the same folder means
-"stopped on purpose": the running app notices it within a second and exits cleanly, and the
-installers' services start it again after a crash or an update (exit 75) but never after a
-clean exit, so Stop sticks across restarts. `control.py` opens, starts and stops it through
-whichever service the installer set up (launchd, systemd, the Windows launcher), or in the
-background without one. `shortcuts.py` makes the icon that runs `marktplaats-monitor open`
-(an app in ~/Applications, Start menu and desktop shortcuts, an apps-menu entry); the app
-makes it itself the first time it runs under a service, so copies that updated themselves
-get one too. `network.py` works out the addresses a phone can use, for the dashboard,
-alerts' Dashboard button, Telegram's `/dashboard` and `marktplaats-monitor address`.
+**`db/`** holds every SQL statement, split by what it is about (searches, listings,
+outbox, destinations, watches, settings, stats), so a schema change has one place to look.
+Migrations in `db/migrations/` are applied at startup, each in one transaction, so a failed
+upgrade leaves the database at the last version that fully applied.
+
+**Getting back to it.** `instance.py` keeps one running copy per database and lets the
+commands find it. A note next to the database means "stopped on purpose", so Stop sticks
+across restarts while the installers' services still bring it back after a crash or an
+update. `control.py` opens, starts and stops it through whichever service the installer set
+up (launchd, systemd, the Windows launcher). `shortcuts.py` makes the icon that opens the
+dashboard. `network.py` works out the addresses a phone can use.
 
 Process settings (where the database lives, intervals, ports, logging) come from the
 environment through `config.py`. Everything a person owns lives in the database:
-searches, destinations, routes, watches, the seller blocklist, and the settings the
-dashboard changes (`timezone`, `healthcheck_url`, `update_check`, `theme`, whether setup
-has run), which sit as keys in `app_state`. Three process settings are in both places:
-the Telegram bot's token, the dashboard password and whether other devices may connect.
-The dashboard sets them in `app_state` (`managed.py`, and `web/security.py` for the
-password) and the running app follows at once: `botctl/telegram_bot.py` restarts the bot
-on a new token, and `web/server.py` listens again on the new address inside the process. An environment variable for any of them wins, and the dashboard
-says so instead of offering a control, so there is still never a question of which copy
-wins.
+searches, destinations, watches, the seller blocklist, the language, the AI provider and
+the settings the dashboard changes. Three process settings live in both places: the
+Telegram bot token, the dashboard password and whether other devices may connect. The
+dashboard sets them and the running app follows at once; an environment variable for any
+of them wins, and the dashboard says so instead of offering a control.
 
-## Three decisions worth explaining
+## Decisions worth explaining
 
 ### Anonymous only
 
-Vinted hands a session cookie to anyone who loads the site, and that cookie is all the
-catalog needs. Reading public pages as a logged-out visitor keeps things simple: there are
-no credentials to store and no account involved.
+Marktplaats' search answers anyone, with no cookie or token. Reading it as a logged-out
+visitor means there are no credentials to store and no account to lose. It is also why
+there is no buying, bidding or messaging: each of those needs the user's session, spends
+or commits on their behalf, and puts their account at risk.
+
+### Asking only for what is new
+
+On a broad search the first few hundred results sorted by "newest" are paid DAGTOPPERs,
+whose sort date is pushed days into the future, and Marktplaats never returns more than
+30 rows per page once a sort is given. Polling page one would see nothing but
+advertisements. So every check asks for `sortBy=SORT_INDEX&sortOrder=DECREASING`, 30 rows,
+and `offeredSince` set to a window that starts at the later of 10 minutes ago, three
+intervals ago, or the last successful check (never more than 24 hours back). Marktplaats
+filters that on the real placement time, so the answer holds only ads placed inside the
+window: usually a handful, often none. If more than 30 come back, the next pages are
+fetched until a page holds nothing unseen. A promoted ad inside the window was bought at
+placement and is genuinely new, so it is kept and labelled rather than dropped.
+
+### How fast is fast enough
+
+Marktplaats adds a new ad to its search 4 to 8 seconds after it is placed (median about 6
+seconds, measured in December 2026). Checking every 5 seconds puts an alert on the phone
+6 to 14 seconds after placement; checking every second would save about 2 seconds and
+multiply the traffic by five. So the default is 5 seconds per search and the minimum is 2.
+
+Identical searches (two people in a household, or a search duplicated with different
+filters) are fetched once per round and judged separately. One request budget covers
+everything that talks to Marktplaats, 4 a second by default and 10 at most. From one home
+connection, Marktplaats answered 40 a second for half a minute without complaint and
+refused a burst of 80 a second for about 15 seconds.
 
 ### Errors are not interchangeable
 
-The single most common way tools in this space dig their own grave is retrying uniformly.
-Each failure means something different:
-
 | What happened | What it means | What we do |
 |---|---|---|
-| 401 | The anonymous token aged out | Get a new one and retry, quickly |
-| 403 | This client is being refused | Back off hard, start a new session |
-| 429 | Too fast | Wait exactly as long as we were told |
-| 200 with the wrong shape | Something changed, or we got an interstitial | Log it loudly, do not retry, do not notify |
+| 403 from CloudFront | This address is being refused | Pause every request to that site: 15 s, then 30 s, 60 s and so on up to 10 minutes |
+| 429 | Too fast | The same pause, honouring any wait Marktplaats asks for |
+| 400, or a search that can never work | The search itself is wrong | Mark the search as broken and say why; never retry it every 5 seconds |
+| 200 with the wrong shape | Marktplaats changed something | Log it loudly, do not notify, let the watchdog and the canary tell people |
 | Network error | Transient | Short backoff |
 
-Retrying a 403 the way you would retry a timeout is how a temporary block becomes a long one.
-A search that runs on several country sites fetches each in turn and judges the combined
-results; if any site fails, the whole check counts as failed and backs off, and the listings
-the other sites returned are still there next time.
+Retrying a 403 the way you would retry a timeout is how a 15-second block becomes a long
+one.
 
-### Notifications are written before they are sent
+### Alerts are written before they are sent
 
-Finding a listing and queueing its notifications happens in one transaction. Nothing is
-marked as sent until the far end has accepted it, and a process killed mid-send returns its
-claimed rows to the queue at startup. The alternative, sending as you go, loses alerts on a
-crash or sends them twice, and both happen often enough to matter on a machine that reboots.
-A unique index on the outbox means one listing reaches each destination once, however many
-searches matched it.
+Finding a listing and queueing its alerts happens in one transaction. Nothing is marked as
+sent until the far end has accepted it, and a process killed mid-send returns its claimed
+rows to the queue at startup. A unique index on the outbox means one listing reaches each
+destination once, however many searches matched it. One worker per destination sends in
+the order things were found, inside the platform's rate limits. Alerts that wait too long
+expire instead of arriving as a stale flood.
 
-This is also where rate limits are respected. One worker per destination, sending one thing
-at a time, in the order things were found. It is slower than firing everything at once, which
-is the point: platforms remember who floods them. An alert gets a few tries before it is
-given up on, and only a real failure uses one: being asked to wait (a 429), or waiting
-behind one that failed, does not, so a busy setup that keeps meeting Telegram's limits loses
-nothing to them. Alerts that wait too long expire instead. Quiet hours work here too: a held
-alert is queued with a time before which it may not be claimed.
+### AI never holds up an alert
+
+A verdict takes 3 to 8 seconds from a hosted model and longer from a local one, which is as
+long as the whole detection. So by default the alert goes out first and the verdict is
+added to the same message when it arrives. Only a search with "only alert on a match"
+waits, for at most 8 seconds, and sends anyway if the model is too slow. The model's output
+is a fixed schema it cannot step outside, so text in a listing can at worst produce a wrong
+verdict, never an action.
 
 ## Deciding what is new
 
-Vinted's catalog stopped saying when a listing's photo was taken in September 2026, so "new"
-rests on the listing id, which Vinted hands out in upload order across the whole platform.
-Three gates:
+1. **The window.** `offeredSince` means only ads placed recently come back at all.
+2. **What this search has already seen.** Each search keeps the ids it has seen recently.
+   Marktplaats' ids are nearly, but not strictly, in placement order, so a set of seen ids
+   is used rather than "the highest id so far".
+3. **One ad, one alert.** 2dehands and 2ememain are one Belgian index shown in two
+   languages, so an ad is keyed on the index and its id (`be:m123`, `nl:m123`), not on the
+   website it was found on.
 
-1. **What this search has already judged.** Every listing a search has looked at gets a row
-   in `query_items`: seeded (on the page at the first check), matched, or rejected. Per
-   search rather than global: a listing another search found is still news to this one's
-   destinations, and the outbox's once-per-destination rule stops anyone hearing it twice.
-2. **A floor.** When the first page was full, anything below its lowest id was off the bottom
-   of it, so if it appears later it is old stock pulled up by a deletion, not a new upload. A
-   listing that turns up late but inside the range already watched is still announced;
-   dropping those forever was the flaw of the old timestamp high-water mark.
-3. **A freshness window**, when a listing does carry a photo time, so a restart or a slow
-   first check cannot replay yesterday.
-
-A search's first check is a special case: it records everything it finds as seeded and tells
-you about none of it, unless you set `FIRST_RUN_MODE=newest`, which sends exactly one so you
-can confirm delivery works.
+A search's first check records what it finds and tells you about none of it, unless
+`FIRST_RUN_MODE=newest`, which sends exactly one so you can see delivery works.
 
 ## Deciding what is worth sending
 
-The filters come in three tiers, by what they cost:
+The filters run cheapest first:
 
-1. **The listing alone:** words that must appear (matched at the start of a word, or exactly
-   when quoted) or must not appear (whole words), ignoring accents and case; a title pattern;
-   the total price with buyer protection, converted with the ECB's daily rates when a
-   multi-site search finds a listing in another currency; condition; the seller blocklist.
-2. **The seller's public profile:** country, rating and number of reviews. That is a request,
-   so it only runs for searches that ask for it and only for listings that passed everything
-   cheaper, and each profile is cached for a week. Lookups are paced per check; listings
-   whose seller is still waiting carry over to later checks until they are decided or too
-   old to announce.
-3. **The typical price:** a rolling median of what this search's matches cost. Deal-only
-   searches record every match, which is how the median is learned, and only announce the
-   ones far enough below it.
+1. **The listing alone:** words that must or must not appear, the price and the price type,
+   private sellers only, the seller blocklist, quiet hours.
+2. **The listing's own page**, one extra request, only when a filter or the alert needs what
+   search rows lack (the exact placement time, bids, how long the seller has been on
+   Marktplaats), and only for listings that passed everything cheaper.
+3. **The AI verdict**, only for listings that passed everything else, and only when the
+   search has a wish and AI is on.
 
-Every skipped listing is written to `rejections` with its reason and a sentence, kept for a
-week and capped at a couple of thousand rows. That is what the dashboard's "Not sent" list
-shows: a search that stays quiet should be able to say why.
+Every skipped listing is written to `rejections` with its reason, kept for a week. That is
+the dashboard's "Not sent" list: a search that stays quiet should be able to say why.
 
 ## Watches
 
-An item watch re-reads one listing's public page about every half hour and speaks up when the
-price drops, or the listing is reserved, sold or removed. A seller watch reads a member's
-wardrobe about every quarter of an hour and announces new uploads. Both share one small
-budget of a few requests a minute across all watches, so they never become a second source
-of blocks. Their alerts go through the same outbox as everything else.
+A listing watch re-reads one listing's page every so often and speaks up when the price
+drops, or the listing is reserved, sold or removed. A seller watch announces a seller's new
+listings. Both share a small budget of their own inside the global one, so they never
+become a second source of blocks. Their alerts go through the same outbox as everything
+else.
 
 ## Usage statistics
 
 `telemetry/` records what [telemetry.md](telemetry.md) lists and sends it to PostHog
-through `ingest.jaspnerd.dev`. Code anywhere calls `telemetry.count`, `sample`, `event` or
-`milestone`; these do nothing until `service.Telemetry` switches recording on, so they cost
-nothing in tests and for people who turned it off. Errors arrive two ways: the log
-processor reports anything logged with `log.exception` or at error level, and the event
-loop's handler reports exceptions nothing awaited.
+through `ingest.jaspnerd.dev`, the same mechanism as vinted-bot. Code anywhere calls
+`telemetry.count`, `sample`, `event` or `milestone`; these do nothing until recording is
+switched on, so they cost nothing in tests and for people who turned it off.
 
 Rules for adding to it:
 
 - **Names and values come from the code, never from the user.** A route's template, a
-  channel's kind, a filter's name: yes. A search term, a URL, an id, free text: no. Add
-  counts rather than contents.
+  channel's kind, a filter's name: yes. A search term, a wish, a URL, an id, free text: no.
 - **Error text goes through `scrub.scrub`.** Add a pattern there before reporting a new
   kind of message that could quote something private.
 - **Never change how the install id is made.** It keeps an install's history together.
@@ -217,22 +224,20 @@ Rules for adding to it:
 
 ## Testing
 
-`tests/unit` covers the decisions: URL normalisation, filters, dedup, message building,
-pacing. `tests/integration` runs the real poller, dispatcher and database against a scripted
-transport, and covers the cases that decide whether this survives a week alone: empty
-results, 403, 429, an expired token, a response that is not a catalog, a crash mid-delivery,
-and a restart not resending anything.
+`tests/unit` covers the decisions: URL parsing, filters, what counts as new, how a message
+reads, pacing, the AI schema. `tests/integration` runs the real scheduler, dispatcher and
+database against a scripted transport that replays responses recorded from Marktplaats
+(`tests/fixtures/marktplaats/`), and covers the cases that decide whether this survives a
+week alone: empty results, 403, 429, a response in a new shape, a crash mid-delivery, and
+a restart not resending anything.
 
-Nothing in the suite reaches the network. A separate weekly job makes a few real requests
-against the live site: that a filter still narrows the results, that the fields the app
-shows are still there, and that the profile and listing page reads still parse. If Vinted
-changes something, we hear about it from CI rather than from an issue.
+Nothing in the suite reaches the network. A separate weekly job (`canary.yml`) makes a few
+real requests: that a search still answers in the expected shape, that `offeredSince` still
+narrows the results, and that the listing page still parses. If Marktplaats changes
+something, we hear about it from CI rather than from an issue.
 
 Run it offline the way the tests do:
 
 ```bash
 MARKTPLAATS_MONITOR_FETCH_MODE=mock MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=./scenario uv run marktplaats-monitor run
 ```
-
-A scenario directory holds `root.json` and `catalog.json` describing responses. Either can be
-a list, in which case successive calls walk through it, which is how the failure drills work.

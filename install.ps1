@@ -149,7 +149,7 @@ function Get-VbProcess {
         $_.ProcessId -ne $PID -and $_.CommandLine -and (
             $_.Name -eq 'marktplaats-monitor.exe' -or
             (($_.Name -like 'python*.exe' -or $_.Name -eq 'cmd.exe') -and
-             $_.CommandLine -like '*vinted?bot*run*')
+             $_.CommandLine -like '*marktplaats?monitor*run*')
         )
     }
 }
@@ -243,7 +243,7 @@ function New-VbStartupShortcut($S, [string]$Pythonw) {
     $link.TargetPath = $Pythonw
     $link.Arguments = '-m marktplaats_monitor start --login'
     $link.WorkingDirectory = $S.DataDir
-    $link.Description = 'marktplaats-monitor: alerts for new Vinted listings'
+    $link.Description = 'marktplaats-monitor: alerts for new Marktplaats listings'
     $link.Save()
 }
 
@@ -366,7 +366,7 @@ function Install-VbApp($S, [string]$AutostartSetting, [bool]$OpenBrowser) {
         Write-Host 'Your searches and alert settings are as you left them.'
     } else {
         Write-Host 'Next: in the dashboard, choose where alerts go (Telegram, Discord, or one of the'
-        Write-Host 'other options), then paste a Vinted search.'
+        Write-Host 'other options), then paste a Marktplaats or 2dehands search.'
     }
     Write-Host 'Alerts arrive while this PC is on, awake and online: in Settings, System, Power,'
     Write-Host 'set "Make my device sleep" to Never while plugged in.'

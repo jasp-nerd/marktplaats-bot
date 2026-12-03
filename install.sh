@@ -22,13 +22,13 @@
 #   --no-browser       don't open the dashboard at the end
 #
 # Environment variables, for anyone scripting this:
-#   MARKTPLAATS_MONITOR_AUTOSTART=yes|no    same as --autostart / --no-autostart
-#   MARKTPLAATS_MONITOR_NO_BROWSER=1        same as --no-browser
-#   MARKTPLAATS_MONITOR_DATA_DIR=...        where the database and log live
-#   MARKTPLAATS_MONITOR_WEB_PORT=...        dashboard port, if 8090 is taken
-#   MARKTPLAATS_MONITOR_PACKAGE=...         what to install (see PACKAGE below)
-#   UV_NO_MODIFY_PATH=1               leave your shell's PATH settings alone
-#   MARKTPLAATS_MONITOR_ALLOW_ROOT=1        install as root anyway (not recommended)
+#   MARKTPLAATS_MONITOR_AUTOSTART=yes|no   same as --autostart / --no-autostart
+#   MARKTPLAATS_MONITOR_NO_BROWSER=1       same as --no-browser
+#   MARKTPLAATS_MONITOR_DATA_DIR=...       where the database and log live
+#   MARKTPLAATS_MONITOR_WEB_PORT=...       dashboard port, if 8090 is taken
+#   MARKTPLAATS_MONITOR_PACKAGE=...        what to install (see PACKAGE below)
+#   UV_NO_MODIFY_PATH=1                    leave your shell's PATH settings alone
+#   MARKTPLAATS_MONITOR_ALLOW_ROOT=1       install as root anyway (not recommended)
 
 # Everything is inside functions and only `main "$@"` at the very end runs anything, so a
 # download cut off halfway can never run half an install.
@@ -265,7 +265,7 @@ write_unit() {
     dir=$2
     cat <<EOF
 [Unit]
-Description=marktplaats-monitor (alerts for new Vinted listings)
+Description=marktplaats-monitor (alerts for new Marktplaats listings)
 
 [Service]
 ExecStart="$exe" run
@@ -493,13 +493,13 @@ install() {
         say "computer is on, awake and online."
     else
         say "Next: in the dashboard, choose where alerts go (Telegram, Discord, or one of the"
-        say "other options), then paste a Vinted search. Alerts arrive while this computer is"
-        say "on, awake and online."
+        say "other options), then paste a Marktplaats or 2dehands search. Alerts arrive while"
+        say "this computer is on, awake and online."
     fi
     say ""
     say "Closing the browser doesn't stop it. To get back to the dashboard later:"
     if [ $icon = yes ] && [ "$(os)" = Darwin ]; then
-        say "  open marktplaats-monitor from Applications or Launchpad (or ⌘ Space, type vinted),"
+        say "  open marktplaats-monitor from Applications or Launchpad (or ⌘ Space, type marktplaats),"
         say "  or type marktplaats-monitor in a new Terminal window."
     elif [ $icon = yes ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         say "  open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a new terminal."

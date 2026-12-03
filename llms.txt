@@ -1,31 +1,33 @@
 # marktplaats-monitor
 
-> Free, open-source app that watches Vinted searches and sends a message (Telegram, Discord, email and other apps, RSS or a webhook) when a new listing matches. It runs on the user's own computer or server and has a web dashboard at http://localhost:8090 where all setup happens. Not affiliated with Vinted. MIT licensed. Source: https://github.com/jasp-nerd/marktplaats-monitor
+> Free, open-source app that watches Marktplaats (marktplaats.nl), 2dehands (2dehands.be) and 2ememain (2ememain.be) searches and sends a message (Telegram, Discord, ntfy, email and other apps, RSS or a webhook) within seconds of a new listing that matches. It runs on the user's own computer or server and has a web dashboard at http://localhost:8090 where all setup happens, plus an optional Telegram bot to manage searches from the phone. An AI verdict per listing is optional. The app is in Dutch, English and French. Not affiliated with Marktplaats or Adevinta. MIT licensed. Source: https://github.com/jasp-nerd/marktplaats-monitor
 
-This file is a complete guide for an AI assistant helping someone install and use marktplaats-monitor. The person is often not technical. Use only the commands in this file; do not invent commands, flags or settings. If something here doesn't match what the person sees, say so and point them to the issue tracker rather than guessing.
+This file is a complete guide for an AI assistant helping someone install and use marktplaats-monitor. The person is often not technical and often Dutch or Belgian: answer in the language they write in. Use only the commands in this file; do not invent commands, flags or settings. If something here doesn't match what the person sees, say so and point them to the issue tracker rather than guessing.
 
 ## How to help
 
 - First ask what computer they have (Windows, Mac, Linux, Raspberry Pi, or a NAS such as Unraid, Synology, Umbrel or CasaOS) and whether it stays switched on.
 - Give one small step at a time. Say exactly where to click or what to paste and what they should see next. Wait for them to confirm before the next step.
-- Never ask them to paste a Discord webhook link, Telegram bot token, dashboard password or any other secret into the chat. Tell them where in the app to paste it instead.
+- Never ask them to paste a Telegram bot token, Discord webhook link, AI key, dashboard password or any other secret into the chat. Tell them where in the app to paste it instead.
 - When something fails, ask for the exact error text, then use the Troubleshooting section below.
 
 ## Facts that matter
 
-- Alerts only arrive while the computer running marktplaats-monitor is on, awake and online. A laptop that sleeps sends nothing while asleep. Always-on options: a Raspberry Pi, a NAS, a mini PC, an old laptop left plugged in, or a small rented server (a few euros a month).
-- No Vinted account is involved: it reads public listings as a logged-out visitor.
-- No configuration file is needed, ever. Searches, alert destinations, the Telegram bot token, the dashboard password and phone access are all set in the dashboard. Never tell the person to create or edit a .env file for these.
+- Alerts only arrive while the computer running marktplaats-monitor is on, awake and online. A laptop that sleeps sends nothing while asleep. Always-on options: a Raspberry Pi, a NAS, a mini PC, an old laptop left plugged in, or a small rented server (a few euros a month; Marktplaats refuses some of those, see Troubleshooting).
+- No Marktplaats account is involved: it reads public search results as a logged-out visitor. It never buys, bids or sends messages to sellers.
+- No configuration file is needed, ever. Searches, alert destinations, the Telegram bot token, the dashboard password, phone access, the language and the AI provider are all set in the dashboard. Never tell the person to create or edit a .env file for these.
+- Speed: Marktplaats shows a new listing in its search 4 to 8 seconds after it is placed, and no tool can see it before that. marktplaats-monitor checks each search every 5 seconds by default (2 at the fastest), so alerts usually arrive within about 15 seconds of the seller placing the ad. Marktplaats' own saved search only sends new results once a day.
+- The first check of a new search is silent on purpose, so there is no flood of listings that were already there. Alerts start with listings placed after that.
+- Old paid listings (topadvertenties, dagtoppers) that resurface are not treated as new.
+- One search is for one site. marktplaats.nl is the Netherlands; 2dehands.be (Dutch) and 2ememain.be (French) are the same Belgian listings, so an ad is announced once.
 - The dashboard is at http://localhost:8090 on the computer it runs on. It has no password until one is set in Settings, Password. That is fine on the person's own computer. To open it on a phone: Settings, "Open on your phone", switch on "Allow my phone and other devices"; it asks for a password (it suggests one), then shows a QR code and the address to type. It only reaches devices on the same Wi-Fi or home network, not the internet. (Servers and Docker can instead fix MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN and MARKTPLAATS_MONITOR_WEB_HOST in the environment; those win over the dashboard.)
 - Forgot the dashboard password: run `marktplaats-monitor reset-password` on the computer running it (Docker: `docker compose exec marktplaats-monitor marktplaats-monitor reset-password`). It prints a new one.
-- Price limits include Vinted's buyer protection fee, so they match what the person actually pays.
-- The first check of a new search is silent on purpose, so there is no flood of old listings. Alerts start with listings that appear after that.
-- Vinted adds new uploads to its search 15 to 30 seconds after they are posted, and no tool can see a listing before that. Vinted also serves each search from a cache it refreshes every two minutes; marktplaats-monitor skips that cache and checks every 5 seconds by default (as often as every second), so alerts usually arrive 15 to 35 seconds after posting.
-- Vinted moved its search to a new address in September 2026. Versions before 2.0.0 find nothing since then. If someone installed earlier, update first (see Updating).
+- Version 2.0 is a complete rebuild. Version 1.x (configured with a config.yaml file) is not read; someone coming from 1.x installs 2.0 and adds their searches again by pasting their links.
+- It uses port 8090, so it can run next to vinted-bot (port 8000) on the same computer.
 
 ## Install
 
-Pick exactly one. The installers need no admin rights and no Docker. They install uv (a helper that downloads Python) and marktplaats-monitor into the user's own folder, ask whether to start at login, start the app, and open the dashboard.
+Pick exactly one. The installers need no admin rights and no Docker. They install uv (a helper that downloads Python) and marktplaats-monitor into the user's own folder, set it to start at login, add an icon, start the app, and open the dashboard.
 
 ### Windows 10 or 11
 
@@ -37,7 +39,7 @@ Pick exactly one. The installers need no admin rights and no Docker. They instal
 3. It asks nothing: it starts marktplaats-monitor at every sign-in (a switch in the dashboard's Settings, General).
 4. The browser opens http://localhost:8090. The app runs in the background with no window. To open the dashboard again later: the marktplaats-monitor icon in the Start menu or on the desktop, or type `marktplaats-monitor` in PowerShell.
 
-Keep the PC awake: Settings, System, Power, set "Make my device sleep" to Never while plugged in.
+Keep the PC awake: Windows Settings, System, Power, set "Make my device sleep" to Never while plugged in.
 
 ### macOS
 
@@ -47,7 +49,7 @@ Keep the PC awake: Settings, System, Power, set "Make my device sleep" to Never 
     curl -LsSf https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/install.sh | sh
 
 3. It asks nothing: marktplaats-monitor starts at every login and keeps the Mac awake while plugged in (both are switches in the dashboard's Settings, General). macOS may then show a "Background Items Added" notice; that is expected.
-4. The browser opens http://localhost:8090. To open the dashboard again later: marktplaats-monitor in Applications or Launchpad (or Cmd+Space, type vinted), or type `marktplaats-monitor` in Terminal.
+4. The browser opens http://localhost:8090. To open the dashboard again later: marktplaats-monitor in Applications or Launchpad (or Cmd+Space, type marktplaats), or type `marktplaats-monitor` in Terminal.
 
 ### Linux, or a Raspberry Pi (64-bit Raspberry Pi OS)
 
@@ -67,7 +69,13 @@ A Pi without a screen: installing over SSH, the installer asks whether phones an
     curl -fsSLO https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docker-compose.yml
     docker compose up -d
 
-Then open http://localhost:8090 on that computer. With Docker, put `docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command below. Settings such as the Telegram bot token or a dashboard password go in the `environment:` block of docker-compose.yml (the common ones are there, commented out); after changing it, run `docker compose up -d`.
+Then open http://localhost:8090 on that computer. With Docker, put `docker compose exec marktplaats-monitor` in front of any `marktplaats-monitor` command below. Settings such as a dashboard password go in the `environment:` block of docker-compose.yml (the common ones are there, commented out); after changing it, run `docker compose up -d`.
+
+### Python already installed
+
+    uvx marktplaats-monitor run --open
+
+or `pipx install marktplaats-monitor`, then `marktplaats-monitor`. These don't start at login by themselves; the installers above do.
 
 ### NAS
 
@@ -75,46 +83,63 @@ Then open http://localhost:8090 on that computer. With Docker, put `docker compo
       curl -fsSL -o /boot/config/plugins/dockerMan/templates-user/my-marktplaats-monitor.xml https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/unraid/marktplaats-monitor.xml
   then Docker, Add Container, and pick marktplaats-monitor under Template.
 - Umbrel: not in an Umbrel app store yet. Use the Docker steps above over SSH (ssh umbrel@umbrel.local).
-- CasaOS or ZimaOS: App Store, Custom Install, import https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/casaos/docker-compose.yml
+- CasaOS or ZimaOS: App Store, Custom Install, import https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/casaos/docker-compose.yml and change the example dashboard password in it first.
 - Synology (DSM 7.2+): Container Manager, Project, Create, paste the docker-compose.yml from the Docker section.
 
 On a NAS the dashboard is reachable from the whole home network, so set a dashboard password first: in the dashboard, Settings, Password, Set a password.
 
 ## First use
 
-1. Open http://localhost:8090. On first start, the dashboard walks through setup, one screen at a time.
-2. "Which Vinted do you shop on?": pick their country's site (vinted.fr, vinted.de, vinted.co.uk, vinted.nl, and so on).
-3. "What are you looking for?": easiest is to search on the Vinted website as usual, set the filters, copy the address from the browser's address bar and paste it here. Or build the search on this screen. A maximum price (including buyer protection), words to leave out, sizes and condition can be set here or later.
-4. "Where should we tell you?": Telegram and Discord come first (see Alerts below); a phone notification app (ntfy), email and the user's own app (a webhook) are under "More options". Nothing is preselected. Skipping is allowed; finds then only show in the dashboard.
-5. "Did it arrive?": a test message is sent. Confirm it arrived, or send it again.
-6. "You're all set". The first check is silent; new matching listings arrive from then on. More searches: the Searches tab. More places for alerts: the Alerts tab, "Add a place".
+1. Open http://localhost:8090. On first start, the dashboard walks through setup, one screen at a time. The language follows the browser (Dutch, English or French) and can be changed in Settings.
+2. The search: easiest is to search on marktplaats.nl, 2dehands.be or 2ememain.be as usual, set the filters (category, price, postcode and distance, and so on), copy the address from the browser's address bar and paste it here. Every filter in the link carries over, including postcode and distance. Or build the search on this screen. The screen shows how many listings match right now; those are not sent, only new ones are.
+3. Where alerts go: Telegram is recommended (alerts plus control from the phone); ntfy is a phone notification with no account at all; Discord, email and the user's own app (a webhook) are also offered. Skipping is allowed; finds then only show in the dashboard. Details for each are under Alerts below.
+4. A test message is sent. Confirm it arrived, or send it again. If it fails, the screen says why in plain words.
+5. Done. The first check is silent; new matching listings arrive from then on. More searches: the Searches tab, or paste a Marktplaats link to the Telegram bot. More places for alerts: the Alerts tab.
+
+Useful options per search, in the dashboard: words a listing must have or must not have, minimum and maximum price, price type (Vraagprijs, Bieden, Gratis and so on), private sellers only (no businesses), quiet hours, and how often to check. Each search has a "Not sent" list that says why a listing was skipped.
 
 ## Alerts
+
+### Telegram (recommended)
+
+1. In Telegram, open @BotFather (blue tick), tap Start, send /newbot, choose any name, then a username ending in "bot". BotFather replies with a token under "Use this token to access the HTTP API". Tapping the token copies it.
+2. In the dashboard: the Telegram option in setup, or Alerts, Add a place, Telegram. Paste the token in "Bot token" and press "Check and save". marktplaats-monitor checks it with Telegram and shows the bot's @name. A made-up or mistyped token gets a clear error instead.
+3. Press "Connect my chat". Scan the QR code with the phone or press "Open Telegram"; it opens the bot with a one-time code; press Start. The dashboard notices within seconds and says Connected. For a group, add the bot to the group first and send the code shown inside the group. The code expires after 30 minutes. `marktplaats-monitor pair-telegram --bot-username THEBOTNAME` prints the same link from the command line.
+
+A Telegram bot cannot message someone first; that is a Telegram rule, which is why the link step exists. The bot belongs to the person; nobody else sees its messages.
+
+Once connected, the bot is also a remote control: send it a Marktplaats or 2dehands search link to add that search, a listing link to watch its price, or a seller's link to follow their new listings. Buttons under each alert open it, hide it, block the seller, watch the price, ask for an AI verdict or mute the search. Commands: /list, /pause, /resume, /status, /dashboard, /help.
 
 ### Discord
 
 1. In Discord, the person needs a server where they can manage channels (they can create their own server for free with the + button).
 2. Right-click the channel, Edit Channel, Integrations, Webhooks, New Webhook, Copy Webhook URL.
-3. In the marktplaats-monitor dashboard, choose Discord (during setup, or Alerts, "Add a place") and paste the link there.
+3. In the dashboard, choose Discord (during setup, or Alerts, "Add a place") and paste the link there.
 4. Send a test message from the dashboard.
 
-The webhook link works like a password for posting into that channel. It goes only into the dashboard.
-
-### Telegram
-
-1. In Telegram, open @BotFather (blue tick), tap Start, send /newbot, choose any name, then a username ending in "bot". BotFather replies "Done! Congratulations" with a token under "Use this token to access the HTTP API". Tapping the token copies it.
-2. In the dashboard: Alerts, Add a place, Telegram (or the Telegram option in first-run setup). Paste the token in "Bot token" and press "Check and save". marktplaats-monitor checks it with Telegram and shows the bot's @name. No restart is needed. A made-up or mistyped token gets a clear error instead.
-3. Press "Connect my chat". The "Open Telegram" button opens the bot with a one-time code; press Start. The dashboard notices within seconds and says Connected. For a group, add the bot to the group first and send the code shown inside the group. The code expires after 30 minutes. `marktplaats-monitor pair-telegram --bot-username THEBOTNAME` prints the same link from the command line.
-
-A Telegram bot cannot message someone first; that is a Telegram rule, which is why the link step exists.
+The webhook link works like a password for posting into that channel. It goes only into the dashboard. Discord alerts have link buttons but can't add searches; use the dashboard or Telegram for that.
 
 ### More options: ntfy, email, RSS and webhooks
 
-- Email and other apps (Slack, Pushover, Gotify, Matrix and more) go through Apprise, under the dashboard's other options.
-- ntfy: a phone push app with no account. The public ntfy.sh server allows about 250 messages a day per internet address, so it only suits focused searches; for busy ones use Telegram or Discord. Install the ntfy app, pick a hard-to-guess topic name, subscribe to it in the app, and add an ntfy destination with that topic in the dashboard.
-- RSS: each search has a feed at http://localhost:8090/rss/SEARCH_ID.xml.
+- ntfy: a phone push app with no account. Install the ntfy app, then add ntfy in the dashboard; it shows a QR code that subscribes the phone. The public ntfy.sh server allows about 250 messages a day per internet address, so it suits focused searches; for busy ones use Telegram or Discord.
+- Email: Alerts, Add a place, Email. Type the address, pick the provider (Gmail, Outlook, Yahoo, iCloud) and paste an app password from the provider's security settings (the normal password usually doesn't work). For any other provider pick "Another provider, or my own mail server" and fill in its outgoing (SMTP) server, port and encryption.
+- Other apps (Slack, Pushover, Gotify, Matrix and more) go through Apprise, under the dashboard's other options.
+- RSS: each search has a feed; copy its address from the search's page in the dashboard.
 - Webhook: any URL that accepts a JSON POST (n8n, Home Assistant, a script).
-- Email: Alerts, Add a place, Email. Type the address, pick the provider (Gmail, Outlook, Yahoo, iCloud) and paste an app password from the provider's security settings (the normal password usually doesn't work). For any other provider pick "Another provider, or my own mail server" and fill in its outgoing (SMTP) server, port and encryption from the provider's help pages.
+- WhatsApp is not possible: WhatsApp has no free way for a personal app to send messages. Suggest Telegram or ntfy.
+
+## The AI verdict (optional)
+
+Off by default; everything works without it. Turned on, the person writes per search what they want in their own words (for example "racefiets voor iemand van 1,80 m, max 300 euro, geen damesfiets"), and each alert gets a verdict a few seconds later: worth a look or not, which wishes it meets, a fair price estimate, red flags and a question to ask the seller. The alert itself is never delayed unless they turn on "only alert on a match" for that search.
+
+To set it up: dashboard, Settings, AI. Choose one:
+- OpenRouter (easiest): press "Connect OpenRouter", sign in or create an account at openrouter.ai, add some credit, press Authorize. No key to copy. The default model is Claude Haiku 5.5, about $0.30 to $0.70 per 1,000 listings (roughly $2 a month for 100 checks a day). This must be done on the computer running the app, or through the SSH tunnel above, because OpenRouter returns to localhost.
+- A local model, free and private: install Ollama (ollama.com) or LM Studio, download a model (qwen3-vl:4b for 8 GB of memory, qwen3-vl:8b for 16 GB), then choose "Local model". It is slower: 5 to 30 seconds per listing.
+- Their ChatGPT plan through the Codex CLI, if it is installed and signed in on the same computer. Slow; for low volume only.
+- Any OpenAI-compatible key (OpenAI, Anthropic, Gemini, Groq and others): paste the base URL, key and model in the dashboard, never in this chat.
+There is no "Sign in with Claude" and no use of a ChatGPT or Claude chat login other than the Codex CLI option; to use Claude, use OpenRouter or an Anthropic API key.
+
+What the AI sees: only the public listing (title, description, price, photos if switched on) and the wish. Never the person's Marktplaats account, messages, destinations or keys. With a local model nothing leaves the computer. A daily limit in Settings, AI caps the cost.
 
 ## Updating
 
@@ -122,7 +147,7 @@ A Telegram bot cannot message someone first; that is a Telegram rule, which is w
 - Docker: `docker compose pull && docker compose up -d`
 - NAS: pull the new image with the NAS's own container update (Unraid: Docker, Check for Updates).
 
-To see whether it is behind, run `marktplaats-monitor --version`: when a newer version is out it prints a second line with that version and how to install it. `marktplaats-monitor status` says the same, and `http://localhost:8090/api/health` has `version`, `latest_version`, `update_available` and `how_to_update`. If you look after marktplaats-monitor for someone, check this now and then and update when it says so. Installs from the installers install updates by themselves at night unless that was switched off in Settings, Updates.
+To see whether it is behind, run `marktplaats-monitor --version`: when a newer version is out it prints a second line with that version and how to install it. `marktplaats-monitor status` says the same, and `http://localhost:8090/api/health` has `version`, `latest_version`, `update_available` and `how_to_update`. Installs from the installers install updates by themselves at night unless that was switched off in Settings, Updates.
 
 ## Stopping and removing
 
@@ -144,28 +169,30 @@ To keep a copy of the searches first: `marktplaats-monitor backup marktplaats-mo
 
 Go in this order.
 
-1. Old version: run `marktplaats-monitor --version`. Anything below 2.0.0 stopped working in September 2026. Update.
-2. Is it running? Run `marktplaats-monitor`: it opens the dashboard, starting it first if needed, and says why if it can't. (Docker: `docker compose up -d`.) Then look at the log (step 6).
-3. Search health: the dashboard shows each search's state, or run `marktplaats-monitor status`. States: ok (working, just nothing new matched), stale (Vinted stopped updating that search; it repairs itself, restart if it lasts over an hour), failing (see the error shown).
-4. Vinted reachable from this machine: run `marktplaats-monitor check --url "PASTE A VINTED SEARCH URL"`. Listings printed = connection fine. "Blocked" = Vinted refuses this internet connection. Confirm with (use their country's site):
-       macOS/Linux:  curl -s -c - -L "https://www.vinted.fr/" | grep access_token_web
-       Windows:      curl.exe -s -c - -L "https://www.vinted.fr/" | Select-String access_token_web
-   A line printed = fine. Nothing printed = this connection is refused by Vinted (common on cloud servers and some VPNs). Fixes: wait (often temporary), check less often, turn off a VPN, or run it at home.
-5. "ok" but nothing arrives: the price limit includes buyer protection; excluded words may catch more than intended; the search may simply have nothing new (compare on the Vinted website). Promoted (bumped) listings are skipped on purpose.
-6. Logs: `marktplaats-monitor logs -n 200` (Windows %LOCALAPPDATA%\marktplaats-monitor\marktplaats-monitor.log; macOS ~/Library/Application Support/marktplaats-monitor/marktplaats-monitor.log; Linux with the systemd service `journalctl --user -u marktplaats-monitor`; Docker `docker compose logs --tail 200 marktplaats-monitor`).
-7. Alerts stopped but searches are fine: the destination may have been switched off because Discord or Telegram said it no longer exists (deleted webhook, blocked bot). Remove it and add it again in the dashboard.
-8. "Port 8090 is taken" during install: another program (often an older Docker copy) uses it. Stop that, or install with MARKTPLAATS_MONITOR_WEB_PORT=8001 (macOS/Linux: put it before `sh` in the install command; Windows: run `$env:MARKTPLAATS_MONITOR_WEB_PORT = 8001` first) and use http://localhost:8001.
-9. "command not found" right after installing: open a new terminal window.
-10. Windows "running scripts is disabled": use the install command exactly as given, including -ExecutionPolicy ByPass.
-11. Docker "unable to open database file": set PUID and PGID in docker-compose.yml to the owner of the data folder (`id` prints it).
+1. Old version: run `marktplaats-monitor --version` and update if it says a newer one is out (see Updating). Anything below 2.0.0 is the old 1.x program; install 2.0 instead.
+2. Is it running? Run `marktplaats-monitor`: it opens the dashboard, starting it first if needed, and says why if it can't. (Docker: `docker compose up -d`.) Then look at the log (step 7).
+3. Search health: the dashboard's Searches tab shows each search's state in words, or run `marktplaats-monitor status`. Running or Quiet means it works (quiet just means nothing new matched); Slowed down by Marktplaats means it is being refused or rate limited and is pausing by itself; Can't reach Marktplaats means a network problem on this side.
+4. Marktplaats reachable from this machine: run `marktplaats-monitor check --url "PASTE A MARKTPLAATS SEARCH URL"`. Listings printed means the connection is fine. To test without the app:
+       macOS/Linux:  curl -s -o /dev/null -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
+       Windows:      curl.exe -s -o NUL -w "%{http_code}\n" "https://www.marktplaats.nl/lrp/api/search?query=fiets&limit=1"
+   (for Belgium use www.2dehands.be instead). 200 = fine. 403 = Marktplaats refuses this internet connection, which is common on cloud servers and some VPNs. Fixes: wait (it is often temporary, and the app pauses by itself), check less often, turn off a VPN, or run it at home.
+5. Working but nothing arrives: open the search in the dashboard and look at its "Not sent" list, which gives the reason for each skipped listing. Common causes: a price limit and the listing says "Bieden" or "Zie omschrijving"; words to skip catching more than intended; private sellers only hiding a business; or the search simply has nothing new (compare on the website, sorted by newest).
+6. No AI verdict: dashboard, Settings, AI, press Test; it names the problem (no credit, revoked key, local model not running, daily limit reached).
+7. Logs: `marktplaats-monitor logs -n 200` (Windows %LOCALAPPDATA%\marktplaats-monitor\marktplaats-monitor.log; macOS ~/Library/Application Support/marktplaats-monitor/marktplaats-monitor.log; Linux with the systemd service `journalctl --user -u marktplaats-monitor`; Docker `docker compose logs --tail 200 marktplaats-monitor`).
+8. Alerts stopped but searches are fine: the destination may have been switched off because Telegram or Discord said it no longer exists (deleted webhook, blocked bot). Remove it and add it again in the dashboard.
+9. "Port 8090 is taken" during install: another program uses it. Stop that, or install with MARKTPLAATS_MONITOR_WEB_PORT=8091 (macOS/Linux: put it before `sh` in the install command; Windows: run `$env:MARKTPLAATS_MONITOR_WEB_PORT = 8091` first) and use http://localhost:8091.
+10. "command not found" right after installing: open a new terminal window.
+11. Windows "running scripts is disabled": use the install command exactly as given, including -ExecutionPolicy ByPass.
+12. Docker "/data is not writable": set PUID and PGID in docker-compose.yml to the owner of the data folder (`id` prints it).
 
-Still stuck: open an issue at https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose with the output of `marktplaats-monitor status` and the last part of the log. Check the log has no tokens or webhook links before posting.
+Still stuck: open an issue at https://github.com/jasp-nerd/marktplaats-monitor/issues/new/choose (Dutch is fine) with the output of `marktplaats-monitor status` and the last part of the log. Check the log has no tokens, keys or webhook links before posting.
 
 ## More detail
 
-- [README](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/README.md)
-- [Self-hosting: Pi, NAS, VPS, backups, updating](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/self-hosting.md)
+- [README](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/README.md) and [README in Dutch](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/README.nl.md)
+- [Self-hosting: Pi, NAS, VPS, Tailscale, backups, updating](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/self-hosting.md)
 - [Troubleshooting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/troubleshooting.md)
 - [Configuration: every setting](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/configuration.md)
+- [The AI verdict: providers, costs, privacy](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/ai.md)
 - [NAS and cloud templates](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/deploy/README.md)
 - [Legal notes](https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/legal.md)

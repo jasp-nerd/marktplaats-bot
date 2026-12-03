@@ -1,6 +1,7 @@
 # Contributing
 
-Bug reports with logs attached are the most useful thing anyone can send. For code, read on.
+Bug reports with logs attached are the most useful thing anyone can send, in English or
+Dutch. For code, read on.
 
 ## Setting up
 
@@ -12,15 +13,16 @@ uv sync --all-extras
 uv run marktplaats-monitor run --open
 ```
 
-The test suite never contacts Vinted, so it runs anywhere.
-[docs/architecture.md](docs/architecture.md) explains how the pieces fit together.
+The test suite never contacts Marktplaats, so it runs anywhere: it replays responses
+recorded in `tests/fixtures/marktplaats/`. [docs/architecture.md](docs/architecture.md)
+explains how the pieces fit together.
 
 ### A dashboard with something in it
 
 For screenshots, the public demo or working on the dashboard, `scripts/seed_demo.py` fills
 a fresh database with invented searches, a month of finds, destinations and delivery
-history. Its photos are the AI-generated ones hosted with the project site
-(`scripts/demo/catalog.json` lists them), so nothing points at a real listing.
+history. Its photos are invented (`scripts/demo/catalog.json` lists them), so nothing
+points at a real listing or a real seller.
 
 ```bash
 uv run python scripts/seed_demo.py /tmp/demo.db
@@ -28,16 +30,18 @@ MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \
   MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run --open
 ```
 
-The mock scenario answers every search with an empty page, so this never talks to Vinted
-and never sends an alert. Leave out the two mock variables and the demo searches check
-Vinted for real, adding real finds next to the invented ones. Even then nothing already
-on Vinted is announced, and the demo's places for alerts reach nobody (a random ntfy
+The mock scenario answers every search with an empty page, so this never talks to
+Marktplaats and never sends an alert. Leave out the two mock variables and the demo
+searches check Marktplaats for real, adding real finds next to the invented ones. Even
+then nothing already on Marktplaats is announced, and the demo's places for alerts reach nobody (a random ntfy
 name, a switched-off Discord webhook, a Telegram chat that doesn't exist). Run it from a
 folder without your own `.env`, or it picks up your real bot token and settings.
 
 The dashboard's templates live in `src/marktplaats_monitor/web/templates` and its CSS and
 script in `web/static`; they need no build step. Static files are served with a content
-hash in the URL, so a reload always picks up a change.
+hash in the URL, so a reload always picks up a change. Every string a person reads goes
+through `t()` and lives in `src/marktplaats_monitor/i18n/{nl,en,fr}.json`: add a new key to
+all three. Dutch comes first; write it as Dutch, not as a translation.
 
 ## Before you push
 
@@ -57,6 +61,9 @@ If you changed `install.sh` or `docker/entrypoint.sh`, also run
 `uvx --from shellcheck-py shellcheck -s sh install.sh docker/entrypoint.sh`. If you changed
 the Dockerfile, `docker build .` and start the result once.
 
+Trying something against the live site? Keep it under about 5 requests a second, never
+log in, and never commit a real seller's name, photo or text in a fixture.
+
 ## What a change is held to
 
 [docs/REVIEW.md](docs/REVIEW.md) is the checklist every change is reviewed against, yours and
@@ -65,7 +72,8 @@ the maintainer's alike. The short version:
 - Every new behaviour gets a test that would fail without it. Don't loosen a test to make it
   pass.
 - Match the code around you: docstrings that explain *why*, plain asyncio, SQL only in
-  `db/repo.py`, structlog events named like `poller.started`.
+  `db/`, money in whole cents, structlog events named like `poller.started`.
+- Nothing that needs a Marktplaats login: no buying, bidding or messaging.
 - No retry or fallback whose only job is to make a symptom go away.
 - The README and docs never claim something the code doesn't do.
 
