@@ -292,7 +292,9 @@ async def export(
     return Response(
         exporter.render(entries, fmt),
         media_type="text/csv" if fmt == "csv" else "application/json",
-        headers={"Content-Disposition": f'attachment; filename="marktplaats-monitor-finds-{stamp}.{fmt}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="marktplaats-monitor-finds-{stamp}.{fmt}"'
+        },
     )
 
 
@@ -303,12 +305,13 @@ async def manifest() -> JSONResponse:
         "id": "/",
         "name": "marktplaats-monitor",
         "short_name": "marktplaats-monitor",
-        "description": "New Vinted listings for your searches, as they appear.",
+        "description": "Nieuwe advertenties op Marktplaats en 2dehands, binnen seconden.",
+        "lang": "nl",
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
-        "background_color": "#ffffff",
-        "theme_color": "#007782",
+        "background_color": "#fbfbfa",
+        "theme_color": "#116db4",
         "icons": [
             {"src": icon("img/icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
             {"src": icon("img/icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
@@ -321,9 +324,9 @@ async def manifest() -> JSONResponse:
         ],
         # Right-click on the Dock or taskbar icon, or a long press on a phone.
         "shortcuts": [
-            {"name": "Finds", "url": "/"},
-            {"name": "Searches", "url": "/searches"},
-            {"name": "Alerts", "url": "/alerts"},
+            {"name": "Vondsten", "url": "/"},
+            {"name": "Zoekopdrachten", "url": "/searches"},
+            {"name": "Meldingen", "url": "/alerts"},
         ],
     }
     return JSONResponse(body, media_type="application/manifest+json")
