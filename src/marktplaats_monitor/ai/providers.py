@@ -465,8 +465,6 @@ class CommandProvider:
     slow = True
 
     def __init__(self, cfg: AiConfig) -> None:
-        if not (cfg.command or "").strip():
-            raise AiError("not_installed", "no command configured")
         self._cfg = cfg
 
     def argv(self, schema: dict[str, Any], schema_file: Path) -> list[str]:
@@ -484,6 +482,8 @@ class CommandProvider:
         return argv
 
     async def complete(self, prompt: Prompt) -> Answer:
+        if not (self._cfg.command or "").strip():
+            raise AiError("not_installed", "no command configured")
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="mm-command-") as tmp:
             folder = Path(tmp)

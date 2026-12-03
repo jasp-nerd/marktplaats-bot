@@ -184,3 +184,19 @@ async def test_memory_store_drops_the_oldest_first() -> None:
     for key in keys:
         await store.put(key, verdict)
     assert [await store.get(key) is not None for key in keys] == [False, True, True]
+
+
+async def test_plan_search_counts_against_the_budget() -> None:
+    plan = {"query": "racefiets", "refined_wish": "Racefiets"}
+    endpoint = Endpoint(chat_reply(plan, cost=0.0003))
+    async with endpoint.client() as http:
+        service = AiService(openrouter(), http)
+        await service.plan_search(WISH, site="nl")
+        assert await service.budget.spent_today() == 0.0003
+
+
+async def test_draft_offer_is_refused_over_budget() -> None:
+    async with Endpoint().client() as http:
+        service = AiService(openrouter(daily_budget_usd=0.0), http)
+        with pytest.raises(BudgetExceededError):
+            await service.draft_offer(listing(), WISH)

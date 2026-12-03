@@ -182,9 +182,10 @@ async def test_command_that_hangs_is_killed_at_the_timeout(
     assert caught.value.code == "timeout"
 
 
-def test_empty_command_is_refused() -> None:
-    with pytest.raises(AiError):
-        CommandProvider(command_config(command="  "))
+async def test_empty_command_is_not_installed() -> None:
+    with pytest.raises(AiError) as caught:
+        await CommandProvider(command_config(command="  ")).complete(prompt())
+    assert caught.value.code == "not_installed"
 
 
 def test_claude_text_result_is_unwrapped() -> None:

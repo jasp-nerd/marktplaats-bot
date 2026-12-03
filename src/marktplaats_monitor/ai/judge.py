@@ -249,28 +249,22 @@ async def judge(
         )
 
 
-async def plan_search(
+async def plan_with(
+    provider: Provider,
     wish: str,
-    cfg: AiConfig,
     *,
     language: str,
     site: SiteKey,
     categories: Mapping[str, Sequence[str]] | None = None,
-    http: httpx.AsyncClient | None = None,
 ) -> SearchPlan:
-    """Turn "describe what you want" into search words, filters and a sharper wish.
-
-    `categories` maps main category names to their subcategory names; with it the model
-    picks from real names instead of guessing them.
-    """
+    """Plan a search with a provider the caller keeps; see `plan_search`."""
     prompt = Prompt(
         system=prompts.plan_system(site, language, categories),
         user=f"Buyer's wish: {wish.strip()}",
         schema=prompts.PLAN_SCHEMA,
         schema_name="search_plan",
     )
-    async with _provider(cfg, http) as provider:
-        raw, answer, cost = await ask(provider, prompt, _RawPlan)
+    raw, answer, cost = await ask(provider, prompt, _RawPlan)
     low, high = _cents(raw.price_min_eur), _cents(raw.price_max_eur)
     if low is not None and high is not None and low > high:
         low, high = high, low
@@ -290,6 +284,45 @@ async def plan_search(
     )
 
 
+async def plan_search(
+    wish: str,
+    cfg: AiConfig,
+    *,
+    language: str,
+    site: SiteKey,
+    categories: Mapping[str, Sequence[str]] | None = None,
+    http: httpx.AsyncClient | None = None,
+) -> SearchPlan:
+    """Turn "describe what you want" into search words, filters and a sharper wish.
+
+    `categories` maps main category names to their subcategory names; with it the model
+    picks from real names instead of guessing them (it guessed "Sport en Fitness" for a
+    racing bike without the list). Raises AiError.
+    """
+    async with _provider(cfg, http) as provider:
+        return await plan_with(provider, wish, language=language, site=site, categories=categories)
+
+
+async def offer_with(
+    provider: Provider,
+    listing: Listing,
+    wish: str,
+    *,
+    language: str,
+    detail: ListingDetail | None = None,
+) -> tuple[str, float | None]:
+    """Draft an offer with a provider the caller keeps: the message and what it cost."""
+    prompt = Prompt(
+        system=prompts.offer_system(listing.site, language),
+        user=prompts.judge_user(listing, detail, wish),
+        schema=prompts.OFFER_SCHEMA,
+        schema_name="seller_message",
+        max_tokens=600,
+    )
+    raw, _, cost = await ask(provider, prompt, _RawOffer)
+    return raw.message.strip(), cost
+
+
 async def draft_offer(
     listing: Listing,
     wish: str,
@@ -300,13 +333,6 @@ async def draft_offer(
     http: httpx.AsyncClient | None = None,
 ) -> str:
     """A message for the seller that the user copies and sends. We never send it."""
-    prompt = Prompt(
-        system=prompts.offer_system(listing.site, language),
-        user=prompts.judge_user(listing, detail, wish),
-        schema=prompts.OFFER_SCHEMA,
-        schema_name="seller_message",
-        max_tokens=600,
-    )
     async with _provider(cfg, http) as provider:
-        raw, _, _ = await ask(provider, prompt, _RawOffer)
-    return raw.message.strip()
+        message, _ = await offer_with(provider, listing, wish, language=language, detail=detail)
+    return message

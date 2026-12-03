@@ -13,7 +13,7 @@ budget is checked before each call.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 
 import httpx
@@ -23,7 +23,7 @@ from marktplaats_monitor.ai import prompts
 from marktplaats_monitor.ai.budget import Budget, BudgetExceededError, SpendStore, local_today
 from marktplaats_monitor.ai.cache import MemoryVerdictStore, VerdictStore, cache_key
 from marktplaats_monitor.ai.config import AiConfig
-from marktplaats_monitor.ai.judge import Verdict, judge_with
+from marktplaats_monitor.ai.judge import SearchPlan, Verdict, judge_with, offer_with, plan_with
 from marktplaats_monitor.ai.providers import (
     AiError,
     ChatProvider,
@@ -32,7 +32,7 @@ from marktplaats_monitor.ai.providers import (
     make_provider,
 )
 from marktplaats_monitor.log import get_logger
-from marktplaats_monitor.marktplaats.models import Listing, ListingDetail
+from marktplaats_monitor.marktplaats.models import Listing, ListingDetail, SiteKey
 
 log = get_logger(__name__)
 
@@ -140,6 +140,45 @@ class AiService:
             photos=photos,
         )
         return verdict
+
+    async def plan_search(
+        self,
+        wish: str,
+        *,
+        site: SiteKey,
+        categories: Mapping[str, Sequence[str]] | None = None,
+        language: str | None = None,
+    ) -> SearchPlan:
+        """The search editor's "describe what you want" button. Raises AiError.
+
+        Unlike `judge` this raises: the user pressed a button and should hear why it failed.
+        """
+        await self.budget.check()
+        plan = await plan_with(
+            self._provider,
+            wish,
+            language=language or self.language,
+            site=site,
+            categories=categories,
+        )
+        await self.budget.record(plan.cost_usd)
+        return plan
+
+    async def draft_offer(
+        self,
+        listing: Listing,
+        wish: str,
+        *,
+        detail: ListingDetail | None = None,
+        language: str | None = None,
+    ) -> str:
+        """The "draft a message" button: text the user copies. Raises AiError."""
+        await self.budget.check()
+        message, cost = await offer_with(
+            self._provider, listing, wish, language=language or self.language, detail=detail
+        )
+        await self.budget.record(cost)
+        return message
 
     async def test_connection(self) -> ConnectionResult:
         """One tiny structured call, to show the user the connection works before saving."""
