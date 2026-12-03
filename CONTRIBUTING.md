@@ -20,9 +20,11 @@ explains how the pieces fit together.
 ### A dashboard with something in it
 
 For screenshots, the public demo or working on the dashboard, `scripts/seed_demo.py` fills
-a fresh database with invented searches, a month of finds, destinations and delivery
-history. Its photos are invented (`scripts/demo/catalog.json` lists them), so nothing
-points at a real listing or a real seller.
+a fresh database with invented searches on Marktplaats, 2dehands and 2ememain, a month of
+finds, places for alerts and delivery history. Every listing, seller and price is made up,
+and so are the photos (in `docs/media/demo/`, stored in the database as `data:` URLs), so
+nothing points at a real listing or a real seller and the dashboard needs no network to
+show them.
 
 ```bash
 uv run python scripts/seed_demo.py /tmp/demo.db
@@ -30,12 +32,18 @@ MARKTPLAATS_MONITOR_DB_PATH=/tmp/demo.db MARKTPLAATS_MONITOR_FETCH_MODE=mock \
   MARKTPLAATS_MONITOR_MOCK_SCENARIO_DIR=scripts/demo/mock uv run marktplaats-monitor run --open
 ```
 
-The mock scenario answers every search with an empty page, so this never talks to
-Marktplaats and never sends an alert. Leave out the two mock variables and the demo
-searches check Marktplaats for real, adding real finds next to the invented ones. Even
-then nothing already on Marktplaats is announced, and the demo's places for alerts reach nobody (a random ntfy
-name, a switched-off Discord webhook, a Telegram chat that doesn't exist). Run it from a
-folder without your own `.env`, or it picks up your real bot token and settings.
+The mock scenario answers every search with an empty Marktplaats search page, so this
+never talks to Marktplaats and never finds or sends anything. Leave out the two mock
+variables and the demo searches check Marktplaats for real; even then the first check is a
+silent catch-up, so nothing already on Marktplaats is announced. The demo's places for
+alerts reach nobody: ntfy and a webhook on this computer's discard port, a Telegram chat
+with no bot token, and a switched-off Discord destination with no real address. Run it
+from a folder without your own `.env`, or it picks up your real bot token and settings.
+
+The README's screenshots come from this demo (`docs/media/dashboard.png`, light theme,
+Dutch, at twice the size) and from the app's own preview of a sample alert
+(`deliver/preview.py`) drawn as Telegram and Discord show it. Keep each under about 400 KB
+(`pngquant` and `oxipng` help).
 
 The dashboard's templates live in `src/marktplaats_monitor/web/templates` and its CSS and
 script in `web/static`; they need no build step. Static files are served with a content
