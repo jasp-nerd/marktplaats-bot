@@ -7,19 +7,18 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
-from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import __version__, telemetry
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine.self_update import Install, InstallKind
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.engine.update.detect import Install, InstallKind
+from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_monitor.rules import SearchDraft, SearchFilters
 from marktplaats_monitor.telemetry import recorder
 from marktplaats_monitor.telemetry.service import (
     HEARTBEAT_EVERY_S,
@@ -28,9 +27,17 @@ from marktplaats_monitor.telemetry.service import (
     never_here,
     switched_on,
 )
-from marktplaats_monitor.web.server import create_app
 
 INSTALLED = Install(kind=InstallKind.UV_TOOL, supervisor="launchd")
+
+
+def draft(query: str, **fields: Any) -> SearchDraft:
+    return SearchDraft(
+        name=fields.pop("name", query),
+        source_url="https://www.marktplaats.nl/q/fiets/",
+        spec=fields.pop("spec", SearchSpec(query=query)),
+        **fields,
+    )
 
 
 class Ingest:
@@ -111,7 +118,7 @@ async def test_on_unless_switched_off_and_the_environment_wins(
 ) -> None:
     assert await switched_on(settings, repo)
 
-    await repo.set_state_value("telemetry", "0")
+    await repo.state.set("telemetry", "0")
     assert not await switched_on(settings, repo)
 
     forced = Settings(_env_file=None, db_path=settings.db_path, telemetry=True)  # type: ignore[call-arg]
@@ -121,7 +128,7 @@ async def test_on_unless_switched_off_and_the_environment_wins(
 async def test_switched_off_sends_nothing(
     make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
 ) -> None:
-    await repo.set_state_value("telemetry", "0")
+    await repo.state.set("telemetry", "0")
     usage = make_telemetry()
 
     await usage.tick()
@@ -154,7 +161,7 @@ async def test_a_new_install_says_so_once_then_starts(
     assert len(ingest.named("app_started")) == 2
     first = ingest.events[0]
     assert ingest.batches[0]["api_key"] == PROJECT_KEY
-    assert first["distinct_id"] == await repo.get_state_value("telemetry_install_id")
+    assert first["distinct_id"] == await repo.state.get("telemetry_install_id")
     assert first["properties"]["$process_person_profile"] is False
     assert first["properties"]["$geoip_disable"] is True
     assert first["properties"]["version"] == __version__
@@ -167,13 +174,7 @@ async def test_a_new_install_says_so_once_then_starts(
 async def test_an_existing_install_is_not_counted_as_new(
     make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
 ) -> None:
-    await repo.add_query(
-        name="Nike",
-        url="https://www.vinted.fr/catalog?search_text=nike",
-        tld="fr",
-        params={"search_text": "nike"},
-        poll_interval_s=60,
-    )
+    await repo.searches.add(draft("fiets", interval_s=60))
 
     await make_telemetry().tick()
 
@@ -184,12 +185,14 @@ async def test_an_existing_install_is_not_counted_as_new(
 async def test_searches_are_described_by_counts_never_their_contents(
     make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
 ) -> None:
-    await repo.add_query(
-        name="Secret hunt",
-        url="https://www.vinted.fr/catalog?search_text=rare+jordan&brand_ids[]=53",
-        tld="fr",
-        params={"search_text": "rare jordan", "brand_ids": "53"},
-        poll_interval_s=5,
+    await repo.searches.add(
+        draft(
+            "rare gazelle",
+            name="Secret hunt",
+            spec=SearchSpec(site="be-nl", query="rare gazelle", l1_category_id=445),
+            filters=SearchFilters(max_price_cents=20_000, exclude_terms=("kapot",)),
+            interval_s=5,
+        )
     )
 
     await make_telemetry().tick()
@@ -197,18 +200,18 @@ async def test_searches_are_described_by_counts_never_their_contents(
     started = ingest.named("app_started")[0]["properties"]
     assert started["searches"] == 1
     assert started["intervals"] == {"5": 1}
-    assert started["sites"] == ["fr"]
-    assert "search_text" in started["params"]
+    assert started["sites"] == ["be-nl"]
+    assert started["spec"] == {"query": 1, "category": 1}
+    assert started["filters"] == {"max_price": 1, "exclude_terms": 1}
     sent = json.dumps(ingest.batches)
-    assert "rare" not in sent
-    assert "jordan" not in sent
-    assert "Secret hunt" not in sent
+    for secret in ("rare", "gazelle", "Secret hunt", "kapot", "445", "20000"):
+        assert secret not in sent
 
 
 async def test_an_update_is_reported_with_both_versions(
     make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
 ) -> None:
-    await repo.set_state_value("telemetry_version", "2.2.0")
+    await repo.state.set("telemetry_version", "2.2.0")
 
     await make_telemetry().tick()
 
@@ -301,78 +304,6 @@ async def test_switching_off_in_the_dashboard_stops_at_once(
     assert len(ingest.events) == sent
 
 
-# --- The dashboard ----------------------------------------------------------------------
-
-
-@pytest.fixture
-def dashboard(tmp_path: Path, repo: Repo) -> Iterator[TestClient]:
-    settings = Settings(_env_file=None, db_path=tmp_path / "app.db", web_enabled=True)  # type: ignore[call-arg]
-    http = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(200)))
-    with TestClient(create_app(settings, repo, http=http), client=LOCAL_CLIENT) as client:
-        recorder.activate()
-        yield client
-
-
-def test_pages_and_actions_are_recorded_by_route_only(dashboard: TestClient) -> None:
-    dashboard.get("/searches", headers={"user-agent": "Mozilla/5.0 (iPhone) Mobile"})
-    dashboard.post("/settings", data={"key": "theme", "value": "dark"})
-    dashboard.get("/api/health")
-
-    events = recorder.take_events()
-
-    assert [(e.name, e.properties.get("page") or e.properties.get("feature")) for e in events] == [
-        ("page_viewed", "/searches"),
-        ("feature_used", "/settings"),
-    ]
-    assert events[0].properties["screen"] == "phone"
-
-
-def test_outside_links_are_recorded_by_name(dashboard: TestClient) -> None:
-    dashboard.post("/api/out", content="kofi:settings")
-    dashboard.post("/api/out", content="https://evil.example:anything")
-
-    events = recorder.take_events()
-
-    assert [(e.name, e.properties) for e in events] == [
-        ("link_opened", {"link": "kofi", "place": "settings"})
-    ]
-
-
-def test_the_settings_page_has_a_switch_that_saves(dashboard: TestClient, repo: Repo) -> None:
-    page = dashboard.get("/settings").text
-    assert 'data-setting="telemetry"' in page
-    assert "telemetry.md" in page
-
-    saved = dashboard.post("/settings", data={"key": "telemetry", "value": "0"})
-
-    assert saved.json() == {"ok": True}
-    assert not recorder.is_active()
-    assert 'data-setting="telemetry" checked' not in dashboard.get("/settings").text
-
-
-def test_deal_badges_can_be_switched_off_for_the_whole_dashboard(
-    dashboard: TestClient, repo: Repo
-) -> None:
-    assert 'data-deal-badges="off"' not in dashboard.get("/settings").text
-
-    saved = dashboard.post("/settings", data={"key": "deal_badges", "value": "0"})
-
-    assert saved.json() == {"ok": True}
-    page = dashboard.get("/settings").text
-    assert 'data-deal-badges="off"' in page
-    assert 'data-setting="deal_badges" checked' not in page
-
-
-def test_settings_show_one_section_at_a_time_with_support_under_each(
-    dashboard: TestClient,
-) -> None:
-    page = dashboard.get("/settings").text
-
-    assert '<div class="settings" data-tabs>' in page
-    assert 'href="#support"' not in page
-    assert page.index('class="settings__support"') > page.index('id="about"')
-
-
 async def test_switching_off_and_on_again_before_a_send_records_again(
     make_telemetry: Callable[..., Telemetry], repo: Repo
 ) -> None:
@@ -386,20 +317,3 @@ async def test_switching_off_and_on_again_before_a_send_records_again(
     await usage.tick()
 
     assert recorder.is_active()
-
-
-async def test_filter_names_from_a_pasted_link_are_only_vinteds_own(
-    make_telemetry: Callable[..., Telemetry], repo: Repo, ingest: Ingest
-) -> None:
-    await repo.add_query(
-        name="x",
-        url="https://www.vinted.fr/catalog?search_text=a&my_secret_hunt=1",
-        tld="fr",
-        params={"search_text": "a", "my_secret_hunt": "1"},
-        poll_interval_s=60,
-    )
-
-    await make_telemetry().tick()
-
-    params = ingest.named("app_started")[0]["properties"]["params"]
-    assert params == {"search_text": 1, "other": 1}

@@ -20,9 +20,9 @@ MAX_LENGTH = 300
 # Hosts that say something useful about an error and nothing about the user. Any other
 # URL, such as someone's own ntfy server or Apprise target, is replaced whole.
 _KNOWN_HOSTS = re.compile(
-    r"^(?:[a-z0-9-]+\.)*(?:vinted\.[a-z.]+|vinted\.net|telegram\.org|discord\.com|"
-    r"discordapp\.com|ntfy\.sh|github\.com|githubusercontent\.com|pypi\.org|"
-    r"frankfurter\.app|hc-ping\.com|jaspnerd\.dev)$"
+    r"^(?:[a-z0-9-]+\.)*(?:marktplaats\.nl|2dehands\.be|2ememain\.be|telegram\.org|"
+    r"discord\.com|discordapp\.com|ntfy\.sh|github\.com|githubusercontent\.com|pypi\.org|"
+    r"openrouter\.ai|hc-ping\.com|jaspnerd\.dev)$"
 )
 
 _URL = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s'\"<>()\[\]{}]+", re.IGNORECASE)

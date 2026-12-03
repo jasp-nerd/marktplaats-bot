@@ -7,11 +7,12 @@ Telegram bot is restarted on the new token, the web server listens again on the 
 address). The dashboard password, the third of these, lives in web/security.py beside
 the sessions it guards.
 
-**The environment still wins.** When MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN or MARKTPLAATS_MONITOR_WEB_HOST
-is set (in the environment or the `.env` file), that value is used and the dashboard
-shows it as set by the environment, with no control to change it. The other way round, a
-dashboard switch quietly overriding a compose file or a service unit, would come back
-wrong at the next deploy, and the person who wrote that file would have no way to tell.
+**The environment still wins.** When MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN or
+MARKTPLAATS_MONITOR_WEB_HOST is set (in the environment or the `.env` file), that value is
+used and the dashboard shows it as set by the environment, with no control to change it.
+The other way round, a dashboard switch quietly overriding a compose file or a service
+unit, would come back wrong at the next deploy, and the person who wrote that file would
+have no way to tell.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import re
 
 from marktplaats_monitor import network
 from marktplaats_monitor.config import Settings, in_container
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 
 _TELEGRAM_TOKEN_KEY = "telegram_bot_token"
 _PHONE_ACCESS_KEY = "web_phone_access"
@@ -45,7 +46,7 @@ async def telegram_token(settings: Settings, repo: Repo) -> str | None:
     """The token the bot and the Telegram sender use, or None while there is none."""
     if settings.telegram_bot_token is not None:
         return settings.telegram_bot_token.get_secret_value()
-    return await repo.get_state_value(_TELEGRAM_TOKEN_KEY)
+    return await repo.state.get(_TELEGRAM_TOKEN_KEY)
 
 
 def find_telegram_token(text: str) -> str | None:
@@ -57,9 +58,9 @@ def find_telegram_token(text: str) -> str | None:
 async def set_telegram_token(repo: Repo, token: str | None) -> None:
     """Store a token from the dashboard, or forget it with None."""
     if token is None:
-        await repo.delete_state_value(_TELEGRAM_TOKEN_KEY)
+        await repo.state.delete(_TELEGRAM_TOKEN_KEY)
     else:
-        await repo.set_state_value(_TELEGRAM_TOKEN_KEY, token)
+        await repo.state.set(_TELEGRAM_TOKEN_KEY, token)
 
 
 def mask_token(token: str) -> str:
@@ -80,11 +81,11 @@ def web_host_from_env(settings: Settings) -> bool:
 
 async def phone_access(repo: Repo) -> bool:
     """Whether the dashboard's switch lets other devices on the network connect."""
-    return await repo.get_state_value(_PHONE_ACCESS_KEY) == "1"
+    return await repo.state.get(_PHONE_ACCESS_KEY) == "1"
 
 
 async def set_phone_access(repo: Repo, allowed: bool) -> None:
-    await repo.set_state_value(_PHONE_ACCESS_KEY, "1" if allowed else "0")
+    await repo.state.set(_PHONE_ACCESS_KEY, "1" if allowed else "0")
 
 
 async def web_host(settings: Settings, repo: Repo) -> str:

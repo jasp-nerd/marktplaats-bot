@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.engine.self_update import Install, InstallKind, detect
+from marktplaats_monitor.engine.update.detect import Install, InstallKind, detect
 
 
 def settings(**overrides: Any) -> Settings:
@@ -26,7 +26,8 @@ def uv_tool_env(tmp_path: Path, bin_dir: Path | None = None) -> Path:
         "[tool]\n"
         'requirements = [{ name = "marktplaats-monitor" }]\n'
         "entrypoints = [\n"
-        f'    {{ name = "marktplaats-monitor", install-path = "{command}", from = "marktplaats-monitor" }},\n'
+        f'    {{ name = "marktplaats-monitor", install-path = "{command}", '
+        f'from = "marktplaats-monitor" }},\n'
         "]\n"
     )
     return prefix
@@ -132,7 +133,9 @@ def test_a_git_checkout_is_a_source_install(tmp_path: Path) -> None:
     (root / ".git").mkdir(parents=True)
     (root / "pyproject.toml").write_text("")
 
-    install = detect_in(tmp_path, tmp_path / ".venv", package_dir=root / "src" / "marktplaats_monitor")
+    install = detect_in(
+        tmp_path, tmp_path / ".venv", package_dir=root / "src" / "marktplaats_monitor"
+    )
 
     assert install.kind is InstallKind.SOURCE
 

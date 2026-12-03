@@ -95,7 +95,10 @@ Marktplaats exactly the same thing are fetched once per round and judged separat
 
 **After a gap** (the app was off, the computer asleep, Marktplaats refusing for a while),
 the first check back asks for everything placed since the last check that worked, up to 24
-hours back, so nothing placed in between is missed by accident.
+hours back, so nothing placed in between is missed by accident. A gap of up to an hour is
+announced as usual; after a longer one, what turned up meanwhile is recorded quietly (it
+is on the dashboard), so a laptop waking in the morning does not send a night's worth of
+alerts at once.
 
 A search's first check records everything it finds and tells you about none of it, unless
 `FIRST_RUN_MODE=newest`. You only hear about ads placed after you added the search.
@@ -104,9 +107,10 @@ A search's first check records everything it finds and tells you about none of i
 
 | Variable | Default | What it does |
 |---|---|---|
-| `MAX_REQUESTS_PER_S` | `4` | At most this many requests leave this computer for Marktplaats, 2dehands and 2ememain per second, all searches, watches and listing reads together. Any more wait their turn for a fraction of a second, rather than all firing at once. The highest allowed is 10. |
+| `MAX_REQUESTS_PER_S` | `4` | Search requests per second from this computer, for all three sites together: Marktplaats counts them per address, about 1,500 a minute. Requests are spaced evenly, never sent in bursts. When your searches would need more, the most frequent ones are checked a little less often instead of all of them being refused: 30 searches every 5 seconds need 6 a second, so each is checked about every 9 seconds. The dashboard and `marktplaats-monitor status` show the interval actually used. Identical searches are fetched once. The highest allowed is 15. |
+| `DETAIL_REQUESTS_PER_S` | `0.5` | Listing pages read per second, for filters that need one (seller account age, bids), watched listings and AI verdicts. Marktplaats refuses more than about one a second for these, so the highest allowed is 1. An alert never waits for a listing page unless its search uses such a filter. |
 | `HTTP_IMPERSONATE` | `false` | Make requests present a real browser's TLS fingerprint. Needs the `impersonate` extra. Marktplaats doesn't ask for this today; only worth turning on if you are being refused while the same search loads fine in a browser. |
-| `PROXY_FILE` | unset | Path to a text file of proxy URLs, one per line (blank lines and `#` comments ignored). Used in turn; one that gets refused sits out for ten minutes. If all of them are sitting out, requests go direct rather than not at all. Rarely needed. |
+| `PROXY` | unset | Send every request through this proxy URL, such as `http://user:pass@host:3128`. Rarely needed. |
 
 Why 4: from one home connection in December 2026, Marktplaats answered 20 requests a
 second for a minute and 40 a second for half a minute without a single refusal. A burst of
@@ -205,7 +209,7 @@ marktplaats-monitor shortcuts [--remove]
 marktplaats-monitor run [--open]       start watching (what the container runs);
                                        --open also opens the dashboard in your browser
 marktplaats-monitor check --url <url>  fetch one search once and print the result
-                                       (through PROXY_FILE's proxies, if set)
+                                       (through PROXY, if set)
 marktplaats-monitor watch <url> [options]
                                        add a search
 marktplaats-monitor searches           list searches
@@ -247,17 +251,27 @@ Options for `watch`:
 |---|---|
 | `--name` | What to call it. Defaults to the search words. |
 | `--every N` | Seconds between checks for this search. The shortest is 2. |
-| `--max-price N` | Skip anything with an asking price above this, in euros. `12,50` works. |
+| `--max-price N` | Skip anything with an asking price above this, in euros. `12,50` works. Ads without an amount (bieden without a starting bid, zie omschrijving, n.o.t.k.) are let through; use `--price-type` to leave those out. Free counts as zero. |
 | `--min-price N` | Skip anything with an asking price below this. A low minimum such as `1` keeps out ads priced at one euro as bait. |
 | `--price-type a,b` | Only these kinds of price: `fixed` (vraagprijs), `bid` (bieden, with or without a starting amount), `free` (gratis), `exchange` (ruilen), `see-description` (zie omschrijving), `notk` (n.o.t.k.). |
 | `--exclude a,b,c` | Skip listings whose title contains any of these words. Whole words, ignoring case and accents; end one with `*` to match any ending (`onderdeel*`). |
 | `--include a,b\|c` | The title must contain every one of these. `b\|c` accepts either. Ignores case and accents, and matches the beginning of a word: `fiets` matches `fietsen` and `Fietsen`. Put a word in double quotes (`'"fiets"'` in a shell) to require exactly that word. |
+| `--in-description` | Look for the `--include` and `--exclude` words in the description too, not only the title. |
 | `--regex PATTERN` | The title must match this regular expression (case-insensitive). Checked when you save it. |
 | `--private-only` | Skip businesses: Admarkt ads (ids starting with `a`), sellers with a webshop link, and sellers Marktplaats calls a trader. |
+| `--skip-promoted` | Skip paid placements (Topadvertentie and the like). |
+| `--keep-reserved` | Also alert on listings already marked reserved. Skipped by default. |
+| `--keep-wanted` | Also alert on "Gezocht" ads, where someone asks for the thing instead of selling it. Skipped by default. |
+| `--photos-only` | Skip listings without photos. |
+| `--max-km N` | Skip listings further than this many kilometres away. Needs a postcode in the search. |
+| `--min-account-days N` | Skip sellers whose account is younger than this. Reads each new listing's own page, which is slower: listing pages are limited to one every two seconds. |
+| `--no-bids` | Skip listings someone has already bid on. Also reads each listing's page. |
 | `--deal N` | Only alert when the price is at least N% under what this search usually finds. Everything is still recorded, which is how "usually" is learned; it needs 15 finds in two weeks before it alerts at all. |
 | `--wish "text"` | What you are really after, in your own words, for the optional AI verdict: `"Racefiets voor iemand van 1,80 m, liefst Shimano 105, geen damesfiets"`. Needs an AI provider, see [ai.md](ai.md). |
+| `--ai-mode annotate\|gate` | With `--wish`: add the verdict to alerts once it arrives (`annotate`, the default), or hold each alert up to 8 seconds and drop it when the AI says skip (`gate`). |
+| `--sample` | Send the newest match on the first check, to see an alert arrive. Otherwise the first check only records what is already there. |
 | `--quiet 23:00-07:00` | Quiet hours, in `TIMEZONE`. Windows through midnight work. |
-| `--quiet-mode hold\|drop\|silent` | During quiet hours: hold alerts until the window ends (default), drop them (they still show in the dashboard), or send them without a sound. |
+| `--quiet-mode hold\|drop\|silent\|summary` | During quiet hours: hold alerts until the window ends (default), drop them (they still show in the dashboard), send them without a sound, or send one summary when the window ends. |
 | `--color`, `--notes`, `--tags` | For your own bookkeeping; the colour tints this search's alerts and chips. |
 | `--to 1,2` | Destination ids to notify. Without it, the search goes to **every active destination, including ones you add later**. |
 
@@ -468,17 +482,6 @@ Written while `config.py`, `cli/`, `engine/` and `deliver/` were still being reb
 item is a guess from the plan; check it against the merged code, fix this page and
 `.env.example` (the docs test checks both against `Settings`), then delete the item.
 
-- [ ] `MAX_REQUESTS_PER_S`: the name, default 4, maximum 10, and that it counts every request
-      (searches, listing pages, seller reads), not only searches.
-- [ ] `POLL_DEFAULT_INTERVAL_S`: default 5, minimum 2.
-- [ ] Removed settings really are gone: `SESSION_ROTATE_MINUTES`, `WATCHDOG_ACTION`,
-      `MAX_SEARCHES_PER_S`, `FRESHNESS_WINDOW_MIN` (removed, or kept as the catch-up or
-      max-age window? If kept, document it under Checking and add it to `.env.example`).
-- [ ] Catch-up after a gap: window "since the last successful check, up to 24 hours". Are
-      the listings found that way announced, or recorded quietly? Say which under Checking.
-- [ ] 403/429 backoff: 15 s, 30 s, 60 s, doubling to 10 minutes, for every request to that
-      site. And whether 2dehands and 2ememain share one pause (one host each, one index).
-- [ ] `HTTP_IMPERSONATE` and `PROXY_FILE` still exist, and `REQUEST_TIMEOUT_S` default 15.
 - [ ] AI environment overrides: do any exist? Names (`AI_PROVIDER`, `AI_BASE_URL`,
       `AI_API_KEY`, `AI_MODEL`)? If yes, add them to the AI section and `.env.example`.
 - [ ] Language: a dashboard setting only, or also an environment variable? The dashboard
@@ -486,9 +489,6 @@ item is a guess from the plan; check it against the merged code, fix this page a
 - [ ] `TIMEZONE` default: still "this computer's zone" (not `Europe/Amsterdam`)?
 - [ ] `DB_PATH`: the `./data/app.db`-if-it-exists rule is a vinted-bot upgrade path; keep it
       or drop it in 2.0?
-- [ ] `watch` options: `--price-type` values, `--private-only`, `--wish`, `--deal`, `--min-price`
-      semantics; how a price limit treats ads with no amount (bieden, zie omschrijving):
-      skipped or let through?
 - [ ] Destination fields (Telegram `style: gallery`, Discord styles and `ping_tiers`,
       `tiers`, `min_deal_pct`, `watch_alerts`): all still there after the notify rewrite?
 - [ ] Webhook payload: version number (1), every field name, cents fields, the `ai` object,

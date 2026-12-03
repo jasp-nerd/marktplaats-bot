@@ -20,30 +20,10 @@ from zoneinfo import ZoneInfo
 
 from marktplaats_monitor import __version__, managed
 from marktplaats_monitor.config import Settings, in_container
-from marktplaats_monitor.db.repo import Query, Repo
-from marktplaats_monitor.engine import self_update, updates
-
-# The search filters Vinted's own links use, by name (never their values). Anything else in
-# a pasted link counts as "other": a name made up in an address bar is text someone typed.
-_KNOWN_PARAMS = frozenset(
-    {
-        "search_text",
-        "order",
-        "price_from",
-        "price_to",
-        "currency",
-        "is_for_swap",
-        "catalog_ids",
-        "brand_ids",
-        "size_ids",
-        "status_ids",
-        "color_ids",
-        "material_ids",
-        "patterns_ids",
-        "video_game_rating_ids",
-        "video_game_platform_ids",
-    }
-)
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.db.models import Search
+from marktplaats_monitor.engine.update.detect import Install
+from marktplaats_monitor.engine.update.releases import is_newer, latest_version
 
 
 def _bracket(value: float, edges: tuple[float, ...], unit: str) -> str:
@@ -100,11 +80,10 @@ def operating_system() -> dict[str, Any]:
     return facts
 
 
-async def environment(
-    settings: Settings, repo: Repo, install: self_update.Install, *, proxies: int
-) -> dict[str, Any]:
+async def environment(settings: Settings, repo: Repo, install: Install) -> dict[str, Any]:
     """The computer, the install, and how the app around the searches is set up."""
-    prefs = await repo.app_settings(default_timezone=settings.timezone)
+    prefs = await repo.settings.get()
+    latest = await latest_version(repo)
     memory = _memory_gb()
     db_mb: str | None = None
     with contextlib.suppress(OSError):
@@ -125,10 +104,11 @@ async def environment(
         "cpus": os.cpu_count(),
         "memory": _bracket(memory, (1, 2, 4, 8, 16, 32), "GB") if memory else None,
         "database": db_mb,
-        "timezone": prefs.timezone,
+        "timezone": prefs.timezone or settings.timezone,
         "theme": prefs.theme,
         "impersonate": settings.http_impersonate,
-        "proxies": proxies,
+        "proxy": settings.proxy is not None,
+        "requests_per_s": settings.max_requests_per_s,
         "web": settings.web_enabled,
         "phone_access": await managed.phone_access(repo),
         "password": password,
@@ -137,61 +117,80 @@ async def environment(
         "update_check": prefs.update_check,
         "auto_update": prefs.auto_update,
         "can_update_itself": install.can_update_automatically,
-        "update_available": updates.is_newer(prefs.latest_version),
-        "latest_version": prefs.latest_version,
+        "update_available": is_newer(latest),
+        "latest_version": latest,
         "healthcheck": prefs.healthcheck_url is not None,
         "onboarded": prefs.onboarded,
     }
 
 
-_FILTERS: dict[str, Callable[[Query], bool]] = {
-    "banned_keywords": lambda q: bool(q.banned_keywords),
-    "include_terms": lambda q: bool(q.include_terms),
-    "regex": lambda q: q.regex is not None,
-    "min_total_price": lambda q: q.min_total_price is not None,
-    "max_total_price": lambda q: q.max_total_price is not None,
-    "conditions": lambda q: bool(q.conditions),
-    "seller_countries": lambda q: bool(q.countries),
-    "seller_min_rating": lambda q: q.seller_min_rating is not None,
-    "seller_min_reviews": lambda q: q.seller_min_reviews is not None,
-    "skip_unrated_sellers": lambda q: q.skip_unrated_sellers,
-    "deal_only": lambda q: q.deal_only_pct is not None,
-    "max_age": lambda q: q.max_age_min is not None,
-    "quiet_hours": lambda q: q.quiet_start is not None,
-    "resale": lambda q: q.resale_price is not None or q.min_margin is not None,
-    "tags": lambda q: bool(q.tags),
-    "notes": lambda q: bool(q.notes),
-    "muted": lambda q: q.muted_until is not None,
+_FILTERS: dict[str, Callable[[Search], bool]] = {
+    "include_terms": lambda s: bool(s.filters.include_terms),
+    "exclude_terms": lambda s: bool(s.filters.exclude_terms),
+    "description_scope": lambda s: (
+        "description" in (s.filters.include_scope + s.filters.exclude_scope)
+    ),
+    "regex": lambda s: s.filters.regex is not None,
+    "min_price": lambda s: s.filters.min_price_cents is not None,
+    "max_price": lambda s: s.filters.max_price_cents is not None,
+    "price_types": lambda s: bool(s.filters.price_types),
+    "skip_business": lambda s: s.filters.skip_business,
+    "skip_promoted": lambda s: s.filters.skip_promoted,
+    "keep_reserved": lambda s: not s.filters.skip_reserved,
+    "keep_wanted": lambda s: not s.filters.skip_wanted,
+    "require_photos": lambda s: s.filters.require_photos,
+    "max_distance": lambda s: s.filters.max_distance_m is not None,
+    "seller_min_age": lambda s: s.filters.seller_min_age_days is not None,
+    "skip_with_bids": lambda s: s.filters.skip_with_bids,
+    "deal_only": lambda s: s.filters.deal_only_pct is not None,
+    "quiet_hours": lambda s: s.filters.quiet_start is not None,
+    "tags": lambda s: bool(s.tags),
+    "notes": lambda s: bool(s.notes),
+    "muted": lambda s: s.muted_until is not None,
+}
+
+# Which parts of Marktplaats' own search a search uses, by name (never their values).
+_SPEC_PARTS: dict[str, Callable[[Search], bool]] = {
+    "query": lambda s: s.spec.query is not None,
+    "category": lambda s: s.spec.l1_category_id is not None,
+    "subcategories": lambda s: bool(s.spec.l2_category_ids),
+    "attributes": lambda s: bool(s.spec.attributes_by_id or s.spec.attributes_by_key),
+    "ranges": lambda s: bool(s.spec.ranges),
+    "postcode": lambda s: s.spec.postcode is not None,
+    "seller": lambda s: bool(s.spec.seller_ids),
 }
 
 
-def _searches(queries: list[Query]) -> dict[str, Any]:
-    active = [q for q in queries if not q.paused]
+def _searches(searches: list[Search]) -> dict[str, Any]:
+    active = [s for s in searches if not s.paused]
     filters: Counter[str] = Counter()
-    params: Counter[str] = Counter()
-    for query in queries:
-        filters.update(name for name, used in _FILTERS.items() if used(query))
-        params.update(name if name in _KNOWN_PARAMS else "other" for name in query.params)
+    parts: Counter[str] = Counter()
+    for search in searches:
+        filters.update(name for name, used in _FILTERS.items() if used(search))
+        parts.update(name for name, used in _SPEC_PARTS.items() if used(search))
     return {
-        "searches": len(queries),
-        "searches_paused": len(queries) - len(active),
-        "intervals": dict(Counter(str(q.poll_interval_s) for q in active)),
-        "sites": sorted({site for q in queries for site in q.sites}),
-        "multi_site_searches": sum(1 for q in queries if q.extra_tlds),
-        "quiet_mode": dict(Counter(q.quiet_mode for q in queries if q.quiet_start)),
+        "searches": len(searches),
+        "searches_paused": len(searches) - len(active),
+        "intervals": dict(Counter(str(s.interval_s) for s in active)),
+        "sites": sorted({s.site for s in searches}),
+        "shared_requests": len(active) - len({s.spec_key for s in active}),
+        "quiet_mode": dict(
+            Counter(s.filters.quiet_mode for s in searches if s.filters.quiet_start)
+        ),
+        "ai_mode": dict(Counter(s.ai_mode for s in searches if s.ai_mode != "off")),
         "filters": dict(filters),
-        "params": dict(params),
+        "spec": dict(parts),
     }
 
 
 async def snapshot(repo: Repo, *, timezone: str) -> dict[str, Any]:
     """What the app is set to do: searches, destinations and watches, as counts."""
-    queries = await repo.list_queries()
-    destinations = await repo.list_destinations()
-    watches = await repo.list_watches()
-    totals = await repo.totals(ZoneInfo(timezone))
+    searches = await repo.searches.all()
+    destinations = await repo.destinations.all()
+    watches = await repo.watches.all()
+    totals = await repo.stats.totals(ZoneInfo(timezone))
     return {
-        **_searches(queries),
+        **_searches(searches),
         "destinations": dict(Counter(d.kind for d in destinations if d.active)),
         "destinations_off": sum(1 for d in destinations if not d.active),
         # The All photos look, new and still being tried out: is anyone using it?
@@ -208,7 +207,7 @@ async def snapshot(repo: Repo, *, timezone: str) -> dict[str, Any]:
     }
 
 
-def base_properties(install: self_update.Install) -> dict[str, Any]:
+def base_properties(install: Install) -> dict[str, Any]:
     """Sent with every event, so any one of them can be split by version or system."""
     return {
         "version": __version__,

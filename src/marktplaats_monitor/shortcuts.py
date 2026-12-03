@@ -120,7 +120,7 @@ foreach ($place in $places) {
     $link.Arguments = $env:VB_ARGS
     $link.WorkingDirectory = $env:VB_DIR
     $link.IconLocation = $env:VB_ICON + ',0'
-    $link.Description = 'Open marktplaats-monitor: alerts for new Vinted listings'
+    $link.Description = 'Open marktplaats-monitor: alerts for new Marktplaats listings'
     $link.Save()
     Write-Output $place
 }
@@ -177,8 +177,8 @@ def _powershell(script: str, env: dict[str, str] | None = None) -> list[Path]:
 
 
 def windows_command(command: str) -> tuple[Path, str]:
-    """What a Windows shortcut runs for `marktplaats-monitor <command>`: pythonw, which runs the same
-    code without a console window, or the plain exe if there is no pythonw."""
+    """What a Windows shortcut runs for `marktplaats-monitor <command>`: pythonw, which runs
+    the same code without a console window, or the plain exe if there is no pythonw."""
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     if pythonw.exists():
         return pythonw, f"-m marktplaats_monitor {command}"
@@ -238,7 +238,7 @@ def _make_linux(home: Path, exe: Path, db: Path) -> list[Path]:
         "[Desktop Entry]\n"
         "Type=Application\n"
         "Name=marktplaats-monitor\n"
-        "Comment=Alerts for new Vinted listings\n"
+        "Comment=Alerts for new Marktplaats, 2dehands and 2ememain listings\n"
         f"Exec={command}\n"
         "Icon=marktplaats-monitor\n"
         "Terminal=false\n"

@@ -54,7 +54,8 @@ def test_scrub_removes_what_could_identify_someone(text: str, kept: str, gone: s
 def test_scrub_keeps_what_says_what_went_wrong() -> None:
     assert scrub("KeyError: 'search_text'") == "KeyError: 'search_text'"
     assert (
-        scrub("vinted.fr refused the request with 403") == "vinted.fr refused the request with 403"
+        scrub("www.marktplaats.nl refused the request with 403")
+        == "www.marktplaats.nl refused the request with 403"
     )
     assert scrub("checked at 12:30:45") == "checked at 12:30:45"
 
@@ -72,7 +73,7 @@ def test_scrub_hides_the_home_folder_and_user_name() -> None:
     [
         ("connect to 2a02:a45:1b2c::1f4 failed", "2a02"),
         ("fe80::1%en0 refused", "fe80"),
-        ("cannot open /volume1/homes/jane/vinted/app.db", "jane"),
+        ("cannot open /volume1/homes/jane/marktplaats/app.db", "jane"),
         (r"cannot open C:\Users\Jane Doe\AppData\app.db", "Jane"),
         ("proxy bob:pa55@proxy.example.com:3128 refused", "bob"),
         ("Failed to connect to gate.smartproxy.com port 7000", "smartproxy"),
@@ -80,7 +81,7 @@ def test_scrub_hides_the_home_folder_and_user_name() -> None:
         ("https%3A%2F%2Fdiscord.com%2Fapi%2Fwebhooks%2F123%2Fsecret", "secret"),
         ("user%40gmail.com", "user"),
         ("invalid literal for int() with base 10: 'jordan'", "jordan"),
-        ("vinted.fr did not return JSON: '<html>Blocked 81.2.3.4</html>'", "Blocked"),
+        ("www.2dehands.be did not return JSON: '<html>Blocked 81.2.3.4</html>'", "Blocked"),
     ],
 )
 def test_scrub_catches_what_slipped_through_before(text: str, gone: str) -> None:
@@ -144,14 +145,14 @@ def test_counts_and_measurements_add_up_to_a_daily_summary() -> None:
     telemetry.count("checks_ok", 3)
     telemetry.count("checks_ok")
     for ms in (100, 200, 300, 400):
-        telemetry.sample("vinted_search_ms", ms)
+        telemetry.sample("marktplaats_search_ms", ms)
 
     counters, timings = recorder.take_totals()
 
     assert counters == {"checks_ok": 4}
-    assert timings["vinted_search_ms"]["count"] == 4
-    assert timings["vinted_search_ms"]["sum"] == 1000, "exact, for averages across installs"
-    assert timings["vinted_search_ms"]["max"] == 400
+    assert timings["marktplaats_search_ms"]["count"] == 4
+    assert timings["marktplaats_search_ms"]["sum"] == 1000, "exact, for averages across installs"
+    assert timings["marktplaats_search_ms"]["max"] == 400
     assert recorder.take_totals() == ({}, {})
 
 

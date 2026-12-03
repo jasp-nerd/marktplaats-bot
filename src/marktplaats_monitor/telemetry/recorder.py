@@ -108,7 +108,7 @@ def count(name: str, n: int = 1) -> None:
 
 
 def sample(name: str, value: float) -> None:
-    """Keep a measurement, such as how long Vinted took to answer, for the day's summary."""
+    """Keep a measurement, such as how long Marktplaats took to answer, for the day's summary."""
     if not _state.active:
         return
     with _lock:
@@ -290,7 +290,7 @@ def log_processor(
     """A structlog step: count warnings by name, and report errors.
 
     An entry logged with an exception (`log.exception`, or `exc_info=`) is reported with
-    its stack; an error without one, such as a reply from Vinted in the wrong shape, is
+    its stack; an error without one, such as a reply from Marktplaats in the wrong shape, is
     reported under its log name. Only the name and the scrubbed `error` field are used,
     never the rest of the entry.
     """

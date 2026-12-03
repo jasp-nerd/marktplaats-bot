@@ -29,8 +29,8 @@ import httpx
 
 from marktplaats_monitor import __version__
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine import self_update
+from marktplaats_monitor.db import Repo
+from marktplaats_monitor.engine.update.detect import Install, InstallKind
 from marktplaats_monitor.log import get_logger
 from marktplaats_monitor.telemetry import facts, recorder
 
@@ -68,13 +68,11 @@ def from_environment(settings: Settings) -> bool:
     return "telemetry" in settings.model_fields_set
 
 
-def never_here(
-    settings: Settings, install: self_update.Install, environ: Mapping[str, str]
-) -> bool:
+def never_here(settings: Settings, install: Install, environ: Mapping[str, str]) -> bool:
     """CI, tests, a copy of the source and mock mode are development, not an install."""
     return (
         settings.fetch_mode != "live"
-        or install.kind is self_update.InstallKind.SOURCE
+        or install.kind is InstallKind.SOURCE
         or any(environ.get(name) for name in ("CI", "GITHUB_ACTIONS", "PYTEST_CURRENT_TEST"))
     )
 
@@ -83,12 +81,12 @@ async def switched_on(settings: Settings, repo: Repo) -> bool:
     """The setting as the dashboard shows it: the environment's, else the switch's."""
     if from_environment(settings):
         return settings.telemetry
-    return await repo.get_state_value(_SWITCH_KEY) != "0"
+    return await repo.state.get(_SWITCH_KEY) != "0"
 
 
 async def set_switch(repo: Repo, on: bool) -> None:
     """The dashboard's switch. Off means off now: anything waiting to be sent is dropped."""
-    await repo.set_state_value(_SWITCH_KEY, "1" if on else "0")
+    await repo.state.set(_SWITCH_KEY, "1" if on else "0")
     if not on:
         recorder.deactivate()
 
@@ -105,9 +103,8 @@ class Telemetry:
         repo: Repo,
         stop: asyncio.Event,
         http: httpx.AsyncClient,
-        install: self_update.Install,
+        install: Install,
         *,
-        proxies: int = 0,
         endpoint: str = ENDPOINT,
         environ: Mapping[str, str] | None = None,
         clock: Callable[[], float] = time.time,
@@ -117,7 +114,6 @@ class Telemetry:
         self._stop = stop
         self._http = http
         self._install = install
-        self._proxies = proxies
         self._url = endpoint.rstrip("/") + "/batch/"
         self._environ = os.environ if environ is None else environ
         self._clock = clock
@@ -180,28 +176,28 @@ class Telemetry:
     async def _begin(self) -> None:
         repo = self._repo
         now = int(self._clock())
-        install_id = await repo.get_state_value(_INSTALL_ID_KEY)
+        install_id = await repo.state.get(_INSTALL_ID_KEY)
         recorder.activate()
         self._on = True
         if install_id is None:
             install_id = uuid.uuid4().hex
-            await repo.set_state_value(_INSTALL_ID_KEY, install_id)
-            prefs = await repo.app_settings(default_timezone=self._settings.timezone)
+            await repo.state.set(_INSTALL_ID_KEY, install_id)
+            prefs = await repo.settings.get()
             # A database with searches in it was installed before this version counted.
-            if not prefs.onboarded and not await repo.list_queries():
-                await repo.set_state_value(_INSTALLED_AT_KEY, str(now))
+            if not prefs.onboarded and not await repo.searches.all():
+                await repo.state.set(_INSTALLED_AT_KEY, str(now))
                 recorder.event("app_installed")
         self._install_id = install_id
         self._base = facts.base_properties(self._install)
         with contextlib.suppress(ValueError, TypeError):
-            recorder.restore_counters(json.loads(await repo.get_state_value(_COUNTERS_KEY) or "{}"))
+            recorder.restore_counters(json.loads(await repo.state.get(_COUNTERS_KEY) or "{}"))
 
-        previous = await repo.get_state_value(_VERSION_KEY)
+        previous = await repo.state.get(_VERSION_KEY)
         if previous is not None and previous != __version__:
             recorder.event("app_updated", from_version=previous, to_version=__version__)
-        await repo.set_state_value(_VERSION_KEY, __version__)
-        if await repo.get_state_value(_HEARTBEAT_KEY) is None:
-            await repo.set_state_value(_HEARTBEAT_KEY, str(now))
+        await repo.state.set(_VERSION_KEY, __version__)
+        if await repo.state.get(_HEARTBEAT_KEY) is None:
+            await repo.state.set(_HEARTBEAT_KEY, str(now))
 
         recorder.count("starts")
         recorder.event(
@@ -212,14 +208,12 @@ class Telemetry:
 
     async def _facts(self) -> dict[str, Any]:
         return {
-            **await facts.environment(
-                self._settings, self._repo, self._install, proxies=self._proxies
-            ),
+            **await facts.environment(self._settings, self._repo, self._install),
             **await facts.snapshot(self._repo, timezone=self._settings.timezone),
         }
 
     async def _installed_at(self) -> int | None:
-        value = await self._repo.get_state_value(_INSTALLED_AT_KEY)
+        value = await self._repo.state.get(_INSTALLED_AT_KEY)
         return int(value) if value and value.isdigit() else None
 
     async def _days_since_install(self, now: int) -> int | None:
@@ -230,7 +224,7 @@ class Telemetry:
         reached = recorder.take_milestones()
         if not reached:
             return
-        raw = await self._repo.get_state_value(_MILESTONES_KEY)
+        raw = await self._repo.state.get(_MILESTONES_KEY)
         done: set[str] = set(json.loads(raw)) if raw else set()
         installed = await self._installed_at()
         now = int(self._clock())
@@ -241,11 +235,11 @@ class Telemetry:
             # Only for installs counted from the start: for older ones it isn't a first.
             if installed is not None:
                 recorder.event(name, seconds_since_install=now - installed, **properties)
-        await self._repo.set_state_value(_MILESTONES_KEY, json.dumps(sorted(done)))
+        await self._repo.state.set(_MILESTONES_KEY, json.dumps(sorted(done)))
 
     async def _heartbeat_if_due(self) -> None:
         now = int(self._clock())
-        last = await self._repo.get_state_value(_HEARTBEAT_KEY)
+        last = await self._repo.state.get(_HEARTBEAT_KEY)
         since = int(last) if last and last.isdigit() else now
         if now - since < HEARTBEAT_EVERY_S:
             return
@@ -259,12 +253,12 @@ class Telemetry:
             uptime_s=round(self._clock() - self._started_at),
             days_since_install=await self._days_since_install(now),
         )
-        await self._repo.set_state_value(_HEARTBEAT_KEY, str(now))
+        await self._repo.state.set(_HEARTBEAT_KEY, str(now))
         await self._save_counters()
 
     async def _save_counters(self) -> None:
         """Keep the day's counts in the database, so a restart doesn't lose them."""
-        await self._repo.set_state_value(_COUNTERS_KEY, json.dumps(recorder.peek_counters()))
+        await self._repo.state.set(_COUNTERS_KEY, json.dumps(recorder.peek_counters()))
         self._saved_at = self._clock()
 
     # --- Delivery ---------------------------------------------------------------
