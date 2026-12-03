@@ -35,6 +35,10 @@ services:
       # set a password in the dashboard's Settings first (or MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN),
       # then change this to "8090:8090". It shows your webhook URLs.
       - "127.0.0.1:8090:8090"
+    # Lets the app find Ollama or LM Studio running on this machine (for the AI verdict).
+    # Docker Desktop knows this name already; on Linux this line provides it.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Nothing in here writes outside /data, so the rest of the filesystem can stay
     # read-only.
     read_only: true

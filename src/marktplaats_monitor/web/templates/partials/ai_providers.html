@@ -10,7 +10,8 @@
                   pasted key other than OpenRouter's), key_preset: str|None (the real id
                   behind "key"), label: str|None, model: str|None,
                   key_hint: "sk-or-...a1f2"|None (never the whole key)}
-    detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None}
+    detected     {codex: bool, ollama: [model names]|None, lmstudio: [model names]|None,
+                  ollama_url, lmstudio_url: where each answered (not shown)}
     key_presets  [{id, label, key_url, default_model}] the presets that take a key
                  (openrouter, openai, gemini, groq)
     openrouter_url  where "Verbinden" goes (GET /ai/openrouter/start?next=<this page>)

@@ -87,7 +87,11 @@ is slower.
 Expect 5 to 30 seconds per listing on a laptop without a graphics card, so keep **Add it
 after**: the alert arrives straight away and the verdict when it's ready. Small models
 make more mistakes than Claude Haiku. The local model has to run on the same computer as
-marktplaats-monitor; from inside Docker it is not found.
+marktplaats-monitor. In Docker, the app also looks on the computer running Docker
+(`host.docker.internal`, which the shipped `docker-compose.yml` sets up on Linux too). On
+Linux, Ollama only listens to the computer itself by default: start it with
+`OLLAMA_HOST=0.0.0.0` so the container can reach it. In LM Studio, turn on **Serve on Local
+Network**.
 
 ### Your ChatGPT plan, through the Codex CLI
 

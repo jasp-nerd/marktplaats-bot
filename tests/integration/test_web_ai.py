@@ -108,6 +108,27 @@ async def test_a_local_model_needs_a_model(web: TestClient) -> None:
     assert list(answer.json()["errors"]) == ["local_model"]
 
 
+async def test_a_local_model_is_saved_with_the_address_it_was_found_on(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def from_a_container(context: Any) -> dict[str, Any]:
+        del context
+        return {
+            "codex": False,
+            "ollama": ["qwen3-vl:4b"],
+            "lmstudio": None,
+            "ollama_url": "http://host.docker.internal:11434/v1",
+            "lmstudio_url": None,
+        }
+
+    monkeypatch.setattr(ai_forms, "detected", from_a_container)
+
+    web.post("/settings/ai", data={"preset": "ollama", "local_model": "qwen3-vl:4b"})
+
+    cfg = await _hub(web).config()
+    assert cfg is not None and cfg.base_url == "http://host.docker.internal:11434/v1"
+
+
 async def test_a_custom_command_is_saved(web: TestClient) -> None:
     web.post("/settings/ai", data={"preset": "command", "command": "my-ai --json"})
 

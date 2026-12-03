@@ -20,6 +20,7 @@ from marktplaats_monitor.ai import detect
 from marktplaats_monitor.ai.budget import MemorySpendStore
 from marktplaats_monitor.ai.config import COMMAND_EXAMPLES, AiConfig, preset
 from marktplaats_monitor.ai.service import AiService
+from marktplaats_monitor.config import in_container
 from marktplaats_monitor.i18n import Language, t
 from marktplaats_monitor.web.core import WebContext
 
@@ -46,18 +47,23 @@ def key_hint(cfg: AiConfig | None) -> str | None:
 
 
 async def detected(context: WebContext) -> dict[str, Any]:
-    """Which local options this computer has: Codex signed in, Ollama or LM Studio running."""
+    """Which local options this computer has: Codex signed in, Ollama or LM Studio running
+    (on this computer, or from inside Docker on the one running it), and the address each
+    local server answered on (`ollama_url`, `lmstudio_url`)."""
     global _detected  # noqa: PLW0603 - one answer for every page for a minute
     if _detected is not None and time.monotonic() - _detected[0] < DETECT_EVERY_S:
         return _detected[1]
     assert context.http is not None  # opened by the app's lifespan
+    hosts = detect.hosts(container=in_container())
     codex, ollama, lmstudio = await asyncio.gather(
-        detect.codex(), detect.ollama(context.http), detect.lmstudio(context.http)
+        detect.codex(), detect.ollama(context.http, hosts), detect.lmstudio(context.http, hosts)
     )
     found = {
         "codex": codex.installed and codex.logged_in,
         "ollama": list(ollama.models) if ollama.running else None,
         "lmstudio": list(lmstudio.models) if lmstudio.running else None,
+        "ollama_url": ollama.base_url,
+        "lmstudio_url": lmstudio.base_url,
     }
     _detected = (time.monotonic(), found)
     return found
@@ -143,10 +149,7 @@ async def config_from(
         case "codex_cli":
             return preset("codex_cli").config(), "codex_cli"
         case "ollama" | "lmstudio":
-            model = _text(form, "local_model")
-            if not model:
-                raise ChoiceError("local_model", t("web.ai.no_models", language))
-            return preset(choice).config(model=model), choice
+            return await _local_config(context, form, choice, language), choice
         case "key":
             return _key_config(form, saved, saved_preset, language)
         case "command":
@@ -159,6 +162,20 @@ async def config_from(
             return cfg, "command"
         case _:
             raise ChoiceError("preset", t("web.ai.error.pick", language))
+
+
+async def _local_config(
+    context: WebContext, form: Mapping[str, Any], choice: str, language: Language
+) -> AiConfig:
+    """Ollama or LM Studio, at the address it answered on: localhost, or the computer
+    running Docker when we run in a container."""
+    model = _text(form, "local_model")
+    if not model:
+        raise ChoiceError("local_model", t("web.ai.no_models", language))
+    cfg = preset(choice).config(model=model)
+    if found_at := (await detected(context)).get(f"{choice}_url"):
+        cfg = cfg.model_copy(update={"base_url": found_at})
+    return cfg
 
 
 def _key_config(
