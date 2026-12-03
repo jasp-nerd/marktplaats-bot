@@ -31,7 +31,7 @@
   "duration.minute": "{n} minuut",
   "duration.minutes": "{n} minuten",
   "duration.hours": "ongeveer {n} uur",
-  "health.paused": "Gepauzeerd.",
+  "health.paused": "Kijkt niet tot je hem weer aanzet.",
   "health.paused_reason": "Gepauzeerd: {reason}",
   "health.failing": "Mislukt: {error}",
   "health.backing_off": "Mislukt ({error}). Volgende poging over {wait} s.",

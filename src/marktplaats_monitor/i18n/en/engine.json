@@ -31,7 +31,7 @@
   "duration.minute": "{n} minute",
   "duration.minutes": "{n} minutes",
   "duration.hours": "about {n} hours",
-  "health.paused": "Paused.",
+  "health.paused": "Not checking until you switch it back on.",
   "health.paused_reason": "Paused: {reason}",
   "health.failing": "Failing: {error}",
   "health.backing_off": "Failing ({error}). Next try in {wait} s.",

@@ -31,7 +31,7 @@
   "duration.minute": "{n} minute",
   "duration.minutes": "{n} minutes",
   "duration.hours": "environ {n} heures",
-  "health.paused": "En pause.",
+  "health.paused": "Ne surveille plus jusqu'à ce que vous la réactiviez.",
   "health.paused_reason": "En pause : {reason}",
   "health.failing": "En échec : {error}",
   "health.backing_off": "En échec ({error}). Prochain essai dans {wait} s.",
