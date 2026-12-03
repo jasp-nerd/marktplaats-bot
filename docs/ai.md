@@ -49,6 +49,25 @@ On Telegram, the **AI verdict** button under an alert asks for one on any listin
 A verdict is advice from a language model, not a fact. It can be wrong, especially about
 prices: check before you travel across the country for a bike.
 
+### Describe what you want, get a search
+
+With AI connected, a new search can start from a description instead of a link. On
+**New search**, write what you're after under **Describe what you want** ("een racefiets
+voor iemand van 1,80 m, max € 300, geen damesfiets") and press **Suggest a search**. The
+model picks the words, a category from the site's own list, a price range, words to leave
+out, and writes your description as the search's wish. The editor shows all of it filled
+in; nothing is saved until you check it and press **Add search**. Without AI, the page
+points to Settings, AI verdict instead.
+
+In the Telegram bot, `/zoek` (or `/find`, `/cherche`) followed by a description does the
+same: the bot answers with the proposed search and the **Follow** button, like a pasted
+link.
+
+A proposal is one call to the model. It sends the site's category names along, so it costs
+more than a verdict: about $0.003 and 3 seconds with Claude Haiku 5.5 through OpenRouter. A
+local model or the Codex CLI gets only the main categories, to keep it quick. It counts
+towards the daily maximum, and past it the box says so.
+
 ## Connecting a model
 
 In the dashboard: **Settings, AI verdict** (or step 4 of the setup). Pick one of these and

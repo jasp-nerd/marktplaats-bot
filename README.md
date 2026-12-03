@@ -146,7 +146,7 @@ Or open it directly: **[Open in Claude](https://claude.ai/new?q=Please%20help%20
 
 **Getting told**
 
-- **Telegram**, with buttons on every alert: open, hide, block the seller, watch the price, ask the AI, mute. Paste a Marktplaats link to your bot to add a search; `/list`, `/pause` and `/status` work from the chat.
+- **Telegram**, with buttons on every alert: open, hide, block the seller, watch the price, ask the AI, mute. Paste a Marktplaats link to your bot to add a search; `/list`, `/find`, `/pause` and `/status` work from the chat.
 - **Discord** cards through a webhook: nothing to host.
 - **ntfy** push notifications on your phone, no account needed.
 - Email, Slack, Pushover, Matrix and more through [Apprise](https://github.com/caronc/apprise), plus RSS feeds and signed JSON webhooks.
@@ -158,9 +158,10 @@ Or open it directly: **[Open in Claude](https://claude.ai/new?q=Please%20help%20
 
 **An AI verdict, if you want one**
 
-- Off by default. Turned on, describe what you want ("a racing bike for someone 1.80 m tall, under €300") and each alert gets a verdict: worth a look or not, in one line, with a fair price estimate, red flags and one question to ask the seller.
+- Off by default. Turned on, describe what you want ("a racing bike for someone 1.80 m tall, under €300") and each alert gets a verdict: worth a look or not, in one line, with a fair price estimate, red flags and one question to ask the seller. The dashboard shows which of your requirements each find meets.
+- Describe what you want and the AI proposes the search for you to check and save, in the dashboard or with `/find` in the Telegram bot.
 - The alert goes out first; the verdict is added to it a few seconds later. Or, for busy searches, only send what the AI says fits.
-- Connect [OpenRouter](https://openrouter.ai) in one click, run a local model (Ollama, LM Studio), use your own Codex CLI, or paste an OpenAI, Gemini or Groq key. With Claude Haiku 5.5 it costs about $0.30 to $0.70 per 1,000 listings. [How it works](docs/ai.md).
+- Connect [OpenRouter](https://openrouter.ai) in one click, run a local model (Ollama, LM Studio), use your own Codex CLI, or paste an OpenAI, Gemini or Groq key, or one for any other OpenAI-compatible service. With Claude Haiku 5.5 it costs about $0.30 to $0.70 per 1,000 listings. [How it works](docs/ai.md).
 
 </td>
 <td valign="top">
