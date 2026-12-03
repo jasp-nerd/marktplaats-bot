@@ -12,6 +12,7 @@
                   sample: what partials/sample_alert.html takes as `a`, or None (Discord and
                   Telegram only), testable: bool (False for a Telegram chat still to connect)}]
     quiet_until  str|None: everything is quiet until this time ("tot morgen 08:00")
+    quiet_morning the "until the morning" button: "Tot 08:00" before eight, else "Tot morgen 08:00"
     unsent       [{when, title, place, reason}] alerts that could not be delivered (last 7 days)
     plus what partials/channels.html takes for the add dialog (kind, telegram, ntfy,
     discord_saved=False, apprise_saved=False, errors)
@@ -34,7 +35,7 @@
   </div>
   <form class="btn-row" method="post" action="/alerts/quiet">
     {% if quiet_until %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="off">{{ t("web.alerts.quiet_end") }}</button>
-    {% else %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button><button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ t("web.alerts.quiet_morning") }}</button>{% endif %}
+    {% else %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button><button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ quiet_morning }}</button>{% endif %}
   </form>
 </section>
 

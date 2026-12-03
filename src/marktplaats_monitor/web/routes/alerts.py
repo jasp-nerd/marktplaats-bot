@@ -221,6 +221,7 @@ async def page(
             "nav": "alerts",
             "destinations": await _destinations_view(request, language, zone, at),
             "quiet_until": until(quiet, language, zone, at) if quiet else None,
+            "quiet_morning": morning_label(language, zone, at),
             "unsent": unsent,
             **await channels.view(context, language, kind=kind, errors=errors, fresh_ntfy=True),
         },
@@ -396,6 +397,15 @@ def quiet_end(choice: str, zone: ZoneInfo, at: int) -> int | None:
             morning = datetime.combine(now.date() + timedelta(days=1), _MORNING, tzinfo=zone)
         return int(morning.timestamp())
     return None
+
+
+def morning_label(language: Language, zone: ZoneInfo, at: int) -> str:
+    """The "until the morning" button, worded for when it ends: before eight it is this
+    morning, so "until tomorrow" would be wrong."""
+    end = quiet_end("morning", zone, at)
+    assert end is not None  # "morning" always has an end
+    tomorrow = datetime.fromtimestamp(end, zone).date() > datetime.fromtimestamp(at, zone).date()
+    return t("web.alerts.quiet_morning" if tomorrow else "web.alerts.quiet_morning_today", language)
 
 
 @router.post("/alerts/quiet")

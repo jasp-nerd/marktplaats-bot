@@ -92,6 +92,7 @@
   "web.alerts.quiet_end": "Réactiver",
   "web.alerts.quiet_ended": "Les alertes sont réactivées. Ce qui est arrivé entre-temps est en route.",
   "web.alerts.quiet_morning": "Jusqu'à demain 08:00",
+  "web.alerts.quiet_morning_today": "Jusqu'à 08:00",
   "web.alerts.quiet_off": "Mettez toutes les alertes en pause, par exemple en réunion ou la nuit.",
   "web.alerts.quiet_on": "Pas d'alertes {until}. Rein continue de surveiller.",
   "web.alerts.quiet_title": "Silence un moment",

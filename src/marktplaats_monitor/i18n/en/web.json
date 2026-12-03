@@ -92,6 +92,7 @@
   "web.alerts.quiet_end": "Alert again",
   "web.alerts.quiet_ended": "Alerts are back on. What came in meanwhile is on its way.",
   "web.alerts.quiet_morning": "Until 08:00 tomorrow",
+  "web.alerts.quiet_morning_today": "Until 08:00",
   "web.alerts.quiet_off": "Pause every alert, for example during a meeting or at night.",
   "web.alerts.quiet_on": "No alerts {until}. Rein keeps watching meanwhile.",
   "web.alerts.quiet_title": "Quiet for a while",

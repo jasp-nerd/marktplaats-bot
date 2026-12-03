@@ -92,6 +92,7 @@
   "web.alerts.quiet_end": "Weer melden",
   "web.alerts.quiet_ended": "Meldingen staan weer aan. Wat binnenkwam, komt nu.",
   "web.alerts.quiet_morning": "Tot morgen 08:00",
+  "web.alerts.quiet_morning_today": "Tot 08:00",
   "web.alerts.quiet_off": "Pauzeer alle meldingen, bijvoorbeeld tijdens een vergadering of 's nachts.",
   "web.alerts.quiet_on": "Geen meldingen {until}. Rein kijkt wel gewoon verder.",
   "web.alerts.quiet_title": "Alles even stil",

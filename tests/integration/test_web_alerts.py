@@ -10,7 +10,9 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -23,6 +25,7 @@ from marktplaats_monitor.botctl.backend import ChatInfo
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Repo
 from marktplaats_monitor.db.models import Decision
+from marktplaats_monitor.web.routes.alerts import morning_label, quiet_end
 from tests.fakes import listing
 from tests.integration.web_kit import Outgoing, add_search, text_of
 
@@ -320,6 +323,25 @@ async def test_quiet_until_the_morning_ends_at_eight(web: TestClient, repo: Repo
     place = await repo.destinations.get(hook)
     assert place is not None and place.paused_until is not None
     assert time.gmtime(place.paused_until)[3:6] == (8, 0, 0)  # the tests' zone is UTC
+
+
+AMSTERDAM = ZoneInfo("Europe/Amsterdam")
+NIGHT = int(datetime(2026, 12, 4, 2, 30, tzinfo=AMSTERDAM).timestamp())
+EVENING = int(datetime(2026, 12, 3, 21, 0, tzinfo=AMSTERDAM).timestamp())
+
+
+def test_until_the_morning_in_the_night_ends_this_morning() -> None:
+    end = quiet_end("morning", AMSTERDAM, NIGHT)
+
+    assert end == int(datetime(2026, 12, 4, 8, 0, tzinfo=AMSTERDAM).timestamp())
+
+
+def test_the_morning_button_in_the_night_does_not_say_tomorrow() -> None:
+    assert morning_label("en", AMSTERDAM, NIGHT) == "Until 08:00"
+
+
+def test_the_morning_button_in_the_evening_says_tomorrow() -> None:
+    assert morning_label("en", AMSTERDAM, EVENING) == "Until 08:00 tomorrow"
 
 
 async def test_the_page_says_until_when_it_is_quiet(web: TestClient, repo: Repo) -> None:

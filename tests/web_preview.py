@@ -525,6 +525,7 @@ def detail(tab: str = "finds") -> Context:
             },
             {"when": "Vandaag 03:10", "text": "Marktplaats remde 2 minuten af.", "kind": "warn"},
         ],
+        "quiet_morning": "Tot morgen 08:00",
     }
 
 
@@ -533,6 +534,7 @@ def alerts(**overrides: Any) -> Context:
     page.update(
         nav="alerts",
         quiet_until=None,
+        quiet_morning="Tot morgen 08:00",
         destinations=[
             {
                 "id": 1,

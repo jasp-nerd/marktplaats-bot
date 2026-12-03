@@ -89,7 +89,8 @@ _ALL_WORDS: Final = frozenset({"alles", "all", "tout", "tous", "alle"})
 
 DEFAULT_MUTE_S: Final = 3600
 MAX_MUTE_S: Final = 7 * 86400
-# "/stil morgen" mutes until this time the next morning.
+# "/stil morgen" mutes until the next time it is this time: tomorrow, or this morning when
+# it is said in the night (as the dashboard's "until the morning" button does).
 MORNING: Final = time(8, 0)
 # Radius choices offered when a search is pasted; None means the whole country.
 RADII_KM: Final[tuple[int | None, ...]] = (5, 10, 25, 50, None)
@@ -208,7 +209,8 @@ class MuteRequest:
 def parse_mute(args: str, now: datetime) -> MuteRequest | None:
     """`/stil` arguments: nothing (an hour), "30m", "2u", "1 dag", "morgen", "uit".
 
-    `now` must carry the user's time zone, so "morgen" means their eight o'clock.
+    `now` must carry the user's time zone, so "morgen" means their eight o'clock: the
+    next one, so at two in the night it is this morning's.
     Returns None for anything else, so the bot can explain the options.
     """
     value = args.strip().lower()
@@ -217,7 +219,9 @@ def parse_mute(args: str, now: datetime) -> MuteRequest | None:
     if value in _OFF_WORDS:
         return MuteRequest(None)
     if value in _TOMORROW_WORDS:
-        morning = datetime.combine(now.date() + timedelta(days=1), MORNING, tzinfo=now.tzinfo)
+        morning = datetime.combine(now.date(), MORNING, tzinfo=now.tzinfo)
+        if morning <= now:
+            morning += timedelta(days=1)
         return MuteRequest(int(morning.timestamp()))
     match = _DURATION.match(value)
     if match is None:

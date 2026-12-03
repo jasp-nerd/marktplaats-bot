@@ -29,7 +29,7 @@ from marktplaats_monitor.marktplaats.errors import (
 from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.urls import SearchSpec
 from marktplaats_monitor.web import core, forms, i18n, payload, security, views
-from marktplaats_monitor.web.routes.alerts import quiet_end, until
+from marktplaats_monitor.web.routes.alerts import morning_label, quiet_end, until
 
 router = APIRouter()
 
@@ -154,6 +154,7 @@ async def search_page(request: Request, search_id: int, tab: str = "finds") -> R
         "rejections": [],
         "reason_counts": [],
         "timeline": _timeline(entry, lang, zone, now),
+        "quiet_morning": morning_label(lang, zone, now),
     }
     if tab == "finds":
         prefs = await core.prefs(context)
