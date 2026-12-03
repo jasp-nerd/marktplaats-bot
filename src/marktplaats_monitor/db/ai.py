@@ -148,7 +148,8 @@ _GATED = (
 
 # The searches that still want the alert in the outbox row being updated: they sent this
 # listing on, route to the row's destination, and are not gated by an AI that said skip.
-_WANTED_BY = (
+# Muting a search (db/searches.py) asks the same question.
+WANTED_BY = (
     "SELECT sl.search_id FROM search_listings sl JOIN searches s ON s.id = sl.search_id "
     "LEFT JOIN ai_verdicts av ON av.id = sl.ai_verdict_id "
     "WHERE sl.dedup_key = outbox.dedup_key AND sl.verdict = 'sent' "
@@ -209,14 +210,14 @@ async def _settle_gate(
         )
         return
     await conn.execute(
-        f"UPDATE outbox SET search_id = ({_WANTED_BY} ORDER BY sl.search_id LIMIT 1) "
-        f"WHERE {_GATED} AND COALESCE(search_id, 0) NOT IN ({_WANTED_BY}) "
-        f"AND EXISTS ({_WANTED_BY})",
+        f"UPDATE outbox SET search_id = ({WANTED_BY} ORDER BY sl.search_id LIMIT 1) "
+        f"WHERE {_GATED} AND COALESCE(search_id, 0) NOT IN ({WANTED_BY}) "
+        f"AND EXISTS ({WANTED_BY})",
         names,
     )
     await conn.execute(
         "UPDATE outbox SET status = 'cancelled', last_error = 'the AI said skip' "
-        f"WHERE {_GATED} AND NOT EXISTS ({_WANTED_BY})",
+        f"WHERE {_GATED} AND NOT EXISTS ({WANTED_BY})",
         names,
     )
     async with conn.execute(

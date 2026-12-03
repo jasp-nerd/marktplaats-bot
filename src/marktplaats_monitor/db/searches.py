@@ -8,6 +8,7 @@ from typing import Any
 import aiosqlite
 
 from marktplaats_monitor import validation
+from marktplaats_monitor.db.ai import WANTED_BY
 from marktplaats_monitor.db.codec import dumps, loads_dict, loads_list, now, utc_day
 from marktplaats_monitor.db.connection import Database
 from marktplaats_monitor.db.models import Search, SearchState
@@ -253,18 +254,31 @@ class Searches:
         """Announce nothing from this search until `until`, starting with what is queued.
 
         Someone who mutes a search from an alert wants the next hour quiet, not the backlog
-        delivered first. None ends a mute.
+        delivered first. None ends a mute. Two searches sending one listing to one
+        destination share an outbox row, so a queued alert that another, unmuted search
+        also wants is handed to that search instead of cancelled.
         """
         async with self._db.transaction() as conn:
             await conn.execute(
                 "UPDATE searches SET muted_until = ? WHERE id = ?", (until, search_id)
             )
-            if until is not None:
-                await conn.execute(
-                    "UPDATE outbox SET status = 'cancelled', last_error = 'search muted' "
-                    "WHERE search_id = ? AND status = 'pending' AND kind = 'listing'",
-                    (search_id,),
-                )
+            if until is None:
+                return
+            names = {"search": search_id, "at": now()}
+            others = (
+                f"{WANTED_BY} AND sl.search_id != :search "
+                "AND (s.muted_until IS NULL OR s.muted_until <= :at)"
+            )
+            mine = "search_id = :search AND status = 'pending' AND kind = 'listing'"
+            await conn.execute(
+                f"UPDATE outbox SET search_id = ({others} ORDER BY sl.search_id LIMIT 1) "
+                f"WHERE {mine} AND EXISTS ({others})",
+                names,
+            )
+            await conn.execute(
+                f"UPDATE outbox SET status = 'cancelled', last_error = 'search muted' WHERE {mine}",
+                names,
+            )
 
     async def delete(self, search_id: int) -> None:
         await self._db.execute("DELETE FROM searches WHERE id = ?", (search_id,))

@@ -302,6 +302,31 @@ async def test_a_shared_alert_is_cancelled_once_every_gated_search_said_skip(
     assert await repo.outbox.claim(hook, 10, at=NOW + 60) == []
 
 
+async def test_muting_one_search_keeps_an_alert_another_search_wants(repo: Repo) -> None:
+    """Both searches send to one destination, so they share one outbox row: muting the
+    search that queued it must not cost the other one the alert."""
+    hook = await destination(repo)
+    muted = await search(repo, "racefiets")
+    plain = await search(repo, "fiets")
+    await find(repo, muted, 1)
+    await find(repo, plain, 1)
+
+    await repo.searches.mute(muted.id, NOW + 10 * 86_400)
+
+    [alert] = await repo.outbox.claim(hook, 10, at=NOW + 60)
+    assert alert.search_id == plain.id
+
+
+async def test_muting_a_search_cancels_what_only_it_wanted(repo: Repo) -> None:
+    hook = await destination(repo)
+    muted = await search(repo, "racefiets")
+    await find(repo, muted, 1)
+
+    await repo.searches.mute(muted.id, NOW + 10 * 86_400)
+
+    assert await repo.outbox.claim(hook, 10, at=NOW + 60) == []
+
+
 async def test_in_gate_mode_a_failed_verdict_releases_the_alert(repo: Repo) -> None:
     hook = await destination(repo)
     found = await search(repo, ai_wish="Een herenfiets", ai_mode="gate")
