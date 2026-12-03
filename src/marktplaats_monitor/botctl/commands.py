@@ -20,13 +20,14 @@ from marktplaats_monitor.marktplaats.errors import InvalidSearchError
 from marktplaats_monitor.marktplaats.models import SiteKey
 
 CommandName = Literal[
-    "start", "list", "pause", "resume", "mute", "status", "postcode", "ai", "help"
+    "start", "list", "plan", "pause", "resume", "mute", "status", "postcode", "ai", "help"
 ]
 
 # What each language calls each command, in menu order. Telegram allows [a-z0-9_]{1,32}.
 COMMAND_NAMES: Final[dict[Language, tuple[tuple[str, CommandName], ...]]] = {
     "nl": (
         ("lijst", "list"),
+        ("zoek", "plan"),
         ("pauze", "pause"),
         ("hervat", "resume"),
         ("stil", "mute"),
@@ -38,6 +39,7 @@ COMMAND_NAMES: Final[dict[Language, tuple[tuple[str, CommandName], ...]]] = {
     ),
     "en": (
         ("list", "list"),
+        ("find", "plan"),
         ("pause", "pause"),
         ("resume", "resume"),
         ("mute", "mute"),
@@ -49,6 +51,7 @@ COMMAND_NAMES: Final[dict[Language, tuple[tuple[str, CommandName], ...]]] = {
     ),
     "fr": (
         ("liste", "list"),
+        ("cherche", "plan"),
         ("pause", "pause"),
         ("reprendre", "resume"),
         ("silence", "mute"),

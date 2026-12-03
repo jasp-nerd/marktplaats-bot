@@ -8,7 +8,10 @@ chat is the remote control a phone needs:
   bot proposes it: what it finds, where, up to which price, how many are for sale now, with
   buttons for the radius (5, 10, 25, 50 km or the whole country), a maximum price, follow
   or cancel. Paste a listing link and it offers to follow that listing's price.
-- `/lijst`, `/pauze`, `/hervat`, `/stil`, `/status`, `/postcode`, `/ai`, `/help`, in
+- `/zoek <what you want>` asks the AI for a search and proposes it the same way, with the
+  description as the wish the AI judges each find against. Nothing is followed until
+  "Volgen" is pressed.
+- `/lijst`, `/zoek`, `/pauze`, `/hervat`, `/stil`, `/status`, `/postcode`, `/ai`, `/help`, in
   Dutch, English or French (see `commands`).
 - Every alert's buttons: hide, block the seller, follow the price, ask the AI, mute the
   search for an hour. A pressed button turns into what it did ("Verborgen").
@@ -101,6 +104,8 @@ class Proposal:
     count: int | None
     created_at: float
     message_id: int | None = None
+    # From `/zoek`: the wish the AI judges each find against once it is followed.
+    wish: str | None = None
 
 
 class Proposals:
@@ -110,12 +115,19 @@ class Proposals:
         self._clock = clock
         self._items: dict[str, Proposal] = {}
 
-    def add(self, chat_id: int, spec: SearchSpec, name: str, count: int | None) -> Proposal:
+    def add(
+        self,
+        chat_id: int,
+        spec: SearchSpec,
+        name: str,
+        count: int | None,
+        wish: str | None = None,
+    ) -> Proposal:
         self._expire()
         while len(self._items) >= MAX_PROPOSALS:
             self._items.pop(next(iter(self._items)))
         token = secrets.token_urlsafe(6)
-        proposal = Proposal(token, chat_id, spec, name, count, self._clock())
+        proposal = Proposal(token, chat_id, spec, name, count, self._clock(), wish=wish)
         self._items[token] = proposal
         return proposal
 
@@ -200,6 +212,8 @@ def proposal_text(proposal: Proposal, language: Language) -> str:
     lines = [f"<b>{html.escape(proposal.name)}</b>", html.escape(describe(proposal.spec, language))]
     if proposal.count is not None:
         lines.append(t("bot.proposal.count", language, n=proposal.count))
+    if proposal.wish:
+        lines.append(t("bot.proposal.wish", language, wish=html.escape(proposal.wish)))
     lines.append(t("bot.proposal.promise", language))
     return "\n".join(lines)
 
@@ -446,6 +460,8 @@ class TelegramBot:
                 await self._say(ctx, ctx.text("bot.help"))
             case _ if ctx.access != "owner":
                 await self._say(ctx, ctx.text("bot.owner_only"))
+            case "plan":
+                await self._plan(ctx, command.args)
             case "pause" | "resume":
                 await self._say(ctx, await self._pause_text(ctx, command))
             case "mute":
@@ -581,6 +597,31 @@ class TelegramBot:
             return
         proposal = self._proposals.add(
             ctx.chat_id, spec, search_name(spec), await self._backend.count_matches(spec)
+        )
+        await self._show_proposal(ctx, proposal)
+
+    async def _plan(self, ctx: Context, description: str) -> None:
+        """`/zoek racefiets voor 1,80 m tot 300 euro`: the AI's search, as a proposal."""
+        if not description.strip():
+            await self._say(ctx, ctx.text("bot.plan.help"))
+            return
+        with contextlib.suppress(TelegramError):
+            await self._api.call("sendChatAction", {"chat_id": ctx.chat_id, "action": "typing"})
+        idea = await self._backend.plan_search(
+            description.strip(), chat_id=ctx.chat_id, language=ctx.language
+        )
+        if isinstance(idea, str):
+            text = ctx.text(f"bot.plan.{idea}")
+            if idea == "not_configured" and (url := await self._backend.dashboard_url()):
+                text = f"{text}\n{html.escape(url)}"
+            await self._say(ctx, text)
+            return
+        proposal = self._proposals.add(
+            ctx.chat_id,
+            idea.spec,
+            search_name(idea.spec),
+            await self._backend.count_matches(idea.spec),
+            wish=idea.wish,
         )
         await self._show_proposal(ctx, proposal)
 
@@ -730,7 +771,7 @@ class TelegramBot:
         if choice == "ok":
             self._proposals.drop(token)
             added = await self._backend.add_search(
-                proposal.spec, name=proposal.name, chat_id=ctx.chat_id
+                proposal.spec, name=proposal.name, chat_id=ctx.chat_id, wish=proposal.wish
             )
             await self._answer(query, "")
             key = "bot.proposal.duplicate" if added.duplicate else "bot.proposal.added"

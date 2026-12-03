@@ -26,6 +26,9 @@ SearchState = Literal["ok", "waiting", "failing", "paused", "muted"]
 WatchResult = Literal["added", "exists", "unknown"]
 AiRequest = Literal["queued", "done", "not_configured", "budget_reached", "unknown_listing"]
 AiMode = Literal["off", "on_request", "every_match"]
+# Why `/zoek` has no proposal: no AI connected, today's AI budget spent, the model failed
+# or answered without words or a category.
+PlanProblem = Literal["not_configured", "budget_reached", "failed", "nothing"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +59,15 @@ class AddedSearch:
     name: str
     # Set when the same search already existed: nothing new was made.
     duplicate: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SearchIdea:
+    """A search the AI proposes for a description: the request (price included) and the
+    wish the AI then judges each find against."""
+
+    spec: SearchSpec
+    wish: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,8 +112,18 @@ class BotBackend(Protocol):
         """How many listings the search finds right now ("37 te koop"), or None if unknown."""
         ...
 
-    async def add_search(self, spec: SearchSpec, *, name: str, chat_id: int) -> AddedSearch:
-        """Start following a search, with its alerts going to this chat."""
+    async def add_search(
+        self, spec: SearchSpec, *, name: str, chat_id: int, wish: str | None = None
+    ) -> AddedSearch:
+        """Start following a search, with its alerts going to this chat. With a wish, the
+        AI adds its verdict to every find."""
+        ...
+
+    async def plan_search(
+        self, description: str, *, chat_id: int, language: str
+    ) -> SearchIdea | PlanProblem:
+        """Ask the AI for a search that finds what `description` says, on the site this
+        chat's postcode is in. Nothing is saved: the bot proposes it."""
         ...
 
     async def list_searches(self, chat_id: int) -> list[SearchSummary]: ...

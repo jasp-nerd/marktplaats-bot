@@ -17,6 +17,8 @@ from marktplaats_monitor.botctl.backend import (
     AiRequest,
     AiStatus,
     ChatInfo,
+    PlanProblem,
+    SearchIdea,
     SearchSummary,
     StatusReport,
     WatchResult,
@@ -53,6 +55,12 @@ class FakeBackend:
     )
     refuse_link: str | None = None
     ai: AiRequest = "queued"
+    plan: SearchIdea | PlanProblem = field(
+        default_factory=lambda: SearchIdea(
+            SearchSpec(site="nl", query="racefiets", ranges=("PriceCents:null:30000",)),
+            "Racefiets voor 1,80 m, tot € 300, geen damesfiets.",
+        )
+    )
 
     async def chat_access(self, chat_id: int, user_id: int | None) -> Access:
         owner = self.paired.get(chat_id)
@@ -79,9 +87,17 @@ class FakeBackend:
     async def count_matches(self, spec: SearchSpec) -> int | None:
         return 37 if spec.distance_m is None else 12
 
-    async def add_search(self, spec: SearchSpec, *, name: str, chat_id: int) -> AddedSearch:
-        self.calls.append(("add", spec, name, chat_id))
+    async def add_search(
+        self, spec: SearchSpec, *, name: str, chat_id: int, wish: str | None = None
+    ) -> AddedSearch:
+        self.calls.append(("add", spec, name, chat_id, wish))
         return AddedSearch(11, name)
+
+    async def plan_search(
+        self, description: str, *, chat_id: int, language: str
+    ) -> SearchIdea | PlanProblem:
+        self.calls.append(("plan", description, chat_id, language))
+        return self.plan
 
     async def list_searches(self, chat_id: int) -> list[SearchSummary]:
         return self.searches
@@ -427,6 +443,94 @@ async def test_a_link_marktplaats_refuses_says_why() -> None:
     harness = Harness(FakeBackend(refuse_link="no_words_or_category"))
     await harness.say("https://www.marktplaats.nl/l/")
     assert harness.last_text().startswith("Die zoekopdracht heeft geen zoekwoorden")
+
+
+# --- Describing a search ---------------------------------------------------------------
+
+
+async def test_a_described_search_is_proposed_with_its_wish() -> None:
+    harness = Harness()
+
+    await harness.say("/zoek racefiets voor 1,80 m, max 300 euro, geen damesfiets")
+
+    assert harness.last_text().splitlines()[:4] == [
+        "<b>racefiets</b>",
+        "Marktplaats · tot €\u00a0300 · heel Nederland",
+        "37 te koop op dit moment.",
+        "AI-oordeel op elke vondst, voor: "
+        "<i>Racefiets voor 1,80 m, tot € 300, geen damesfiets.</i>",
+    ]
+
+
+async def test_the_description_goes_to_the_ai_as_typed() -> None:
+    harness = Harness()
+
+    await harness.say("/find road bike up to 300 euros", lang="en")
+
+    assert ("plan", "road bike up to 300 euros", 100, "en") in harness.backend.calls
+
+
+async def test_a_described_search_is_followed_with_its_wish() -> None:
+    harness = Harness()
+    await harness.say("/zoek racefiets tot 300 euro")
+
+    await harness.press(data_of(harness.buttons(), "Volgen"))
+
+    [added] = [c for c in harness.backend.calls if c[0] == "add"]
+    assert added[4] == "Racefiets voor 1,80 m, tot € 300, geen damesfiets."
+
+
+async def test_a_described_search_is_not_followed_without_volgen() -> None:
+    harness = Harness()
+
+    await harness.say("/zoek racefiets tot 300 euro")
+
+    assert not [c for c in harness.backend.calls if c[0] == "add"]
+
+
+async def test_describe_without_words_explains_how() -> None:
+    harness = Harness()
+
+    await harness.say("/zoek")
+
+    assert harness.last_text().startswith("Beschrijf wat je zoekt na /zoek")
+
+
+async def test_describe_without_ai_says_where_to_turn_it_on() -> None:
+    harness = Harness(FakeBackend(plan="not_configured"))
+
+    await harness.say("/zoek racefiets")
+
+    assert harness.last_text() == (
+        "Daarvoor is AI nodig. Zet het aan in het dashboard, bij Instellingen, AI-oordeel."
+        "\nhttp://192.168.1.20:8080"
+    )
+
+
+@pytest.mark.parametrize(
+    ("problem", "start"),
+    [
+        ("budget_reached", "Het daglimiet voor AI is bereikt."),
+        ("failed", "De AI gaf geen antwoord."),
+        ("nothing", "Daar kon de AI geen zoekopdracht van maken."),
+    ],
+)
+async def test_describe_says_plainly_when_there_is_no_proposal(
+    problem: PlanProblem, start: str
+) -> None:
+    harness = Harness(FakeBackend(plan=problem))
+
+    await harness.say("/zoek iets")
+
+    assert harness.last_text().startswith(start)
+
+
+async def test_only_the_owner_can_describe_a_search_in_a_group() -> None:
+    harness = Harness()
+
+    await harness.say("/zoek racefiets", chat=GROUP, user=MEMBER)
+
+    assert not [c for c in harness.backend.calls if c[0] == "plan"]
 
 
 async def test_a_pasted_listing_is_offered_to_watch() -> None:
