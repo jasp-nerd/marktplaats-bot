@@ -1,0 +1,64 @@
+# marktplaats-monitor for CasaOS and ZimaOS. In the CasaOS dashboard: App Store, Custom Install,
+# then the import button, and paste this file. The same file is the starting point for a
+# pull request to a community store such as BigBear's (Apps/marktplaats-monitor/).
+name: marktplaats-monitor
+services:
+  app:
+    image: ghcr.io/jasp-nerd/marktplaats-monitor:latest
+    container_name: marktplaats-monitor
+    restart: unless-stopped
+    environment:
+      # CasaOS app folders usually belong to 1000:1000.
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Amsterdam
+      # The dashboard password. CasaOS opens the app from other devices on your network,
+      # and the dashboard shows your alert links, so it never runs without one here.
+      # Replace this example with any long random text before installing (the install
+      # dialog shows it under Environment variables). You type it once per browser.
+      MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN: "change-this-to-something-long-and-random"
+    volumes:
+      - /DATA/AppData/$AppID:/data
+    ports:
+      - "8090:8090"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_US: Time zone, for example Europe/Amsterdam
+        - container: MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN
+          description:
+            en_US: Dashboard password. Change it to something long and random
+      volumes:
+        - container: /data
+          description:
+            en_US: Your searches and alert settings
+      ports:
+        - container: "8090"
+          description:
+            en_US: Dashboard
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: app
+  author: jasp-nerd
+  developer: jasp-nerd
+  category: Utilities
+  icon: https://raw.githubusercontent.com/jasp-nerd/marktplaats-monitor/main/docs/media/icon.png
+  title:
+    en_US: marktplaats-monitor
+  tagline:
+    en_US: Alerts for new Marktplaats listings
+    nl_NL: Meldingen bij nieuwe Marktplaats-advertenties
+  description:
+    en_US: Get a message on Telegram, Discord or another app within seconds of a new listing on Marktplaats, 2dehands or 2ememain that matches your search. Not affiliated with Marktplaats or Adevinta.
+    nl_NL: Krijg binnen enkele seconden een bericht op Telegram, Discord of je telefoon als er iets nieuws op Marktplaats of 2dehands staat dat bij je zoekopdracht past. Niet verbonden aan Marktplaats of Adevinta.
+  port_map: "8090"
+  scheme: http
+  index: /

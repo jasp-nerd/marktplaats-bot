@@ -1,0 +1,578 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2472874493",
+    "title": "Elektrische Bakfiets met 2 accu\u2019s en oplader",
+    "description": "Te koop aangeboden: een elektrische bakfiets inclusief 2 accu's en de bijbehorende oplader. De fiets rijdt en remt erg goed, maar de status van de accu's is onbekend. De motor is door ",
+    "categorySpecificDescription": "Te koop aangeboden: een elektrische bakfiets inclusief 2 accu's en de bijbehorende oplader. De fiets rijdt en remt erg goed, maar de status van de accu's is onbekend. De motor is door een fietsenmaker nagekeken en volledig in orde bev...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "FAST_BID"
+    },
+    "location": {
+     "cityName": "Ermelo",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.31246121346,
+     "longitude": 5.6116560804057
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 9639822,
+     "sellerName": "Wit Hart",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 451,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Overige merken",
+      "values": [
+       "Overige merken"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "electric_bikes"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/43414eb3-3fa0-4788-88e2-27a486bf31d3?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 16
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b56584cb-0446-42d1-8688-40735a05dd7a?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 16
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2472874493-elektrische-bakfiets-met-2-accu-s-en-oplader"
+   },
+   {
+    "itemId": "m2472874605",
+    "title": "Gazelle Grenoble C7+ elektrische fiets - Zo goed als nieuw",
+    "description": "Te koop aangeboden: een zo goed als nieuwe gazelle grenoble c7+ elektrische fiets uit 2025. De fiets is slechts 1 jaar oud en heeft een zeer lage kilometerstand van slechts 584 km. Uitgerust met een k",
+    "categorySpecificDescription": "Te koop aangeboden: een zo goed als nieuwe gazelle grenoble c7+ elektrische fiets uit 2025. De fiets is slechts 1 jaar oud en heeft een zeer lage kilometerstand van slechts 584 km. Uitgerust met een krachtige en stille bosch active line plus middenmo...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 240000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Bussum",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.266619249901,
+     "longitude": 5.1687936654926
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 55607488,
+     "sellerName": "Makfiets",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 447,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerAddress",
+      "value": "Wilhelminaweg 8, 6951 BP Dieren, Nederland",
+      "values": [
+       "Wilhelminaweg 8, 6951 BP Dieren, Nederland"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "Info@gazelle.nl",
+      "values": [
+       "Info@gazelle.nl"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_ladies_bike",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1229
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1217
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-dames-damesfietsen/m2472874605-gazelle-grenoble-c7-elektrische-fiets-zo-goed-als-nieuw"
+   },
+   {
+    "itemId": "m2472874495",
+    "title": "jongens fietsje",
+    "description": "Jf",
+    "categorySpecificDescription": "Jf",
+    "thinContent": true,
+    "priceInfo": {
+     "priceCents": 3000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "'s-Gravenhage",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.049487344181,
+     "longitude": 4.2990073194805
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 61446040,
+     "sellerName": "Dave",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 455,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "wheelSize",
+      "value": "16 inch",
+      "values": [
+       "16 inch"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "bicycles_boys_bicycle"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/65971c98-8688-4b2a-9b1c-bf6b85b2e0b8?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e263969-6a37-4d02-95f8-ce5b065c8d8f?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-jongens/m2472874495-jongens-fietsje"
+   },
+   {
+    "itemId": "m2472874450",
+    "title": "oma fiets slot 2 sleutels",
+    "description": "Omaf",
+    "categorySpecificDescription": "Omaf",
+    "thinContent": true,
+    "priceInfo": {
+     "priceCents": 7500,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "'s-Gravenhage",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.049487344181,
+     "longitude": 4.2990073194805
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 61446040,
+     "sellerName": "Dave",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 461,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "bicycles_woman_omafiets"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8fa2ad57-4a69-4099-8148-332f1224935d?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 800,
+       "height": 389
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-dames-omafietsen/m2472874450-oma-fiets-slot-2-sleutels"
+   },
+   {
+    "itemId": "m2472874371",
+    "title": "GIANT ESCAPER DX LDS MONOLOOP\u200d\ufe0f \ud83d\ude4b\u200d\u2640\ufe0f DAMESFIETS\u200d\ufe0f",
+    "description": "Giant escaper dx lds monoloop \ud83d\ude4b\u200d\u2640\ufe0f damesfiets \u2705\ufe0fin goede staat \u20ac125 vaste prijs \u25b8framemaat m = 50cm \u25b8wielmaat 28 inch \u25b83x7 versnellingen \u25b8verende voorvork \u25b8aluminium frame \u25b8snelbinder \u25b8bikemate ",
+    "categorySpecificDescription": "Giant escaper dx lds monoloop \ud83d\ude4b\u200d\u2640\ufe0f damesfiets \u2705\ufe0fin goede staat \u20ac125 vaste prijs \u25b8framemaat m = 50cm \u25b8wielmaat 28 inch \u25b83x7 versnellingen \u25b8verende voorvork \u25b8aluminium frame \u25b8snelbinder \u25b8bikemate fietsmand \u25b8zonder gereedschap zijn het stuur snel ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 12500,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Heerlen",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 50.89989205261,
+     "longitude": 5.9586886644117
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 11182085,
+     "sellerName": "Reza",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 447,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "properties",
+      "value": "Versnellingen",
+      "values": [
+       "Versnellingen"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Giant",
+      "values": [
+       "Giant"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_ladies_bike",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e8f7b28e-0409-452f-b288-4ca29e8fb67c?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 548,
+       "height": 731
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7cd48a8c-5020-4861-b9b6-2f319e750899?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 548,
+       "height": 731
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-dames-damesfietsen/m2472874371-giant-escaper-dx-lds-monoloop-damesfiets"
+   }
+  ],
+  "topBlock": [],
+  "totalResultCount": 10,
+  "maxAllowedPageNumber": 1,
+  "correlationId": "abb3f0e3-ebb0-49c9-9dc9-a668d1e53e41"
+ }
+}

@@ -1,0 +1,7 @@
+# Made-up keys and a sample password in dashboard tests, from before they were marked
+# with gitleaks:allow. None is a real secret. Fingerprints: commit:file:rule:line.
+e04c1311d00efe31e6019373c2999527eb178030:tests/web_preview.py:generic-api-key:733
+e04c1311d00efe31e6019373c2999527eb178030:tests/integration/test_web_ai.py:generic-api-key:22
+e04c1311d00efe31e6019373c2999527eb178030:tests/integration/test_web_ai.py:generic-api-key:214
+e04c1311d00efe31e6019373c2999527eb178030:tests/integration/test_web_ai.py:generic-api-key:228
+e04c1311d00efe31e6019373c2999527eb178030:tests/integration/test_web_ai.py:generic-api-key:253

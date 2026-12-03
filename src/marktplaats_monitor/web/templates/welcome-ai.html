@@ -1,0 +1,39 @@
+{% extends "ob_base.html" %}
+{#
+  Step 4, optional: the AI verdict. Context: what partials/ai_providers.html takes
+  (ai, detected, key_presets, openrouter_url, command_example, form), plus
+    wish   the first search's wish text so far, or ""
+  "Overslaan" saves nothing; the alerts work fully without AI.
+#}
+{% import "partials/ai_providers.html" as aip with context %}
+{% block title %}{{ t("wizard.ai.title") }}{% endblock %}
+{% block action %}{{ url("welcome_ai") }}{% endblock %}
+{% block question %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.ai.h1") }}</h1>
+<p class="t-lead">{{ t("wizard.ai.lead") }}</p>
+<ul class="promises">
+  <li>{{ ui.icon("circle-check-big") }}<span><b>{{ t("wizard.ai.first") }}</b><small>{{ t("wizard.ai.first_why") }}</small></span></li>
+  <li>{{ ui.icon("circle-check-big") }}<span><b>{{ t("wizard.ai.cost") }}</b><small>{{ t("wizard.ai.cost_why") }}</small></span></li>
+</ul>
+{{ aip.providers() }}
+<div class="field">
+  <label class="label" for="ai-wish">{{ t("web.editor.wish") }} <small>{{ t("web.common.optional") }}</small></label>
+  <textarea class="textarea" id="ai-wish" name="wish" placeholder="{{ t('web.editor.wish_placeholder') }}">{{ wish or '' }}</textarea>
+  <p class="help">{{ t("web.editor.wish_help") }}</p>
+</div>
+{% endblock %}
+{% block back %}<a class="btn btn--ghost" href="{{ url('welcome_search') }}">{{ t("web.common.back") }}</a>{% endblock %}
+{% block hint %}<button class="btn btn--link" type="submit" form="ob-form" name="skip" value="1">{{ t("wizard.ai.skip") }}</button>{% endblock %}
+{% block field_class %}field-panel--mint{% endblock %}
+{% block field %}
+<p class="ob__say"><b>{{ t("wizard.ai.say_title") }}</b>{{ t("wizard.ai.say") }}</p>
+<div class="chatmock" aria-hidden="true">
+  <img src="{{ static('img/demo/racefiets.webp') }}" alt="">
+  <div class="chatmock__body">
+    <b>{{ 27500|money }} · {{ t("wizard.sample.title") }}</b>
+    <span>{{ t("wizard.sample.meta", km=4200|km) }}</span>
+    <span class="chatmock__ai">{{ t("wizard.sample.ai") }}</span>
+  </div>
+</div>
+{{ ui.rein("ai") }}
+{% endblock %}

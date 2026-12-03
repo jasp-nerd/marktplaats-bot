@@ -1,0 +1,139 @@
+{#
+  Shared building blocks. Import with: {% import "partials/macros.html" as ui with context %}
+  ("with context" so `t` and the filters know the page's language).
+#}
+
+{% macro icon(name, cls="") -%}
+<svg class="i {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{# Rein is decorative everywhere: the text next to him always says the same thing. Poses:
+   ai, alert, cheer, find, head, point, sleep, think, watch, wave, worried. #}
+{% macro rein(pose, cls="") -%}
+<img class="rein {{ cls }}" src="{{ static('img/rein/rein-' ~ pose ~ '.webp') }}" alt="" loading="lazy" decoding="async">
+{%- endmacro %}
+
+{# A search's health in one word: watching, quiet, stuck, stale, paused, blocked. #}
+{% macro status(st) -%}
+<span class="status status--{{ st }}">{{ t("web.status." ~ st) }}</span>
+{%- endmacro %}
+
+{# A search as a chip: s.color is its colour number (1 to 7), s.name its name. #}
+{% macro schip(s) -%}
+<span class="schip sc-{{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></span>
+{%- endmacro %}
+
+{% macro dest_logo(kind) -%}
+{%- set m = {"discord": "message-circle", "telegram": "send", "ntfy": "smartphone", "browser": "monitor", "apprise": "mail", "webhook": "webhook"} -%}
+<span class="dest__logo dest__logo--{{ kind }}">{{ icon(m.get(kind, "bell")) }}</span>
+{%- endmacro %}
+
+{% macro field_error(errors, key) -%}
+{% if errors and errors.get(key) %}<p class="help help--error" id="err-{{ key }}">{{ icon("circle-alert", "i-sm") }}<span>{{ errors[key] }}</span></p>{% endif %}
+{%- endmacro %}
+
+{% macro invalid(errors, key) -%}
+{% if errors and errors.get(key) %} aria-invalid="true" aria-describedby="err-{{ key }}"{% endif %}
+{%- endmacro %}
+
+{# A euro amount typed as "275" or "12,50". value is whole cents or None. #}
+{% macro euro_input(id, name, value, errors=None, placeholder="") -%}
+<span class="affix"><span class="affix__unit">€</span><input class="input num" id="{{ id }}" name="{{ name }}" inputmode="decimal" autocomplete="off" value="{{ value|amount }}" placeholder="{{ placeholder }}" data-money{{ invalid(errors, name) }}></span>
+{%- endmacro %}
+
+{#
+  The AI's word on a listing, as a chip. ai: {decision: "alert"|"maybe"|"skip"|None,
+  pending: bool}. A pending verdict says so; the alert itself never waits for it.
+#}
+{% macro ai_chip(ai) -%}
+{% if ai.pending %}<span class="badge badge--ai-wait">{{ icon("sparkles") }}{{ t("web.ai.pending") }}</span>
+{% elif ai.decision %}<span class="badge badge--ai-{{ ai.decision }}">{{ icon("sparkles") }}{{ t("web.ai.decision." ~ ai.decision) }}</span>{% endif %}
+{%- endmacro %}
+
+{#
+  The verdict's substance, folded under "Waarom?": the wish's requirements checked one by
+  one (met, unmet, or not in the listing), the model's reasons, red flags and the question
+  to ask. The summary line says how many requirements are met, so it is worth opening.
+#}
+{% macro ai_why(ai) -%}
+{%- set met = ai.requirements|selectattr("status", "equalto", "met")|list|length -%}
+<details class="why">
+  <summary>{{ t("web.ai.why") }}{% if ai.requirements %} <span class="t-3">{{ tn("web.ai.reqs_met", ai.requirements|length, met=met) }}</span>{% endif %}{{ icon("chevron-down", "i-sm") }}</summary>
+  {% if ai.requirements %}
+  <ul class="checks">
+    {% for r in ai.requirements %}<li class="checks__{{ r.status }}">{{ icon({"met": "check", "unmet": "x"}.get(r.status, "circle-help"), "i-sm") }}<span>{{ r.text }}</span><span class="sr-only">{{ t("web.ai.req." ~ r.status) }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if ai.reasons %}<ul class="why__list">{% for reason in ai.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+  {% if ai.red_flags or ai.ask_seller %}
+  <ul class="why__list">
+    {% for flag in ai.red_flags %}<li class="why__flag">{{ icon("triangle-alert", "i-sm") }}{{ t("alert.ai.red_flag", flag=flag) }}</li>{% endfor %}
+    {% if ai.ask_seller %}<li>{{ icon("message-circle", "i-sm") }}{{ t("alert.ai.ask", question=ai.ask_seller) }}</li>{% endif %}
+  </ul>
+  {% endif %}
+</details>
+{%- endmacro %}
+
+{#
+  One listing, as a Marktplaats-like row (or a tile in grid view; the CSS decides).
+  it: see the context contract at the top of index.html. Only id, item_id, title, url,
+  price_type, when and search are guaranteed; every other line disappears when missing,
+  and the row still reads as complete.
+#}
+{% macro listing(it, lazy=True, show_search=True) -%}
+<article class="lst{% if it.is_new %} is-fresh{% endif %}" data-item-id="{{ it.id }}" data-seller="{{ it.seller_id or '' }}" data-url="{{ it.url }}"{% if it.deal_pct %} data-deal{% endif %}>
+  <a class="lst__photo" href="{{ it.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+    {% if it.photo %}<img src="{{ it.photo }}" alt=""{% if lazy %} loading="lazy"{% endif %} decoding="async" referrerpolicy="no-referrer">
+    {% else %}<span class="ph">{{ icon("image", "i-lg") }}</span>{% endif %}
+    {% if it.photo_count and it.photo_count > 1 %}<span class="lst__count">{{ icon("image") }}{{ it.photo_count }}</span>{% endif %}
+    {% if it.is_new %}<span class="lst__flags"><span class="badge badge--new">{{ t("web.feed.new") }}</span></span>{% endif %}
+  </a>
+  <div class="lst__main">
+    <h3 class="lst__title"><a href="{{ it.url }}" target="_blank" rel="noopener">{{ it.title }}</a></h3>
+    {% if it.description %}<p class="lst__desc">{{ it.description }}</p>{% endif %}
+    {% if it.condition or it.delivery %}
+    <ul class="lst__facts">
+      {% if it.condition %}<li>{{ icon("tag") }}{{ it.condition }}</li>{% endif %}
+      {% if it.delivery %}<li>{{ icon("truck") }}{{ it.delivery }}</li>{% endif %}
+    </ul>
+    {% endif %}
+    <div class="lst__chips">
+      {% if show_search %}{{ schip(it.search) }}{% endif %}
+      {% if it.seller_business %}<span class="badge badge--biz">{{ icon("building-2") }}{{ t("web.feed.business") }}</span>{% else %}<span class="badge badge--muted">{{ t("web.feed.private") }}</span>{% endif %}
+      {% if it.promoted %}<span class="badge badge--top">{{ t("web.feed.promoted") }}</span>{% endif %}
+      {% if it.deal_pct %}<span class="badge badge--deal" title="{{ t('web.feed.deal_title', pct=it.deal_pct) }}">{{ icon("trending-down") }}{{ t("web.feed.deal", pct=it.deal_pct) }}</span>{% endif %}
+      {% if it.ai %}{{ ai_chip(it.ai) }}{% endif %}
+    </div>
+  </div>
+  <div class="lst__side">
+    <p class="lst__price">{{ it.price_cents|price(it.price_type) }}</p>
+    {% if it.old_price_cents %}<p class="lst__was">{{ it.old_price_cents|money }}</p>{% endif %}
+    <p class="lst__when"><time{% if it.found_at %} datetime="{{ it.found_at }}"{% endif %}>{{ it.when }}</time></p>
+    {% if it.city or it.distance_m is not none %}<p class="lst__where">{% if it.distance_m is not none %}{{ it.distance_m|km }}{% if it.city %}, {% endif %}{% endif %}{{ it.city or "" }}</p>{% endif %}
+    {% if it.seller_name %}<p class="lst__seller">{{ it.seller_name }}</p>{% endif %}
+    <div class="lst__actions">
+      <button class="btn btn--icon" type="button" data-act="save" aria-pressed="{{ 'true' if it.saved else 'false' }}" aria-label="{{ t('web.feed.save') }}" title="{{ t('web.feed.save') }}">{{ icon("heart") }}</button>
+      <button class="btn btn--icon" type="button" data-act="hide" aria-label="{{ t('web.feed.hide') }}" title="{{ t('web.feed.hide') }}">{{ icon("eye-off") }}</button>
+      <button class="btn btn--icon" type="button" data-menu="item-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{{ t('web.feed.more') }}" title="{{ t('web.feed.more') }}">{{ icon("ellipsis") }}</button>
+    </div>
+  </div>
+  {% if it.ai and it.ai.summary %}
+  <div class="lst__ai">
+    <p>{{ it.ai.summary }}{% if it.ai.fair_low_cents and it.ai.fair_high_cents %} <span class="t-3">{{ t("web.ai.fair_range", low=it.ai.fair_low_cents|money, high=it.ai.fair_high_cents|money) }}</span>{% endif %}</p>
+    {% if it.ai.requirements or it.ai.reasons or it.ai.red_flags or it.ai.ask_seller %}{{ ai_why(it.ai) }}{% endif %}
+  </div>
+  {% endif %}
+</article>
+{%- endmacro %}
+
+{#
+  A bar chart as SVG, so the heights are attributes rather than inline styles.
+  points: list of numbers; labels: same length, may be empty strings.
+#}
+{% macro bars(points, labels, title) -%}
+{%- set hi = (points|max) or 1 -%}
+{%- set n = points|length -%}
+<svg class="chart" viewBox="0 0 {{ n * 20 }} 100" preserveAspectRatio="none" role="img" aria-label="{{ title }}">
+  {% for p in points %}<rect x="{{ loop.index0 * 20 + 4 }}" y="{{ 100 - (p / hi * 96)|round(1) }}" width="12" height="{{ (p / hi * 96)|round(1) if p else 0.5 }}" rx="2"><title>{{ labels[loop.index0] }}: {{ p }}</title></rect>{% endfor %}
+</svg>
+{%- endmacro %}

@@ -1,0 +1,321 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2449848043",
+    "title": "Schilder gezocht Rotterdam Den Haag Utrecht Amsterdam",
+    "description": "Direct beschikbaar en laagste prijs garantie ! Dit zijn foto's die ik zelf heb genomen. Zie ook mijn revieuws ! Instagram voor video's: @verfdokters whatsapp : 06 20 77 18 31 hallo mar",
+    "categorySpecificDescription": "Direct beschikbaar en laagste prijs garantie ! Dit zijn foto's die ik zelf heb genomen. Zie ook mijn revieuws ! Instagram voor video's: @verfdokters whatsapp : 06 20 77 18 31 hallo marktplaats bezoeker , ik ben ricardo en ben al 14 ja...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "SEE_DESCRIPTION"
+    },
+    "location": {
+     "cityName": "Rotterdam",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.953509733255,
+     "longitude": 4.5322726700166
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 38764891,
+     "sellerName": "Verf dokter",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1214,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "service",
+      "value": "Garantie",
+      "values": [
+       "Garantie",
+       "Kleuradvies"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "Behangen",
+      "values": [
+       "Behangen",
+       "Binnenschilderwerk",
+       "Buitenschilderwerk",
+       "Decoratieschilderwerk"
+      ]
+     }
+    ],
+    "traits": [
+     "NO_COMMERCIAL_CONTENT",
+     "DAG_TOPPER_7DAYS",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM",
+     "DAG_TOPPER_28DAYS"
+    ],
+    "verticals": [
+     "painters",
+     "services_and_professionals"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2e6028d-216a-40d5-bacb-b8f10a6d2afd?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/85db7228-53c5-46f6-9e20-9f4b20eeef21?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 16
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/48700430-cd38-4e19-9f4a-426557b441db?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 913,
+       "height": 1600
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/dd61f9b5-33b2-4349-a2be-6b74767af613?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 499,
+       "height": 800
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/schilders-en-behangers/m2449848043-schilder-gezocht-rotterdam-den-haag-utrecht-amsterdam"
+   },
+   {
+    "itemId": "m2472802700",
+    "title": "leuke gezellige vrouwelijke schoonmaker gezocht",
+    "description": "Voor een gezellig en niet al te vies huis in ermelo zoeken wij een fijne schoonmaakster die ons komt verblijden met een schoon huis (-; het hele huis schoonmaken kost ongeveer 4 uurtjes, maar wij zijn",
+    "categorySpecificDescription": "Voor een gezellig en niet al te vies huis in ermelo zoeken wij een fijne schoonmaakster die ons komt verblijden met een schoon huis (-; het hele huis schoonmaken kost ongeveer 4 uurtjes, maar wij zijn ook al blij met iemand die bv 3 uurtjes p week ka...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 1750,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Ermelo",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.321244415663,
+     "longitude": 5.5742403859118
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 1941980,
+     "sellerName": "annerieke",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1637,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "DAG_TOPPER_28DAYS",
+     "PROFILE",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "cleaners_and_window_washers",
+     "services_and_professionals"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d003f068-589b-41ee-a6b2-f8bc6552be06?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 612,
+       "height": 481
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/schoonmakers-en-glazenwassers/m2472802700-leuke-gezellige-vrouwelijke-schoonmaker-gezocht"
+   },
+   {
+    "itemId": "m2451157671",
+    "title": "\ud83d\udd25 VAKMENSEN GEZOCHT? ZZP\u2019ER OP ZOEK NAAR WERK? NU GRATIS!",
+    "description": "Spoedjob.nl is er voor jou! En heel nederland \ud83d\ude80 de enige echte prikbord, via spoedjob.nl kom je snel en eenvoudig in contact met mensen en bedrijven die direct iemand nodig hebben voor een klus. Geen",
+    "categorySpecificDescription": "Spoedjob.nl is er voor jou! En heel nederland \ud83d\ude80 de enige echte prikbord, via spoedjob.nl kom je snel en eenvoudig in contact met mensen en bedrijven die direct iemand nodig hebben voor een klus. Geen eindeloos zoeken, maar gewoon kijken waar jouw va...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "SEE_DESCRIPTION"
+    },
+    "location": {
+     "cityName": "Beverwijk",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.469899865408,
+     "longitude": 4.6729764431082
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 23970133,
+     "sellerName": "Spoedjob",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": true
+    },
+    "categoryId": 1227,
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "Ook zonder kvk",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "MICROTIP",
+     "URL",
+     "NO_COMMERCIAL_CONTENT",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM",
+     "DAG_TOPPER_28DAYS"
+    ],
+    "verticals": [
+     "services_and_professionals",
+     "all_other_services"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bea62d0b-1660-48d9-94fc-1efd897a7fac?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 549,
+       "height": 544
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/6f0f5145-11f2-4942-a1ce-7aa2f3d37ca5?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 27,
+       "height": 50
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cb731e63-e7ac-4bcb-b057-9641627a233b?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 11,
+       "height": 20
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d43788c9-4f7d-44a3-810b-4f8a40a07cb8?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 437,
+       "height": 800
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/overige-diensten/m2451157671-vakmensen-gezocht-zzp-er-op-zoek-naar-werk-nu-gratis"
+   }
+  ],
+  "facets": [],
+  "totalResultCount": 30851
+ }
+}

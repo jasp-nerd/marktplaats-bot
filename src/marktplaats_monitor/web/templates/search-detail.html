@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{#
+  One search: how it is doing, what it found, and what it skipped and why.
+
+  Context (besides base.html's):
+    s          {id, name, color, status, why, summary, site_label, source_url (open on the
+               site), interval_s, paused, muted_until|None, sends_to, ai_mode, ai_wish|None,
+               rss_url|None}
+    numbers    {today, yesterday, week, typical_price_cents|None, sent_pct|None (share of the
+               last 7 days' new listings that got through the filters)}
+    days       [{label: "ma", count: int}] the last 14 days, oldest first
+    tab        "finds" | "skipped" | "health"
+    items      listings for the finds tab (macros.listing)
+    rejections [{when: str, title, url, reason: str (plain words), price_cents, price_type}]
+    reason_counts [(reason: str, n)] most common first
+    timeline   [{when: str, text: str, kind: "ok"|"warn"|"bad"}] recent health events
+    quiet_morning the "until the morning" mute button, worded for when it ends
+#}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url('searches') }}">{{ ui.icon("arrow-left", "i-sm") }}{{ t("web.nav.searches") }}</a>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1 row sc-{{ s.color }}"><i class="sdot"></i><span>{{ s.name }}</span></h1>
+    <p>{{ s.summary }} · {{ s.site_label }}</p>
+    <p class="row">{{ ui.status(s.status) }}<span class="t-sm">{{ s.why }}{% if s.muted_until %} {{ t("web.searches.muted", until=s.muted_until) }}{% endif %}</span></p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn--secondary btn--sm" href="{{ s.source_url }}" target="_blank" rel="noopener">{{ ui.icon("external-link", "i-sm") }}{{ t("web.detail.open_site") }}</a>
+    <form method="post" action="/searches/{{ s.id }}/pause"><input type="hidden" name="paused" value="{{ 'false' if s.paused else 'true' }}"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("play" if s.paused else "pause", "i-sm") }}{{ t("web.detail.resume") if s.paused else t("web.detail.pause") }}</button></form>
+    {% if s.muted_until %}
+    <form method="post" action="/searches/{{ s.id }}/mute"><button class="btn btn--secondary btn--sm" type="submit" name="for" value="off">{{ ui.icon("bell", "i-sm") }}{{ t("web.detail.unmute") }}</button></form>
+    {% else %}
+    <details class="pop">
+      <summary class="btn btn--secondary btn--sm">{{ ui.icon("bell-off", "i-sm") }}{{ t("web.detail.mute") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+      <form class="pop__panel" method="post" action="/searches/{{ s.id }}/mute">
+        <p class="t-sm">{{ t("web.detail.mute_help") }}</p>
+        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button>
+        <button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ quiet_morning }}</button>
+      </form>
+    </details>
+    {% endif %}
+    <form method="post" action="/searches/{{ s.id }}/duplicate"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("copy", "i-sm") }}{{ t("web.detail.duplicate") }}</button></form>
+    <form method="post" action="/searches/{{ s.id }}/delete" data-confirm="delete-confirm"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("trash-2", "i-sm") }}{{ t("web.common.delete") }}</button></form>
+    <a class="btn btn--primary btn--sm" href="{{ url('search_edit', id=s.id) }}">{{ ui.icon("pencil", "i-sm") }}{{ t("web.common.edit") }}</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><b class="num">{{ numbers.today|num }}</b><span>{{ t("web.detail.today") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.yesterday|num }}</b><span>{{ t("web.detail.yesterday") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.week|num }}</b><span>{{ t("web.detail.week") }}</span></div>
+  <div class="stat"><b class="num">{{ numbers.typical_price_cents|money if numbers.typical_price_cents is not none else "–" }}</b><span>{{ t("web.detail.typical") }}</span></div>
+</div>
+<div class="card card--pad mt-4">
+  <h2 class="t-h3">{{ t("web.detail.per_day") }}</h2>
+  {{ ui.bars(days|map(attribute="count")|list, days|map(attribute="label")|list, t("web.detail.per_day")) }}
+  <div class="chart-labels" aria-hidden="true"><span>{{ days[0].label if days else "" }}</span><span>{{ days[-1].label if days else "" }}</span></div>
+</div>
+{% if s.ai_wish %}<p class="notice notice--info mt-4">{{ ui.icon("sparkles") }}<span><b>{{ t("web.editor.wish") }}</b> {{ s.ai_wish }}</span></p>{% endif %}
+
+<nav class="tabs mt-6" aria-label="{{ s.name }}">
+  {% for key in ["finds", "skipped", "health"] %}<a href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ t("web.detail.tab_" ~ key) }}</a>{% endfor %}
+</nav>
+{% if tab == "skipped" %}
+  {% if numbers.sent_pct is not none %}<p class="t-sm">{{ t("web.detail.sent_pct", pct=numbers.sent_pct) }}</p>{% endif %}
+  {% if reason_counts %}<div class="chips">{% for reason, n in reason_counts %}<span class="chip">{{ reason }} <span class="t-3 num">{{ n|num }}</span></span>{% endfor %}</div>{% endif %}
+  {% if rejections %}
+  <table class="table mt-4">
+    <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th class="num">{{ t("web.feed.price") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
+    <tbody>{% for r in rejections %}<tr><td class="num">{{ r.when }}</td><td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a></td><td class="num">{{ r.price_cents|price(r.price_type) }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="mt-4">{{ t("web.detail.no_skipped") }}</p>{% endif %}
+{% elif tab == "health" %}
+  <ul class="timeline card card--pad">{% for e in timeline %}<li><time>{{ e.when }}</time><span class="status status--{{ {'ok': 'watching', 'warn': 'stuck', 'bad': 'blocked'}[e.kind] }}">{{ e.text }}</span></li>{% endfor %}</ul>
+  {% if s.rss_url %}<p class="mt-4 t-sm">{{ ui.icon("rss", "i-sm") }} {{ t("web.detail.rss") }} <span class="code">{{ s.rss_url }}</span></p>{% endif %}
+{% else %}
+  <div class="feed" id="feed">{% for it in items %}{{ ui.listing(it, show_search=False) }}{% endfor %}</div>
+  {% if not items %}<p>{{ t("web.detail.no_finds") }}</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block modals %}
+<dialog class="modal" id="delete-confirm" aria-labelledby="dc-title">
+  <div class="modal__head"><h2 class="t-h2" id="dc-title">{{ t("web.detail.delete_title", name=s.name) }}</h2></div>
+  <div class="modal__body"><p>{{ t("web.detail.delete_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--danger" type="button" data-confirm-go>{{ t("web.common.delete") }}</button></div>
+</dialog>
+{% endblock %}

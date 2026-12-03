@@ -1,52 +1,103 @@
-import json
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from marktplaats_monitor.models import Listing
-from marktplaats_monitor.parsing import PriceParts, PriceType
+from marktplaats_monitor.config import Settings
+from marktplaats_monitor.db import Database, Repo, apply_pending
+from marktplaats_monitor.marktplaats.models import Listing
+from marktplaats_monitor.marktplaats.transport import Method, Params, Response
+from marktplaats_monitor.telemetry import recorder
+from tests.fakes import listing
 
-FIXTURES = Path(__file__).parent / "fixtures"
+# What uvicorn reports for a browser on this computer. Starlette's test client says
+# "testclient", which is no address at all, and a dashboard listening beyond loopback
+# refuses any visitor it cannot place on a private network.
+LOCAL_CLIENT = ("127.0.0.1", 50000)
+
+
+class ScriptedTransport:
+    """Answers with whatever the test lined up, and records every request it was sent."""
+
+    def __init__(self, *responses: Response | Exception) -> None:
+        self.responses: list[Response | Exception] = list(responses)
+        self.requests: list[dict[str, Any]] = []
+
+    def queue(self, *responses: Response | Exception) -> None:
+        self.responses.extend(responses)
+
+    async def request(
+        self,
+        method: Method,
+        url: str,
+        *,
+        headers: dict[str, str],
+        params: Params | None = None,
+        follow_redirects: bool = False,
+    ) -> Response:
+        self.requests.append(
+            {
+                "method": method,
+                "url": url,
+                "headers": headers,
+                "params": params or [],
+                "follow": follow_redirects,
+            }
+        )
+        if not self.responses:
+            raise AssertionError(f"unexpected request to {url}")
+        answer = self.responses.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    async def aclose(self) -> None:
+        return None
+
+
+@pytest.fixture(autouse=True)
+def _no_usage_statistics_left_over() -> Iterator[None]:
+    """A test that switches recording on must not leave it on for the next one."""
+    yield
+    recorder.deactivate()
 
 
 @pytest.fixture
-def search_response() -> dict:
-    """The captured (trimmed, anonymised) /lrp/api/search payload."""
-    return json.loads((FIXTURES / "search_response.json").read_text(encoding="utf-8"))
+def transport() -> ScriptedTransport:
+    return ScriptedTransport()
 
 
-def make_listing(
-    item_id: str = "m1",
-    *,
-    cents: int | None = 10000,
-    title: str = "Test listing",
-    description: str = "desc",
-    price_type: PriceType = PriceType.FIXED,
-) -> Listing:
-    """Build a minimal :class:`Listing` for state/filter tests."""
-    if cents is None:
-        price = PriceParts("Bieden", 0.0, None, PriceType.BID)
-    else:
-        price = PriceParts(f"€ {cents / 100:.2f}", cents / 100, cents, price_type)
-    return Listing(
-        item_id=item_id,
-        title=title,
-        description=description,
-        url=f"https://link.marktplaats.nl/{item_id}",
-        price=price,
-        location="Amsterdam",
-        country="Nederland",
-        distance_meters=1000,
-        seller_name="Seller",
-        seller_verified=False,
-        posted_raw="Vandaag",
-        posted_at=None,
-        image_url="https://images.marktplaats.com/x.jpg",
-        condition="Gebruikt",
-        category_id=322,
+@pytest.fixture
+async def db(tmp_path: Path) -> AsyncIterator[Database]:
+    database = Database(tmp_path / "test.db")
+    await database.connect()
+    await apply_pending(database)
+    yield database
+    await database.close()
+
+
+@pytest.fixture
+def repo(db: Database) -> Repo:
+    return Repo(db)
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    return Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        db_path=tmp_path / "test.db",
+        poll_default_interval_s=60,
+        first_run_mode="silent",
+        # Pinned: the default is now this computer's own zone, and quiet-hours tests
+        # build their windows in UTC.
+        timezone="UTC",
     )
 
 
 @pytest.fixture
-def listing_factory():
-    return make_listing
+def make_listing() -> Callable[..., Listing]:
+    """Builds listings as a search row gives them (see tests/fakes.py)."""
+    return listing

@@ -1,0 +1,87 @@
+{% extends "ob_base.html" %}
+{#
+  Step 3: the first search, from a pasted link or from words.
+  Context (besides ob_base.html's):
+    mode     "link" | "words"
+    form     {url, query, postcode, distance_km (int|None), max_price_cents (int|None),
+              site ("nl"|"be-nl"|"be-fr")}
+    sites    [(key, label)] e.g. [("nl", "marktplaats.nl"), ("be-nl", "2dehands.be"), ...]
+    radii    [km, ...] the distances offered (Marktplaats' own: 3, 5, 10, 15, 25, 50, 75)
+    preview  see partials/preview.html, or None (the page script fills it in)
+#}
+{% set F = form or {} %}
+{% set E = errors or {} %}
+{% block title %}{{ t("wizard.search.title") }}{% endblock %}
+{% block action %}{{ url("welcome_search") }}{% endblock %}
+{% block form_attrs %} data-preview="#wizard-preview"{% if form and (form.url or form.query) %} data-preview-now{% endif %}{% endblock %}
+{% block question %}
+<h1 class="t-display" tabindex="-1" data-autofocus>{{ t("wizard.search.h1") }}</h1>
+<p class="t-lead">{{ t("wizard.search.lead") }}</p>
+<fieldset class="choices">
+  <legend class="sr-only">{{ t("wizard.search.how") }}</legend>
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="mode" value="link"{% if mode != "words" %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("link") }}</span>
+      <span class="choice__text"><span class="choice__title">{{ t("wizard.search.link") }}</span><span class="choice__desc">{{ t("wizard.search.link_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+    <div class="choice-panel">
+      <div class="field">
+        <label class="label" for="s-url">{{ t("wizard.search.url_label") }}</label>
+        <input class="input" id="s-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.marktplaats.nl/q/racefiets/" value="{{ F.url or '' }}"{{ ui.invalid(E, 'url') }}>
+        {% if E.url %}{{ ui.field_error(E, "url") }}{% else %}<p class="help">{{ t("wizard.search.url_help") }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="choice-group">
+    <label class="choice">
+      <input type="radio" name="mode" value="words"{% if mode == "words" %} checked{% endif %}>
+      <span class="choice__icon">{{ ui.icon("type") }}</span>
+      <span class="choice__text"><span class="choice__title">{{ t("wizard.search.words") }}</span><span class="choice__desc">{{ t("wizard.search.words_desc") }}</span></span>
+      <span class="choice__tick">{{ ui.icon("check") }}</span>
+    </label>
+    <div class="choice-panel stack">
+      <div class="field">
+        <label class="label" for="s-query">{{ t("wizard.search.query_label") }}</label>
+        <input class="input" id="s-query" name="query" type="text" autocomplete="off" placeholder="{{ t('wizard.search.query_placeholder') }}" value="{{ F.query or '' }}"{{ ui.invalid(E, 'query') }}>
+        {{ ui.field_error(E, "query") }}
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label class="label" for="s-postcode">{{ t("web.editor.postcode") }}</label>
+          <input class="input" id="s-postcode" name="postcode" type="text" autocomplete="postal-code" placeholder="1012 AB" value="{{ F.postcode or '' }}"{{ ui.invalid(E, 'postcode') }}>
+          {{ ui.field_error(E, "postcode") }}
+        </div>
+        <div class="field">
+          <label class="label" for="s-radius">{{ t("web.editor.radius") }}</label>
+          <select class="select" id="s-radius" name="distance_km">
+            <option value="">{{ t("web.editor.radius_any") }}</option>
+            {% for km in radii %}<option value="{{ km }}"{% if F.distance_km == km %} selected{% endif %}>{{ (km * 1000)|km }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="s-max">{{ t("wizard.search.max_price") }}</label>
+          {{ ui.euro_input("s-max", "max_price", F.max_price_cents, E) }}
+          {{ ui.field_error(E, "max_price") }}
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="s-site">{{ t("web.editor.site") }}</label>
+        <select class="select" id="s-site" name="site">
+          {% for key, label in sites %}<option value="{{ key }}"{% if F.site == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+</fieldset>
+{% endblock %}
+{% block back %}<a class="btn btn--ghost" href="{{ url('welcome_alerts') }}">{{ t("web.common.back") }}</a>{% endblock %}
+{% block hint %}{{ t("wizard.search.hint") }}{% endblock %}
+{% block field_class %}field-panel--orange{% endblock %}
+{% block field %}
+<div class="card card--pad preview-card" id="wizard-preview">
+  {% include "partials/preview.html" %}
+</div>
+{{ ui.rein("think") }}
+{% endblock %}

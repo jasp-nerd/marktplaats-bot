@@ -1,0 +1,340 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "adCore": {
+   "attributes": [
+    {
+     "id": 1203,
+     "key": "condition",
+     "name": "Conditie",
+     "values": [
+      {
+       "id": 32,
+       "name": "Gebruikt"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2518,
+     "key": "storage",
+     "name": "Opslagcapaciteit",
+     "values": [
+      {
+       "id": 13829,
+       "name": "1 TB"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 1214,
+     "key": "subscription",
+     "name": "Abonnement",
+     "values": [
+      {
+       "id": 6864,
+       "name": "Zonder abonnement"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 1213,
+     "key": "simlock",
+     "name": "Simlock",
+     "values": [
+      {
+       "id": 6862,
+       "name": "Zonder simlock"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 1212,
+     "key": "type",
+     "name": "Model",
+     "values": [
+      {
+       "id": 13823,
+       "name": "iPhone 13 Pro Max"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 1211,
+     "key": "color",
+     "name": "Kleur",
+     "values": [
+      {
+       "id": 13814,
+       "name": "Blauw"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 8,
+     "key": "delivery",
+     "name": "Levering",
+     "values": [
+      {
+       "id": 35,
+       "name": "Ophalen of Verzenden"
+      }
+     ],
+     "attributeType": "STRING"
+    }
+   ],
+   "carAttributes": [],
+   "urn": "m2472846477",
+   "title": "Apple iPhone 13 Pro Max - 1 TB - Blauw - Gebruikt",
+   "description": "Titel: iPhone 13 Pro Max 1TB \u2013 Schadevrij \u2013 Nette staat<br/><br/>Te koop aangeboden: mijn Apple iPhone 13 Pro Max met maar liefst 1 TB opslagruimte!<br/><br/>De telefoon is altijd netjes behandeld en verkeert in goede staat.<br/><br/>\ud83d\udcf1 Model: iPhone 13 Pro Max<br/>\ud83d\udcbe Opslag: 1 TB (1000 GB)<br/>\ud83d\udd0b Batterijconditie: 79%<br/>\u2728 Geen barsten of beschadigingen<br/>\u2705 Scherm heel<br/>\u2705 Geen bekende schade<br/><br/>De telefoon is klaar voor een nieuwe eigenaar!<br/><br/>Prijs: &euro;310<br/><br/>Ophalen of verzenden mogelijk. Bij serieuze interesse stuur gerust een berichtje!",
+   "categoryId": 1953,
+   "price": {
+    "priceAmount": 0,
+    "priceType": "FAST_BID",
+    "priceTypeLabel": "Bieden",
+    "initialMinimumBid": -1
+   },
+   "adAddress": {
+    "city": "Ouderkerk aan den IJssel",
+    "country": "Nederland",
+    "countryAbbreviation": "NL",
+    "zipCode": "2935AB",
+    "latitude": 51.935075204781,
+    "longitude": 4.6321705565926
+   },
+   "highlights": [],
+   "pictures": [
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2ea49a55-db42-4580-ad70-b681897a063a?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2ea49a55-db42-4580-ad70-b681897a063a?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2ea49a55-db42-4580-ad70-b681897a063a?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2ea49a55-db42-4580-ad70-b681897a063a?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2ea49a55-db42-4580-ad70-b681897a063a?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 901,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/57d5b4ea-46b8-4985-97de-45b4b82fb2b8?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/57d5b4ea-46b8-4985-97de-45b4b82fb2b8?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/57d5b4ea-46b8-4985-97de-45b4b82fb2b8?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/57d5b4ea-46b8-4985-97de-45b4b82fb2b8?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/57d5b4ea-46b8-4985-97de-45b4b82fb2b8?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 3,
+      "height": 4
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9927a8cf-b8a8-4c5a-bb0c-d5f7fdc246e7?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9927a8cf-b8a8-4c5a-bb0c-d5f7fdc246e7?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9927a8cf-b8a8-4c5a-bb0c-d5f7fdc246e7?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9927a8cf-b8a8-4c5a-bb0c-d5f7fdc246e7?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9927a8cf-b8a8-4c5a-bb0c-d5f7fdc246e7?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 901,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0ec5aec8-4b86-49a0-81ae-8980ab6fd5e7?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0ec5aec8-4b86-49a0-81ae-8980ab6fd5e7?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0ec5aec8-4b86-49a0-81ae-8980ab6fd5e7?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0ec5aec8-4b86-49a0-81ae-8980ab6fd5e7?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0ec5aec8-4b86-49a0-81ae-8980ab6fd5e7?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1282,
+      "height": 201
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e97fc727-4605-4bd3-a5d0-e3fd4b25f28f?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e97fc727-4605-4bd3-a5d0-e3fd4b25f28f?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e97fc727-4605-4bd3-a5d0-e3fd4b25f28f?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e97fc727-4605-4bd3-a5d0-e3fd4b25f28f?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e97fc727-4605-4bd3-a5d0-e3fd4b25f28f?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 9,
+      "height": 16
+     }
+    }
+   ],
+   "link": "https://link.marktplaats.nl/m2472846477",
+   "showBanner": true,
+   "traits": [
+    "PACKAGE_FREE"
+   ],
+   "buyersProtectionAllowed": true,
+   "largeItemShippingLogicalAllowed": false
+  },
+  "sellerInformation": {
+   "id": 48998178,
+   "name": "Shima",
+   "sellerTitle": "Shima",
+   "phoneNumberHidden": false,
+   "encryptedId": "41B46F2A94D809424D275E9672FB93D2",
+   "type": "CONSUMER",
+   "allowAsq": true,
+   "allow_asq": true,
+   "savedForUser": false,
+   "kycState": {
+    "_links": {
+     "describedby": {
+      "href": "https://api.marktplaats.nl/p2p-payment/v1/docs/kyc-state.html"
+     }
+    },
+    "merchantState": "CREATED",
+    "bankAccountState": "APPROVED",
+    "twoFactorVerificationState": "VERIFIED",
+    "contactVerificationState": "NOT_NEEDED_VERIFICATION",
+    "uboVerificationState": "NOT_NEEDED_VERIFICATION",
+    "tinVerificationState": "NOT_NEEDED_VERIFICATION",
+    "addressVerificationState": "NOT_NEEDED_VERIFICATION"
+   },
+   "reviewSummary": {
+    "averageScore": 3,
+    "numberOfReviews": 2
+   },
+   "activeSince": {
+    "timestamp": "2023-07-03T12:21:53.000+00:00",
+    "label": "3 jaar"
+   },
+   "responseData": {
+    "speed": 987,
+    "rate": 54,
+    "label": "Beantwoordt 54% van de berichten, meestal binnen 1 dag"
+   },
+   "hasProfile": false,
+   "profilePicture": {},
+   "savingSellerEnabled": false,
+   "is_verified": false,
+   "isFinanceAvailable": false,
+   "businessHours": {},
+   "totalAmountOfListings": 5,
+   "postCode": "2935AB",
+   "availableReviewSystems": [
+    "INTERNAL"
+   ]
+  },
+  "metaData": {
+   "viewAdCount": 28,
+   "adFavoritedCount": 1,
+   "adStatus": "ACTIVE",
+   "sortDateTime": "2026-12-02T20:44:37.000+00:00",
+   "startDateTime": "2026-12-02T20:44:37.000+00:00",
+   "adType": "OFFERED"
+  },
+  "flags": {
+   "editable": false,
+   "savingEnabled": true,
+   "savedAdForUser": false,
+   "allowBids": true,
+   "showExactLocation": true,
+   "allowUpcall": false,
+   "deletable": false,
+   "adFavoritedCountEnabled": true,
+   "hasCallTracking": false,
+   "isCarDealer": false,
+   "allowTradeInRequest": false,
+   "allowTestDriveRequest": false,
+   "hasAutomotiveExtendedAsq": false,
+   "hasMotorsAsq": false,
+   "shippable": true,
+   "requestForVipFeeds": false,
+   "requestRelevantItems": true,
+   "isBoosted": false,
+   "buyItNowEnabled": false,
+   "carsPersonalLoan": false,
+   "verifiedRefurbished": false,
+   "reserved": false,
+   "isPlusOrPremiumDealer": false,
+   "showSellerOtherItems": true
+  },
+  "bids": [
+   {
+    "id": 1567067530,
+    "value": 20000,
+    "date": "2026-12-02T23:23:22Z",
+    "user": {
+     "id": 60888770,
+     "nickname": "MoveOnUp"
+    }
+   }
+  ],
+  "currentMinimumBid": -1,
+  "shippingLabel": {
+   "labelText": "Verzenden vanaf \u20ac\u00a03,99",
+   "shouldShowMoreInfo": true,
+   "extendedLabels": {
+    "pickupPointLabel": {
+     "labelText": "Afhaalpunt via DHL vanaf \u20ac\u00a03,99",
+     "shouldShowMoreInfo": true
+    },
+    "homeDeliveryLabel": {
+     "labelText": "Thuisbezorgd via PostNL vanaf \u20ac\u00a06,95",
+     "shouldShowMoreInfo": true
+    }
+   },
+   "augmentedLabels": [
+    {
+     "shouldShowMoreInfo": false,
+     "carrierId": "budbee",
+     "labels": [
+      {
+       "label": "Afhaalpunt via Budbee voor",
+       "price": "\u20ac\u00a03,49",
+       "carrierName": "Budbee",
+       "deliveryMethod": "PICK_UP"
+      }
+     ]
+    },
+    {
+     "shouldShowMoreInfo": false,
+     "carrierId": "dhl-nl",
+     "labels": [
+      {
+       "label": "Afhaalpunt voor",
+       "price": "\u20ac\u00a04,29",
+       "carrierName": "DHL",
+       "deliveryMethod": "PICK_UP"
+      },
+      {
+       "label": "of thuis voor",
+       "price": "\u20ac\u00a06,59",
+       "carrierName": "DHL",
+       "deliveryMethod": "DELIVERY"
+      }
+     ]
+    },
+    {
+     "shouldShowMoreInfo": false,
+     "carrierId": "postnl",
+     "labels": [
+      {
+       "label": "Afhaalpunt voor",
+       "price": "\u20ac\u00a05,69",
+       "carrierName": "PostNL",
+       "deliveryMethod": "PICK_UP"
+      },
+      {
+       "label": "of thuis voor",
+       "price": "\u20ac\u00a06,69",
+       "carrierName": "PostNL",
+       "deliveryMethod": "DELIVERY"
+      }
+     ]
+    }
+   ]
+  },
+  "isFullyLoaded": true
+ }
+}

@@ -1,0 +1,26 @@
+{% extends "bare.html" %}
+{#
+  Sign in. Context: next (where to go after), error (message) or None,
+  from_env (the password comes from MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN), container (Docker).
+#}
+{% block title %}{{ t("web.login.title") }}{% endblock %}
+{% block content %}
+<div class="bare__card field-panel field-panel--blue">
+  {{ ui.rein("head", "rein--sm") }}
+  <form class="card card--pad stack" method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <h1 class="t-h1">{{ t("web.login.h1") }}</h1>
+    <p>{{ t("web.login.lead") }}</p>
+    <div class="field">
+      <label class="label" for="password">{{ t("web.login.password") }}</label>
+      <div class="affix"><input class="input" id="password" name="password" type="password" autocomplete="current-password"{% if error %} aria-invalid="true" aria-describedby="pw-err"{% endif %} autofocus><button class="btn btn--ghost btn--sm" type="button" data-reveal="password">{{ ui.icon("eye", "i-sm") }}{{ t("web.common.show_password") }}</button></div>
+      {% if error %}<p class="help help--error" id="pw-err">{{ ui.icon("circle-alert", "i-sm") }}<span>{{ error }}</span></p>{% endif %}
+    </div>
+    <button class="btn btn--primary btn--lg btn--block" type="submit">{{ t("web.login.submit") }}</button>
+    <details class="more">
+      <summary>{{ t("web.login.forgot") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+      <p class="t-sm">{% if from_env and container %}{{ t("web.login.forgot_env_docker") }}{% elif from_env %}{{ t("web.login.forgot_env") }}{% elif container %}{{ t("web.login.forgot_docker") }}{% else %}{{ t("web.login.forgot_local") }}{% endif %}</p>
+    </details>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "bare.html" %}
+{# Shown after Settings > Stop. Context: how_to_start (a sentence for this install). #}
+{% block title %}{{ t("web.stopped.title") }}{% endblock %}
+{% block content %}
+<section class="empty field-panel field-panel--blue" aria-labelledby="stopped-title">
+  <div class="empty__text">
+    <h1 class="t-h1" id="stopped-title">{{ t("web.stopped.h1") }}</h1>
+    <p class="t-lead">{{ t("web.stopped.lead") }}</p>
+    <p>{{ how_to_start }}</p>
+  </div>
+  {{ ui.rein("sleep", "rein--lg") }}
+</section>
+{% endblock %}

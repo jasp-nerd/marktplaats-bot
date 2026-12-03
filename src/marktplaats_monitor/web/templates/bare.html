@@ -1,0 +1,17 @@
+{% import "partials/macros.html" as ui with context %}
+{# Pages outside the app frame (sign in, stopped, errors before setup). Context: lang. #}
+<!doctype html>
+<html lang="{{ lang or default_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% endblock %} · marktplaats-monitor</title>
+  {% include "partials/head.html" %}
+</head>
+<body>
+{% include "partials/icons.svg" %}
+<main id="main" class="bare">{% block content %}{% endblock %}</main>
+{% set lang_links = True %}
+{% include "partials/footer.html" %}
+</body>
+</html>

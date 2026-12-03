@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{#
+  Status: is everything working, in plain words, and what it found lately.
+
+  Context (besides base.html's):
+    ok          bool: nothing needs the reader (Rein watches; otherwise Rein worries)
+    headline    one sentence: "De laatste check was 3 s geleden.", or the first problem
+    checks      [{key: "market"|"delivery"|"errors"|"ai", state: "ok"|"warn"|"bad",
+                  title: str, text: str, when: str|None}]  (the health cards)
+    sites       [{key ("nl"|"be-nl"|"be-fr"), label, state: "ok"|"warn"|"bad", text}]
+    searches    as on Vondsten: [{id, name, color, status, why, finds_today}]
+    budget      {used_per_s: float (as text), limit_per_s: int, text: str}
+    days        7 | 30 | 90
+    totals      {found, sent, delivered_pct|None, today}
+    per_day     [{label, count}] oldest first
+    per_place   [{name, kind, sent, failed}]
+#}
+{% block title %}{{ t("web.nav.status") }}{% endblock %}
+{% block content %}
+<section class="hero field-panel {{ 'field-panel--mint' if ok else 'field-panel--rose' }}">
+  <div class="hero__text">
+    <h1 class="t-h1">{{ t("web.status.ok_title") if ok else t("web.status.worried_title") }}</h1>
+    <p class="t-lead">{{ headline }}</p>
+  </div>
+  {{ ui.rein("watch" if ok else "worried", "rein--lg") }}
+</section>
+
+<div class="health">
+  {% for c in checks %}
+  <article class="hcard{% if c.state == 'warn' %} hcard--warn{% elif c.state == 'bad' %} hcard--bad{% endif %}">
+    <div class="hcard__head"><span class="hcard__icon">{{ ui.icon("check" if c.state == "ok" else "triangle-alert") }}</span><h2 class="t-h3">{{ c.title }}</h2></div>
+    <p class="t-sm">{{ c.text }}</p>
+    {% if c.when %}<p class="t-xs t-3">{{ c.when }}</p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+<section class="mt-6">
+  <div class="card__head"><h2 class="t-h2">{{ t("web.status.sites") }}</h2>
+    <form method="post" action="/api/diagnose" data-json="1"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("refresh-cw", "i-sm") }}{{ t("web.status.check_now") }}</button></form></div>
+  <div class="card card--pad">
+    {% for site in sites %}<div class="setting"><span class="setting__text"><b>{{ site.label }}</b><span>{{ site.text }}</span></span><span class="status status--{{ {'ok': 'watching', 'warn': 'stuck', 'bad': 'blocked'}[site.state] }} setting__control">{{ t("web.status.site_" ~ site.state) }}</span></div>{% endfor %}
+    <p class="t-sm mt-4">{{ budget.text }}</p>
+  </div>
+</section>
+
+<section class="mt-6">
+  <h2 class="t-h2">{{ t("web.nav.searches") }}</h2>
+  <div class="card card--pad mt-4">
+    {% for s in searches %}<a class="setting sc-{{ s.color }}" href="{{ url('search_detail', id=s.id) }}"><span class="setting__text"><b class="row"><i class="sdot"></i>{{ s.name }}</b><span>{{ s.why }}</span></span><span class="setting__control">{{ ui.status(s.status) }}</span></a>{% else %}<p>{{ t("web.feed.none_title") }}</p>{% endfor %}
+  </div>
+</section>
+
+<section class="mt-6">
+  <div class="card__head">
+    <h2 class="t-h2">{{ t("web.status.stats") }}</h2>
+    <form method="get"><label class="sr-only" for="days">{{ t("web.status.period") }}</label><select class="chip chip--select" id="days" name="days" data-autosubmit>{% for d in [7, 30, 90] %}<option value="{{ d }}"{% if days == d %} selected{% endif %}>{{ t("web.status.last_days", n=d) }}</option>{% endfor %}</select></form>
+  </div>
+  <div class="stats">
+    <div class="stat"><b class="num">{{ totals.found|num }}</b><span>{{ t("web.status.found") }}</span></div>
+    <div class="stat"><b class="num">{{ totals.today|num }}</b><span>{{ t("web.detail.today") }}</span></div>
+    <div class="stat"><b class="num">{{ totals.sent|num }}</b><span>{{ t("web.status.sent") }}</span></div>
+    <div class="stat"><b class="num">{{ (totals.delivered_pct ~ "%") if totals.delivered_pct is not none else "–" }}</b><span>{{ t("web.status.delivered") }}</span></div>
+  </div>
+  <div class="card card--pad mt-4">
+    <h3 class="t-h3">{{ t("web.detail.per_day") }}</h3>
+    {{ ui.bars(per_day|map(attribute="count")|list, per_day|map(attribute="label")|list, t("web.detail.per_day")) }}
+    <div class="chart-labels" aria-hidden="true"><span>{{ per_day[0].label if per_day else "" }}</span><span>{{ per_day[-1].label if per_day else "" }}</span></div>
+  </div>
+  {% if per_place %}
+  <table class="table mt-4">
+    <thead><tr><th>{{ t("web.alerts.place") }}</th><th class="num">{{ t("web.status.sent") }}</th><th class="num">{{ t("web.status.failed") }}</th></tr></thead>
+    <tbody>{% for p in per_place %}<tr><td>{{ p.name }} <span class="t-3">{{ t("web.alerts.kind." ~ p.kind) }}</span></td><td class="num">{{ p.sent|num }}</td><td class="num">{{ p.failed|num }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

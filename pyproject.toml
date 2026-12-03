@@ -1,63 +1,176 @@
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
 [project]
 name = "marktplaats-monitor"
-version = "1.0.0"
-description = "Self-hosted Marktplaats listing monitor with multi-service notifications (Apprise) and configurable saved searches."
+version = "2.0.0"
+description = "Free, self-hosted Marktplaats monitor: alerts within seconds of new Marktplaats, 2dehands and 2ememain listings on Telegram, Discord, ntfy or email, with a web dashboard, a Telegram bot and an optional AI verdict."
 readme = "README.md"
-requires-python = ">=3.11"
-license = { file = "LICENSE" }
-authors = [{ name = "jasp-nerd" }]
-keywords = ["marktplaats", "scraper", "monitor", "notifications", "apprise", "discord"]
+requires-python = ">=3.13"
+license = "MIT"
+authors = [{ name = "marktplaats-monitor contributors" }]
+keywords = [
+    "marktplaats", "marktplaats-monitor", "marktplaats-alert", "marktplaats-melding",
+    "marktplaats-bot", "marktplaats-telegram-bot", "marktplaats-scraper", "2dehands", "2ememain",
+    "second-hand", "tweedehands", "monitor", "notifier", "telegram", "discord", "ntfy",
+    "self-hosted", "openrouter", "ollama",
+]
 classifiers = [
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
+    "Environment :: Web Environment",
+    "Framework :: AsyncIO",
+    "Framework :: FastAPI",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
+    "Natural Language :: Dutch",
+    "Natural Language :: English",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Chat",
+    "Topic :: Home Automation",
     "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Office/Business",
 ]
 dependencies = [
-    "requests>=2.31.0",
-    "python-dotenv>=1.0.0",
-    "apprise>=1.7.0",
-    "PyYAML>=6.0.1",
+    "httpx[brotli,http2,zstd]>=0.28",
+    "aiosqlite>=0.20",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "structlog>=25.1",
+    # zoneinfo needs a time zone database; Windows and slim containers have none.
+    "tzdata>=2025.2",
+    # Where the database goes outside a container: the platform's per-user data folder.
+    "platformdirs>=4.3",
+    # The dashboard is on by default, so its server is a core dependency, not an extra.
+    # python-multipart is what lets FastAPI read the dashboard's form posts.
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    # Email, and the long tail of services (Slack, Pushover, Gotify, Matrix, Signal, Home
+    # Assistant...) through one URL each. A core dependency so email works out of the box.
+    "apprise>=2.1",
+    # The QR code `marktplaats-monitor address` prints, for opening the dashboard on a phone from
+    # a Raspberry Pi or server with no screen. Pure Python, no dependencies.
+    "segno>=1.6",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
-    "ruff>=0.5.0",
-    "black>=24.0.0",
-]
+# TLS impersonation, only needed if plain httpx starts getting blocked.
+# Kept optional because curl_cffi ships compiled wheels that complicate ARM installs.
+impersonate = ["curl_cffi>=0.7"]
 
 [project.scripts]
 marktplaats-monitor = "marktplaats_monitor.cli:main"
 
 [project.urls]
-Repository = "https://github.com/jasp-nerd/marktplaats-monitor"
+Homepage = "https://github.com/jasp-nerd/marktplaats-monitor"
+Source = "https://github.com/jasp-nerd/marktplaats-monitor"
+Documentation = "https://github.com/jasp-nerd/marktplaats-monitor/tree/main/docs"
+Changelog = "https://github.com/jasp-nerd/marktplaats-monitor/blob/main/CHANGELOG.md"
+Issues = "https://github.com/jasp-nerd/marktplaats-monitor/issues"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "coverage[toml]>=7.6",
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "deptry>=0.21",
+    "vulture>=2.14",
+    "httpx2>=2.10.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The source archive is for building and testing the package; deploy templates,
+# screenshots and demo tooling live in the repository only.
+[tool.hatch.build.targets.sdist]
+exclude = ["/deploy", "/docs/media", "/scripts", "/.github"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["marktplaats_monitor"]
-# Vendored category JSON must ship in the wheel even if a broad .gitignore
-# pattern would otherwise exclude it.
-artifacts = ["marktplaats_monitor/data/*.json", "marktplaats_monitor/data/VENDOR.md"]
+packages = ["src/marktplaats_monitor"]
 
 [tool.ruff]
-target-version = "py311"
 line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W", "UP", "B", "SIM"]
-ignore = ["E501"]  # line length handled by black
+select = [
+    "E", "W",    # pycodestyle
+    "F",         # pyflakes
+    "I",         # isort
+    "N",         # pep8-naming
+    "UP",        # pyupgrade
+    "B",         # bugbear
+    "C4",        # comprehensions
+    "SIM",       # simplify
+    "ASYNC",     # async correctness (blocking calls in coroutines)
+    "BLE",       # blind except
+    "ARG",       # unused arguments
+    "ERA",       # commented-out code
+    "C90",       # mccabe complexity
+    "PL",        # pylint subset
+    "RUF",
+]
+ignore = [
+    "PLR0913",  # many arguments: senders and builders legitimately take several
+]
 
-[tool.black]
-target-version = ["py311"]
-line-length = 100
+[tool.ruff.lint.per-file-ignores]
+# Tests may use assert-heavy, longer, less-abstract code.
+"tests/**" = ["PLR2004", "ARG001", "ARG002"]
+# A route table and a command table are long and branchy by nature. Splitting them to
+# satisfy a complexity metric would scatter related handlers across files for no gain.
+"src/marktplaats_monitor/web/server.py" = ["C901", "PLR0915", "PLR0917", "PLR0913"]
+"src/marktplaats_monitor/cli/*.py" = ["C901", "PLR0911", "PLR0912"]
+# One send attempt has several distinct outcomes — delivered, paused, gone, retry, gave
+# up — and each needs its own early exit. Splitting them would hide the flow, not clarify it.
+"src/marktplaats_monitor/deliver/dispatcher.py" = ["C901", "PLR0911"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests", "scripts"]
+warn_unreachable = true
+enable_error_code = ["redundant-expr", "possibly-undefined", "truthy-bool"]
+
+[[tool.mypy.overrides]]
+module = ["curl_cffi.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers --strict-config"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["src/marktplaats_monitor"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.deptry]
+known_first_party = ["marktplaats_monitor"]
+
+[tool.deptry.per_rule_ignores]
+# curl_cffi is imported lazily behind a config flag; python-multipart and jinja2 are loaded
+# by FastAPI and Starlette, and tzdata by zoneinfo, never imported by name.
+DEP002 = ["tzdata", "curl_cffi", "python-multipart", "jinja2"]
+
+[tool.vulture]
+min_confidence = 80
+paths = ["src"]
+# Required by the context-manager protocol whether or not we look at them.
+ignore_names = ["exc_type", "exc", "tb"]

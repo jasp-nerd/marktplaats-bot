@@ -1,0 +1,16 @@
+{#
+  One sample alert ("what it looks like"), from web/sample_alert.py. Context: a {kind,
+  name, photos, lines (Discord: [{html, small}]), html (others), buttons: [[label]]}, lang.
+  The text arrives escaped with only plain formatting tags let back in, so it is safe to
+  mark as such here.
+#}
+<div class="sample sample--{{ a.kind }}">
+  <div class="sample__who"><img src="{{ static('img/rein/rein-head.webp') }}" alt=""><b>{{ a.name }}</b><small>{{ t("web.time.just_now") }}</small></div>
+  <div class="sample__msg">
+    {% if a.kind == "telegram" and a.photos %}<div class="sample__photos">{% for p in a.photos %}<img src="{{ p }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endfor %}</div>{% endif %}
+    {% if a.kind == "discord" %}
+    {% for line in a.lines %}<p{% if line.small %} class="sample__small"{% endif %}>{{ line.html|safe }}</p>{% if loop.first and a.photos %}<div class="sample__photos">{% for p in a.photos %}<img src="{{ p }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endfor %}</div>{% endif %}{% endfor %}
+    {% else %}<p>{{ a.html|safe }}</p>{% endif %}
+  </div>
+  {% for row in a.buttons if row %}<div class="sample__btns">{% for b in row %}<span>{{ b }}</span>{% endfor %}</div>{% endfor %}
+</div>

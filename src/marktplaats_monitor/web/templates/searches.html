@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{#
+  Zoekopdrachten: one row per search, with a switch, today's count, a health sentence and
+  the newest thumbnails, so it is plain at a glance that each one finds the right things.
+
+  Context (besides base.html's):
+    searches   list of {id, name, color (1-7), status (see macros.status), why: str,
+               summary: str (what it asks, in one line: "racefiets · tot € 300 · 25 km van 1012"),
+               site_label: "marktplaats.nl", interval_s, finds_today, paused: bool,
+               muted_until: str|None ("tot 15:30"), sends_to: str ("Telegram, Discord" or
+               "Overal"), thumbs: [photo url] (at most 4), ai: bool (AI mode is on)}
+#}
+{% block title %}{{ t("web.nav.searches") }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.nav.searches") }}</h1>
+    <p>{{ t("web.searches.lead") }}</p>
+  </div>
+  <div class="btn-row">
+    {% if searches|length > 5 %}<label class="sr-only" for="s-filter">{{ t("web.searches.filter") }}</label><input class="input" id="s-filter" type="search" placeholder="{{ t('web.searches.filter') }}" data-search-filter>{% endif %}
+    <a class="btn btn--primary" href="{{ url('search_new') }}">{{ ui.icon("plus") }}{{ t("web.nav.new_search") }}</a>
+  </div>
+</div>
+<div class="slist" data-searches>
+  {% for s in searches %}
+  <article class="srow sc-{{ s.color }}{% if s.paused %} is-paused{% endif %}" data-id="{{ s.id }}" data-name="{{ s.name }}">
+    <span class="srow__bar" aria-hidden="true"></span>
+    <div class="srow__main">
+      <div class="row"><a class="srow__name" href="{{ url('search_detail', id=s.id) }}">{{ s.name }}</a>{{ ui.status(s.status) }}{% if s.ai %}<span class="badge badge--ai-alert">{{ ui.icon("sparkles") }}AI</span>{% endif %}</div>
+      <p class="srow__line"><span>{{ ui.icon("search") }}{{ s.summary }}</span><span>{{ ui.icon("globe") }}{{ s.site_label }}</span><span>{{ ui.icon("timer") }}{{ t("web.editor.every_s", n=s.interval_s) if s.interval_s < 60 else t("web.editor.every_min", n=s.interval_s // 60) }}</span><span>{{ ui.icon("bell") }}{{ s.sends_to }}</span></p>
+      <p class="srow__why">{{ s.why }}{% if s.muted_until %} {{ t("web.searches.muted", until=s.muted_until) }}{% endif %}</p>
+      {% if s.thumbs %}<div class="thumbs" aria-hidden="true">{% for p in s.thumbs %}<img src="{{ p }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endfor %}</div>{% endif %}
+    </div>
+    <div class="srow__side">
+      <p class="srow__today"><b class="num">{{ s.finds_today|num }}</b>{{ t("web.searches.today") }}</p>
+      <div class="row">
+        <a class="btn btn--icon btn--sm" href="{{ url('search_edit', id=s.id) }}" aria-label="{{ t('web.common.edit') }} {{ s.name }}" title="{{ t('web.common.edit') }}">{{ ui.icon("pencil", "i-sm") }}</a>
+        <input class="switch" type="checkbox" role="switch" aria-label="{{ t('web.searches.running', name=s.name) }}"{% if not s.paused %} checked{% endif %} data-pause-toggle>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+  <a class="add-card" href="{{ url('search_new') }}">{{ ui.icon("plus") }}<span>{{ t("web.searches.add") }}</span></a>
+</div>
+{% if not searches %}
+<p class="mt-4">{{ t("web.searches.empty") }}</p>
+{% endif %}
+{% endblock %}

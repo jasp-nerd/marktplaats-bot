@@ -1,15 +1,78 @@
 services:
-  monitor:
-    build: .
-    image: marktplaats-monitor:latest
+  marktplaats-monitor:
+    # `latest` is the newest release. `edge` follows the main branch: newer, less tested.
+    image: ghcr.io/jasp-nerd/marktplaats-monitor:latest
+    # To run your own build instead of the published image, comment out `image:` above
+    # and uncomment this:
+    # build: .
+    container_name: marktplaats-monitor
     restart: unless-stopped
-    env_file: .env
+    environment:
+      # Times in the dashboard, quiet hours and the log use this. Pick yours from
+      # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      TZ: Europe/Amsterdam
+      # Everything else runs on defaults. To change a setting, uncomment its line, then
+      # run `docker compose up -d` (a plain restart does not pick up changes). Every
+      # setting is listed in docs/configuration.md. A few you may want:
+      # MARKTPLAATS_MONITOR_TELEGRAM_BOT_TOKEN: "123456:your-token-from-BotFather"
+      # A password for the dashboard. Needed before you open it to other devices:
+      # MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN: "something-long-and-random"
+      # Where the dashboard is reached from elsewhere; it becomes the link in alerts:
+      # MARKTPLAATS_MONITOR_WEB_PUBLIC_URL: "https://finds.example.org"
+      # Extra names the dashboard answers to, besides IP addresses and nas.local-style names:
+      # MARKTPLAATS_MONITOR_WEB_ALLOWED_HOSTS: "finds.example.org"
+      # Who owns the files in /data. Leave these alone with the named volume below. If you
+      # swap it for a folder on your disk, set them to that folder's owner: run `id` on
+      # the host to see yours (Unraid: 99 and 100, Synology: usually 1026 and 100).
+      # PUID: "10001"
+      # PGID: "10001"
     volumes:
-      # Your config (edit locally, mounted read-only)
-      - ./config.yaml:/app/config.yaml:ro
-      # Persisted SQLite state across restarts/upgrades
-      - mp_data:/app/data
-    command: ["run"]
+      - marktplaats-monitor-data:/data
+      # A folder next to this file instead, easier to back up (set PUID/PGID above):
+      # - ./data:/data
+    ports:
+      # The dashboard, reachable from this machine only. To open it from your phone,
+      # set a password in the dashboard's Settings first (or MARKTPLAATS_MONITOR_WEB_AUTH_TOKEN),
+      # then change this to "8090:8090". It shows your webhook URLs.
+      - "127.0.0.1:8090:8090"
+    # Lets the app find Ollama or LM Studio running on this machine (for the AI verdict).
+    # Docker Desktop knows this name already; on Linux this line provides it.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Nothing in here writes outside /data, so the rest of the filesystem can stay
+    # read-only.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      # Only read by the optional auto-updater at the bottom of this file.
+      com.centurylinklabs.watchtower.enable: "true"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional automatic updates. The dashboard already tells you when a new version is out,
+  # and `docker compose pull && docker compose up -d` installs it. If you would rather it
+  # happened by itself, start with:
+  #
+  #   docker compose --profile autoupdate up -d
+  #
+  # This is the maintained fork of Watchtower (the original was archived in December 2025).
+  # It needs the Docker socket, which amounts to root on this machine, so it stays off
+  # unless you ask for it. It only updates containers carrying the label above.
+  watchtower:
+    image: nickfedor/watchtower:latest
+    profiles: ["autoupdate"]
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Amsterdam
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --label-enable --cleanup --schedule "0 0 4 * * *"
 
 volumes:
-  mp_data:
+  marktplaats-monitor-data:

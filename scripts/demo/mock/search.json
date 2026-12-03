@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {"content-type": "application/json"},
+  "body": {
+    "listings": [],
+    "topBlock": [],
+    "totalResultCount": 0,
+    "maxAllowedPageNumber": 0,
+    "correlationId": "00000000-0000-4000-8000-000000000000"
+  }
+}

@@ -1,0 +1,54 @@
+{% import "partials/macros.html" as ui with context %}
+{#
+  App-wide banners above the top bar. At most one of offline / slowed down / update, in that
+  order; offline is shown by the page script when the live stream drops.
+  blocked: {site: "marktplaats.nl", searches: int, for: str|None, long: bool}
+  update: see core.update_offer ({version, notes, can_upgrade, restarts, command, hint, status})
+#}
+{% macro offline() -%}
+<div class="banner banner--ink" role="status" id="offline-banner" hidden>
+  <div class="container banner__row">
+    {{ ui.icon("wifi-off") }}
+    <p class="banner__text"><b>{{ t("web.banner.offline_title") }}</b> {{ t("web.banner.offline_body") }}</p>
+    <button class="btn btn--secondary btn--sm" type="button" data-reload>{{ t("web.common.reload") }}</button>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro blocked(info) -%}
+<div class="banner banner--warn" role="status">
+  <div class="container banner__row">
+    {{ ui.icon("hourglass") }}
+    <p class="banner__text"><b>{{ t("web.banner.blocked_title", site=info.site) }}</b> {{ tn("web.banner.blocked_wait", info.searches) }} {% if info.long %}{{ t("web.banner.blocked_long", duration=info["for"]) }}{% else %}{{ t("web.banner.blocked_short") }}{% endif %}</p>
+    <a class="btn btn--secondary btn--sm" href="{{ url('status') }}">{{ t("web.banner.blocked_more") }}</a>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro update(info) -%}
+{% set st = info.status %}
+<div class="banner banner--info" role="status" data-update="{{ info.version }}"{% if st.phase != "idle" %} data-update-busy="{{ st.boot }}"{% endif %}>
+  <div class="container banner__row">
+    {{ ui.icon("download") }}
+    {% if info.can_upgrade %}
+    <p class="banner__text" data-update-text>{% if st.message %}{{ st.message }}{% else %}<b>{{ t("web.banner.update_title", version=info.version) }}</b> {{ t("web.banner.update_restarts") if info.restarts else t("web.banner.update_manual_restart") }}{% endif %}</p>
+    <button class="btn btn--primary btn--sm" type="button" data-update-now{% if st.phase in ("upgrading", "restarting", "installed") %} hidden{% endif %}>{{ t("web.common.try_again") if st.phase == "failed" else t("web.banner.update_now") }}</button>
+    {% else %}
+    <p class="banner__text"><b>{{ t("web.banner.update_title", version=info.version) }}</b> {{ info.hint }} <span class="code">{{ info.command }}</span></p>
+    <button class="btn btn--icon btn--sm" type="button" data-copy="{{ info.command }}" aria-label="{{ t('web.common.copy') }}">{{ ui.icon("copy", "i-sm") }}</button>
+    {% endif %}
+    <a class="btn btn--secondary btn--sm" href="{{ info.notes }}" target="_blank" rel="noopener">{{ t("web.banner.whats_new") }}</a>
+    <button class="btn btn--icon btn--sm" type="button" aria-label="{{ t('web.banner.update_dismiss') }}" data-dismiss-update>{{ ui.icon("x", "i-sm") }}</button>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro exposed() -%}
+<div class="banner banner--danger" role="alert">
+  <div class="container banner__row">
+    {{ ui.icon("lock") }}
+    <p class="banner__text"><b>{{ t("web.banner.exposed_title") }}</b> {{ t("web.banner.exposed_body") }}</p>
+    <a class="btn btn--secondary btn--sm" href="{{ url('settings') }}#access">{{ t("web.banner.exposed_how") }}</a>
+  </div>
+</div>
+{%- endmacro %}

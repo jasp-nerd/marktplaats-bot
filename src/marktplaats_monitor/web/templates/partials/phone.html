@@ -1,0 +1,12 @@
+{% import "partials/macros.html" as ui with context %}
+{# Where a phone can open the dashboard: a code to scan and the addresses to type.
+   phone: [address, ...] (core.phone_addresses), first one in the QR. #}
+{% macro addresses(phone) -%}
+<div class="qr-row">
+  <div class="qr" data-qr="{{ phone[0] }}" aria-hidden="true"></div>
+  <div class="stack">
+    <p>{{ t("web.phone.scan") }}</p>
+    <p class="t-sm">{{ t("web.phone.or_type") }} {% for address in phone %}<span class="code">{{ address }}</span>{% if not loop.last %} {{ t("web.common.or") }} {% endif %}{% endfor %}</p>
+  </div>
+</div>
+{%- endmacro %}

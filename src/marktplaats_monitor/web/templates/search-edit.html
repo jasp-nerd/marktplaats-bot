@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{#
+  The search editor: new or existing. Field names are rules.SearchFilters / SearchDraft's own,
+  so the form maps onto the model field for field.
+
+  Context (besides base.html's):
+    search       None for a new search, else {id, name}
+    form         the values to show: {name, url, site, query, l1_category_id, l2_category_id,
+                  postcode, distance_km, attr_ids: set[int], include_terms: "a, b",
+                  include_scope ("title"|"title_description"), exclude_terms, exclude_scope,
+                  regex, min_price_cents, max_price_cents, price_types: list[PriceType],
+                  skip_business, skip_promoted, skip_reserved, skip_wanted, require_photos,
+                  skip_with_bids (bools), seller_min_age_days, deal_only_pct, interval_s,
+                  quiet_start, quiet_end ("HH:MM"|None), quiet_mode, color (1-7), tags: "a, b",
+                  notes, ai_wish, ai_mode ("off"|"annotate"|"gate"), ai_photos,
+                  route_all, dest_ids: set[int]}
+    errors       {field: message} or None
+    sites        [(key, label)]
+    radii        [km, ...]
+    intervals    [seconds, ...] the presets (5 is the default; 2 is the minimum)
+    categories   [{id, name}] the top-level categories of form.site
+    subcategories [{id, name}] of form.l1_category_id, or []
+    facets       [{key, label, values: [{id, label, count}]}] for the chosen category
+                 (taxonomy.Facet; options-type only; empty while unknown)
+    price_type_choices  [PriceType, ...] in display order
+    destinations [{id, kind, name}]
+    ai_on        an AI provider is set up
+    preview      see partials/preview.html, or None
+    planned      the fields hold the AI's proposal from "describe what you want" (new only)
+
+  Two extra fields: `describe` (what the AI plans from) and `filled_from`, the link the
+  fields were last filled from. Pasting another link fills them again (POST .../fill);
+  saving with that link keeps any field changed since (forms.fields_win).
+#}
+{% set F = form %}
+{% set E = errors or {} %}
+{% block title %}{{ search.name if search else t("web.nav.new_search") }}{% endblock %}
+{% block body_class %}is-task{% endblock %}
+{% block content %}
+<a class="back" href="{{ url('search_detail', id=search.id) if search else url('searches') }}">{{ ui.icon("arrow-left", "i-sm") }}{{ search.name if search else t("web.nav.searches") }}</a>
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.editor.edit_title") if search else t("web.nav.new_search") }}</h1>
+    <p>{{ t("web.editor.lead") }}</p>
+  </div>
+</div>
+<form class="editor" method="post" action="{{ '/searches/' ~ search.id if search else '/searches' }}" novalidate data-preview="#editor-preview"{% if F.url or F.query %} data-preview-now{% endif %}>
+  <div class="editor__main">
+    {# Enter in a field saves: the first submit button is the form's default, and the
+       "fill from link" and "suggest" buttons further down must not be it. #}
+    <button class="sr-only" type="submit" tabindex="-1" aria-hidden="true">{{ t("web.editor.save") if search else t("web.editor.create") }}</button>
+    {% if E[""] %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ E[""] }}</span></p>{% endif %}
+
+    {% if not search and ai_on %}
+    <section class="esec esec--plan">
+      <div class="esec__head"><span class="esec__icon">{{ ui.icon("sparkles") }}</span><span class="esec__title"><b>{{ t("web.plan.title") }}</b><span>{{ t("web.plan.help") }}</span></span></div>
+      <div class="esec__body">
+        {% if planned %}<p class="notice notice--info">{{ ui.icon("circle-check-big") }}<span>{{ t("web.plan.done") }}</span></p>{% endif %}
+        <div class="field">
+          <label class="sr-only" for="e-describe">{{ t("web.plan.title") }}</label>
+          <textarea class="textarea" id="e-describe" name="describe" rows="3" placeholder="{{ t('web.editor.wish_placeholder') }}" data-no-preview{{ ui.invalid(E, 'describe') }}>{{ F.describe or '' }}</textarea>
+          {{ ui.field_error(E, "describe") }}
+        </div>
+        <div class="btn-row"><button class="btn btn--secondary" type="submit" formaction="/searches/new/plan" formnovalidate data-plan>{{ ui.icon("sparkles", "i-sm") }}<span>{{ t("web.plan.button") }}</span></button></div>
+      </div>
+    </section>
+    {% elif not search %}
+    <p class="help plan-off">{{ ui.icon("sparkles", "i-sm") }}<span>{{ t("web.plan.off") }} <a href="{{ url('settings') }}#ai">{{ t("web.plan.off_link") }}</a></span></p>
+    {% endif %}
+
+    <section class="esec">
+      <div class="esec__head"><span class="esec__icon">{{ ui.icon("search") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_what") }}</b><span>{{ t("web.editor.sec_what_desc") }}</span></span></div>
+      <div class="esec__body">
+        <div class="field">
+          <label class="label" for="e-name">{{ t("web.editor.name") }}</label>
+          <input class="input" id="e-name" name="name" type="text" value="{{ F.name or '' }}" placeholder="{{ t('web.editor.name_placeholder') }}" data-no-preview{{ ui.invalid(E, 'name') }}>
+          {{ ui.field_error(E, "name") }}
+        </div>
+        <div class="field">
+          <label class="label" for="e-url">{{ t("web.editor.url") }} <small>{{ t("web.editor.url_or") }}</small></label>
+          <input class="input" id="e-url" name="url" type="url" inputmode="url" spellcheck="false" value="{{ F.url or '' }}" placeholder="https://www.marktplaats.nl/q/racefiets/" data-link-field{{ ui.invalid(E, 'url') }}>
+          <input type="hidden" name="filled_from" value="{{ F.filled_from or '' }}">
+          <button type="submit" hidden formaction="{{ '/searches/' ~ search.id ~ '/fill' if search else '/searches/new/fill' }}" formnovalidate tabindex="-1" data-link-fill>{{ t("web.editor.url") }}</button>
+          {% if E.url %}{{ ui.field_error(E, "url") }}{% else %}<p class="help">{{ t("web.editor.url_help") }}</p>{% endif %}
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label" for="e-query">{{ t("wizard.search.query_label") }}</label>
+            <input class="input" id="e-query" name="query" type="text" value="{{ F.query or '' }}" placeholder="{{ t('wizard.search.query_placeholder') }}"{{ ui.invalid(E, 'query') }}>
+            {{ ui.field_error(E, "query") }}
+          </div>
+          <div class="field">
+            <label class="label" for="e-site">{{ t("web.editor.site") }}</label>
+            <select class="select" id="e-site" name="site">
+              {% for key, label in sites %}<option value="{{ key }}"{% if F.site == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="cat-picker" data-categories data-site="{{ F.site }}">
+          <div class="field">
+            <label class="label" for="e-l1">{{ t("web.editor.category") }}</label>
+            <select class="select" id="e-l1" name="l1_category_id">
+              <option value="">{{ t("web.editor.all_categories") }}</option>
+              {% for c in categories %}<option value="{{ c.id }}"{% if F.l1_category_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="e-l2">{{ t("web.editor.subcategory") }}</label>
+            <select class="select" id="e-l2" name="l2_category_id"{% if not F.l1_category_id %} disabled{% endif %}>
+              <option value="">{{ t("web.js.all_subcategories") }}</option>
+              {% for c in subcategories %}<option value="{{ c.id }}"{% if F.l2_category_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label" for="e-postcode">{{ t("web.editor.postcode") }}</label>
+            <input class="input" id="e-postcode" name="postcode" type="text" autocomplete="postal-code" value="{{ F.postcode or '' }}" placeholder="1012 AB"{{ ui.invalid(E, 'postcode') }}>
+            {{ ui.field_error(E, "postcode") }}
+          </div>
+          <div class="field">
+            <label class="label" for="e-radius">{{ t("web.editor.radius") }}</label>
+            <select class="select" id="e-radius" name="distance_km">
+              <option value="">{{ t("web.editor.radius_any") }}</option>
+              {% for km in radii %}<option value="{{ km }}"{% if F.distance_km == km %} selected{% endif %}>{{ (km * 1000)|km }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="esec"{% if F.include_terms or F.exclude_terms or F.regex or E.include_terms or E.exclude_terms or E.regex %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("type") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_words") }}</b><span>{{ t("web.editor.sec_words_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% for key, kind in [("include", "in"), ("exclude", "out")] %}
+        <div class="field">
+          <label class="label" for="e-{{ key }}">{{ t("web.editor." ~ key) }}</label>
+          <div class="tokens" data-tokens="{{ kind }}"><input class="input" id="e-{{ key }}" name="{{ key }}_terms" type="text" value="{{ F[key ~ '_terms'] or '' }}" placeholder="{{ t('web.editor.' ~ key ~ '_placeholder') }}" aria-label="{{ t('web.editor.' ~ key) }}" data-tokens-value></div>
+          {% if E[key ~ "_terms"] %}{{ ui.field_error(E, key ~ "_terms") }}{% else %}<p class="help">{{ t("web.editor." ~ key ~ "_help") }}</p>{% endif %}
+          <div class="seg" role="radiogroup" aria-label="{{ t('web.editor.scope') }}">
+            {% for scope in ["title", "title_description"] %}<label><input type="radio" name="{{ key }}_scope" value="{{ scope }}"{% if F[key ~ '_scope'] == scope %} checked{% endif %}>{{ t("web.editor.scope_" ~ scope) }}</label>{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <details class="more"{% if F.regex %} open{% endif %}>
+          <summary>{{ t("web.editor.regex") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+          <div class="field">
+            <label class="sr-only" for="e-regex">{{ t("web.editor.regex") }}</label>
+            <input class="input input--mono" id="e-regex" name="regex" type="text" spellcheck="false" value="{{ F.regex or '' }}"{{ ui.invalid(E, 'regex') }}>
+            {% if E.regex %}{{ ui.field_error(E, "regex") }}{% else %}<p class="help">{{ t("web.editor.regex_help") }}</p>{% endif %}
+          </div>
+        </details>
+      </div>
+    </details>
+
+    <details class="esec" open>
+      <summary><span class="esec__icon">{{ ui.icon("tag") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_price") }}</b><span>{{ t("web.editor.sec_price_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        <div class="grid-3">
+          <div class="field"><label class="label" for="e-min">{{ t("web.editor.min_price") }}</label>{{ ui.euro_input("e-min", "min_price_cents", F.min_price_cents, E) }}{{ ui.field_error(E, "min_price_cents") }}</div>
+          <div class="field"><label class="label" for="e-max">{{ t("web.editor.max_price") }}</label>{{ ui.euro_input("e-max", "max_price_cents", F.max_price_cents, E) }}{{ ui.field_error(E, "max_price_cents") }}</div>
+          <div class="field"><label class="label" for="e-deal">{{ t("web.editor.deal_only") }} <small>{{ t("web.common.optional") }}</small></label><span class="affix"><input class="input num" id="e-deal" name="deal_only_pct" inputmode="numeric" value="{{ F.deal_only_pct or '' }}"{{ ui.invalid(E, 'deal_only_pct') }}><span class="affix__unit">%</span></span>{{ ui.field_error(E, "deal_only_pct") }}</div>
+        </div>
+        <p class="help">{{ t("web.editor.deal_only_help") }}</p>
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.price_types") }}</legend>
+          <div class="chips">
+            {% for pt in price_type_choices %}<label class="chip"><input type="checkbox" name="price_types" value="{{ pt }}"{% if pt in F.price_types %} checked{% endif %}>{{ t("web.editor.price_type." ~ pt|lower) }}</label>{% endfor %}
+          </div>
+          <p class="help">{{ t("web.editor.price_types_help") }}</p>
+        </fieldset>
+      </div>
+    </details>
+
+    <details class="esec" open>
+      <summary><span class="esec__icon">{{ ui.icon("sliders-horizontal") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_listing") }}</b><span>{{ t("web.editor.sec_listing_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% if facets %}<input type="hidden" name="facets_shown" value="1">{% endif %}
+        {% for facet in facets %}
+        <fieldset class="field">
+          <legend class="label">{{ facet.label }}</legend>
+          <div class="chips">
+            {% for v in facet["values"] if v.id is not none %}<label class="chip"><input type="checkbox" name="attr_ids" value="{{ v.id }}"{% if v.id in F.attr_ids %} checked{% endif %}>{{ v.label }}{% if v.count is not none %} <span class="t-3 num">{{ v.count|num }}</span>{% endif %}</label>{% endfor %}
+          </div>
+        </fieldset>
+        {% endfor %}
+        <div>
+          {% for key in ["skip_business", "skip_promoted", "skip_wanted", "skip_reserved", "require_photos", "skip_with_bids"] %}
+          <label class="setting"><span class="setting__text"><b>{{ t("web.editor." ~ key) }}</b><span>{{ t("web.editor." ~ key ~ "_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="{{ key }}"{% if F[key] %} checked{% endif %}></label>
+          {% endfor %}
+          <div class="setting">
+            <span class="setting__text"><b>{{ t("web.editor.seller_age") }}</b><span>{{ t("web.editor.seller_age_why") }}</span></span>
+            <span class="affix setting__control"><input class="input num" id="e-age" name="seller_min_age_days" inputmode="numeric" value="{{ F.seller_min_age_days or '' }}" aria-label="{{ t('web.editor.seller_age') }}"{{ ui.invalid(E, 'seller_min_age_days') }}><span class="affix__unit">{{ t("web.editor.days") }}</span></span>
+          </div>
+          {{ ui.field_error(E, "seller_min_age_days") }}
+        </div>
+      </div>
+    </details>
+
+    <details class="esec"{% if F.ai_mode != "off" or F.ai_wish %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("sparkles") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_ai") }}</b><span>{{ t("web.editor.sec_ai_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        {% if not ai_on %}<p class="notice notice--info">{{ ui.icon("info") }}<span>{{ t("web.editor.ai_off") }} <a href="{{ url('settings') }}#ai">{{ t("web.editor.ai_setup") }}</a></span></p>{% endif %}
+        <div class="field">
+          <label class="label" for="e-wish">{{ t("web.editor.wish") }}</label>
+          <textarea class="textarea" id="e-wish" name="ai_wish" placeholder="{{ t('web.editor.wish_placeholder') }}" data-no-preview{{ ui.invalid(E, 'ai_wish') }}>{{ F.ai_wish or '' }}</textarea>
+          {% if E.ai_wish %}{{ ui.field_error(E, "ai_wish") }}{% else %}<p class="help">{{ t("web.editor.wish_help") }}</p>{% endif %}
+        </div>
+        <fieldset class="choices">
+          <legend class="label">{{ t("web.editor.ai_mode") }}</legend>
+          {% for mode in ["off", "annotate", "gate"] %}
+          <label class="choice"><input type="radio" name="ai_mode" value="{{ mode }}"{% if F.ai_mode == mode %} checked{% endif %}{% if mode != "off" and not ai_on %} disabled{% endif %}><span class="choice__text"><span class="choice__title">{{ t("web.editor.ai_mode_" ~ mode) }}</span><span class="choice__desc">{{ t("web.editor.ai_mode_" ~ mode ~ "_why") }}</span></span><span class="choice__tick">{{ ui.icon("check") }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <label class="setting"><span class="setting__text"><b>{{ t("web.editor.ai_photos") }}</b><span>{{ t("web.editor.ai_photos_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="ai_photos"{% if F.ai_photos %} checked{% endif %}></label>
+      </div>
+    </details>
+
+    <details class="esec"{% if F.quiet_start or E.quiet_end or E.quiet_start %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("clock") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_when") }}</b><span>{{ t("web.editor.sec_when_desc", s=F.interval_s) }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body">
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.interval") }}</legend>
+          <div class="chips">
+            {% for s in intervals %}<label class="chip"><input type="radio" name="interval_s" value="{{ s }}"{% if F.interval_s == s %} checked{% endif %}>{{ t("web.editor.every_s", n=s) if s < 60 else t("web.editor.every_min", n=s // 60) }}</label>{% endfor %}
+          </div>
+          <p class="help">{{ t("web.editor.interval_help") }}</p>
+        </fieldset>
+        <div class="grid-3">
+          <div class="field"><label class="label" for="e-qs">{{ t("web.editor.quiet_from") }}</label><input class="input num" id="e-qs" name="quiet_start" type="time" value="{{ F.quiet_start or '' }}" data-no-preview{{ ui.invalid(E, 'quiet_start') }}>{{ ui.field_error(E, "quiet_start") }}</div>
+          <div class="field"><label class="label" for="e-qe">{{ t("web.editor.quiet_to") }}</label><input class="input num" id="e-qe" name="quiet_end" type="time" value="{{ F.quiet_end or '' }}" data-no-preview{{ ui.invalid(E, 'quiet_end') }}>{{ ui.field_error(E, "quiet_end") }}</div>
+          <div class="field"><label class="label" for="e-qm">{{ t("web.editor.quiet_mode") }}</label>
+            <select class="select" id="e-qm" name="quiet_mode" data-no-preview>
+              {% for mode in ["hold", "summary", "silent", "drop"] %}<option value="{{ mode }}"{% if F.quiet_mode == mode %} selected{% endif %}>{{ t("web.editor.quiet_" ~ mode) }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <p class="help">{{ t("web.editor.quiet_help") }}</p>
+      </div>
+    </details>
+
+    <details class="esec"{% if not F.route_all %} open{% endif %}>
+      <summary><span class="esec__icon">{{ ui.icon("bell") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_where") }}</b><span>{{ t("web.editor.sec_where_all") if F.route_all else tn("web.editor.sec_where_some", F.dest_ids|length) }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body" data-no-preview>
+        <label class="check"><input type="radio" name="route_all" value="1"{% if F.route_all %} checked{% endif %}><span>{{ t("web.editor.route_all") }}<small>{{ t("web.editor.route_all_why") }}</small></span></label>
+        <label class="check"><input type="radio" name="route_all" value="0"{% if not F.route_all %} checked{% endif %} data-shows="e-dests"><span>{{ t("web.editor.route_some") }}</span></label>
+        <div class="stack" id="e-dests"{% if F.route_all %} hidden{% endif %}>
+          {% for d in destinations %}<label class="check"><input type="checkbox" name="dest_ids" value="{{ d.id }}"{% if d.id in F.dest_ids %} checked{% endif %}><span>{{ d.name }} <small>{{ t("web.alerts.kind." ~ d.kind) }}</small></span></label>{% endfor %}
+          {% if not destinations %}<p class="help">{{ t("web.editor.no_dests") }} <a href="{{ url('alerts') }}">{{ t("web.feed.no_dest_link") }}</a></p>{% endif %}
+          {{ ui.field_error(E, "dest_ids") }}
+        </div>
+      </div>
+    </details>
+
+    <details class="esec">
+      <summary><span class="esec__icon">{{ ui.icon("palette") }}</span><span class="esec__title"><b>{{ t("web.editor.sec_look") }}</b><span>{{ t("web.editor.sec_look_desc") }}</span></span>{{ ui.icon("chevron-down") }}</summary>
+      <div class="esec__body" data-no-preview>
+        <fieldset class="field">
+          <legend class="label">{{ t("web.editor.color") }}</legend>
+          <div class="colors">
+            {% for n in range(1, 8) %}<label class="sc-{{ n }}"><input type="radio" name="color" value="{{ n }}"{% if F.color == n %} checked{% endif %}><span class="sr-only">{{ t("web.editor.color_n", n=n) }}</span></label>{% endfor %}
+          </div>
+        </fieldset>
+        <div class="field">
+          <label class="label" for="e-tags">{{ t("web.editor.tags") }}</label>
+          <div class="tokens" data-tokens="in"><input class="input" id="e-tags" name="tags" type="text" value="{{ F.tags or '' }}" aria-label="{{ t('web.editor.tags') }}" data-tokens-value></div>
+        </div>
+        <div class="field">
+          <label class="label" for="e-notes">{{ t("web.editor.notes") }}</label>
+          <textarea class="textarea" id="e-notes" name="notes">{{ F.notes or '' }}</textarea>
+        </div>
+      </div>
+    </details>
+
+    <div class="editor__bar">
+      <a class="btn btn--ghost" href="{{ url('search_detail', id=search.id) if search else url('searches') }}">{{ t("web.common.cancel") }}</a>
+      <button class="btn btn--primary" type="submit">{{ t("web.editor.save") if search else t("web.editor.create") }}</button>
+    </div>
+  </div>
+
+  <aside class="preview field-panel field-panel--orange" id="editor-preview" aria-label="{{ t('web.preview.title') }}">
+    <h2 class="t-h3">{{ t("web.preview.title") }}</h2>
+    {% include "partials/preview.html" %}
+  </aside>
+</form>
+{% endblock %}

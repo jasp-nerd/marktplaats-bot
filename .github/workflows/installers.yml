@@ -1,0 +1,266 @@
+name: Installers
+
+# Runs install.sh and install.ps1 for real on fresh machines, against the code in this
+# checkout rather than what is published, so a change that breaks an installer fails here
+# instead of on someone's laptop.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "install.sh"
+      - "install.ps1"
+      - "scripts/check-restart-after-update.sh"
+      - "scripts/check-launcher-restart.ps1"
+      - "pyproject.toml"
+      - ".github/workflows/installers.yml"
+  pull_request:
+    paths:
+      - "install.sh"
+      - "install.ps1"
+      - "scripts/check-restart-after-update.sh"
+      - "scripts/check-launcher-restart.ps1"
+      - "pyproject.toml"
+      - ".github/workflows/installers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The installed app sees CI too and stays quiet, but a test install is never an install.
+env:
+  MARKTPLAATS_MONITOR_TELEMETRY: "false"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No job here pushes, so the token has no reason to stay in .git/config.
+          persist-credentials: false
+
+      - name: Lint
+        if: runner.os == 'Linux'
+        run: |
+          pipx run --spec shellcheck-py shellcheck -s sh install.sh docker/entrypoint.sh \
+            scripts/check-restart-after-update.sh
+
+      # The LaunchAgent / systemd unit install.sh writes, run for real with a stand-in app:
+      # an update ends with exit code 75, and the service has to start it again.
+      - name: Check the start-at-login entry restarts it after an update
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            # A systemd user manager, which a desktop login would have started.
+            sudo loginctl enable-linger "$(id -un)"
+            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+              systemctl --user show-environment >/dev/null 2>&1 && break
+              sleep 1
+            done
+          fi
+          sh scripts/check-restart-after-update.sh
+
+      - name: Install
+        run: |
+          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          sh install.sh --no-autostart --no-browser
+
+      - name: Check it runs
+        run: |
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"alive"'
+          "$HOME/.local/bin/marktplaats-monitor" --version
+
+      # What someone does after closing the browser tab: open it, stop it, open it again.
+      - name: Check open, stop and start from the command line
+        run: |
+          vb="$HOME/.local/bin/marktplaats-monitor"
+          "$vb" open --no-browser | tee open.txt
+          grep -q "http://localhost:8090" open.txt
+          if [ "$RUNNER_OS" = macOS ]; then
+            test -x "$HOME/Applications/marktplaats-monitor.app/Contents/MacOS/marktplaats-monitor"
+          else
+            test -f "$HOME/.local/share/applications/marktplaats-monitor.desktop"
+          fi
+          "$vb" run && { echo "a second copy started"; exit 1; } || true
+          "$vb" stop
+          if curl -s --max-time 2 http://localhost:8090/healthz; then echo "still running"; exit 1; fi
+          "$vb" open --no-browser
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+
+      - name: Run it again, as an update would
+        run: |
+          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          sh install.sh --no-autostart --no-browser
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"alive"'
+
+      - name: Uninstall
+        run: |
+          sh install.sh --uninstall
+          sleep 3
+          if [ -e "$HOME/.local/bin/marktplaats-monitor" ]; then echo "still installed"; exit 1; fi
+          if [ -e "$HOME/Applications/marktplaats-monitor.app" ]; then echo "icon left behind"; exit 1; fi
+          if [ -e "$HOME/.local/share/applications/marktplaats-monitor.desktop" ]; then echo "menu entry left behind"; exit 1; fi
+          if curl -s --max-time 2 http://localhost:8090/healthz; then echo "still running"; exit 1; fi
+
+      # The default install: started at login by launchd or systemd. A stop has to stick
+      # there too, past launchd's 30-second restart delay, and the icon's command has to
+      # start it again through the service.
+      - name: Install with start at login, stop it, open it again
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then export XDG_RUNTIME_DIR="/run/user/$(id -u)"; fi
+          export MARKTPLAATS_MONITOR_PACKAGE="marktplaats-monitor @ file://$GITHUB_WORKSPACE"
+          sh install.sh --no-browser
+          vb="$HOME/.local/bin/marktplaats-monitor"
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+          "$vb" stop
+          sleep 40
+          if curl -s --max-time 2 http://localhost:8090/healthz; then echo "started again after a stop"; exit 1; fi
+          "$vb" open --no-browser
+          curl -sS --max-time 5 http://localhost:8090/healthz | grep '"app":"marktplaats-monitor"'
+          sh install.sh --uninstall
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The launcher install.ps1 writes, run for real with stand-ins for the app and uv: an
+      # update ends with exit code 75, and the launcher upgrades and starts it again.
+      - name: Check the launcher restarts it after an update
+        shell: powershell
+        run: powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File scripts/check-launcher-restart.ps1
+
+      # Windows PowerShell 5.1 on purpose: it is what a fresh Windows has.
+      - name: Install
+        shell: powershell
+        run: |
+          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          # The installer never exits with an error (that would close an `irm | iex` window),
+          # so its message is what says whether it worked.
+          $out = powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -NoAutostart -NoBrowser *>&1 | Out-String
+          Write-Host $out
+          if ($out -match "Sorry, that didn't work") { throw 'the installer reported a failure' }
+
+      - name: Check it runs
+        shell: powershell
+        run: |
+          $response = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 5
+          if ($response.Content -notmatch '"alive"') { throw "unexpected answer: $($response.Content)" }
+          & "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe" --version
+
+      # What someone does after closing the browser tab: open it, stop it, open it again.
+      - name: Check open, stop and start from the command line
+        shell: powershell
+        run: |
+          $vb = "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe"
+          $env:MARKTPLAATS_MONITOR_DB_PATH = "$env:LOCALAPPDATA\marktplaats-monitor\app.db"
+          $programs = [Environment]::GetFolderPath('Programs')
+          if (-not (Test-Path (Join-Path $programs 'marktplaats-monitor.lnk'))) { throw 'no Start menu icon' }
+          & $vb open --no-browser
+          if ($LASTEXITCODE -ne 0) { throw 'open failed' }
+          & $vb stop
+          Start-Sleep -Seconds 2
+          try { Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 3 | Out-Null; throw 'still running' } catch { if ($_.Exception.Message -eq 'still running') { throw } }
+          & $vb open --no-browser
+          $response = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 5
+          if ($response.Content -notmatch '"app":"marktplaats-monitor"') { throw "unexpected answer: $($response.Content)" }
+
+      - name: Install through irm | iex, as an update would
+        shell: powershell
+        run: |
+          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $env:MARKTPLAATS_MONITOR_AUTOSTART = 'no'
+          $env:MARKTPLAATS_MONITOR_NO_BROWSER = '1'
+          $out = Get-Content -Raw install.ps1 | Invoke-Expression *>&1 | Out-String
+          Write-Host $out
+          if ($out -match "Sorry, that didn't work") { throw 'the installer reported a failure' }
+          $response = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 5
+          if ($response.Content -notmatch '"alive"') { throw "unexpected answer: $($response.Content)" }
+
+      - name: Uninstall
+        shell: powershell
+        run: |
+          powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Uninstall
+          Start-Sleep -Seconds 3
+          if (Test-Path "$env:USERPROFILE\.local\bin\marktplaats-monitor.exe") { throw 'still installed' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-monitor.lnk')) { throw 'Start menu icon left behind' }
+          if (Get-Process marktplaats-monitor -ErrorAction SilentlyContinue) { throw 'still running' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-monitor.lnk')) { throw 'desktop icon left behind' }
+
+      # What CI's plain ASCII folders hid from the first Windows testers: a user folder with an
+      # umlaut (PowerShell 5.1 reads programs' output in the console's code page, so uv's and
+      # the icon maker's answers came back garbled), and the icons, which run pythonw, with no
+      # console at all. So: install with an umlaut in every folder marktplaats-monitor uses, then start
+      # it the way people do, through the Startup shortcut and the Start menu icon.
+      - name: Install into folders with umlauts and start it through its icons
+        shell: powershell
+        run: |
+          $odd = 'C:\T' + [char]0xEB + 'st ' + [char]0xDC    # C:\T(e-umlaut)st (U-umlaut)
+          $env:UV_TOOL_DIR = "$odd\tools"
+          $env:UV_TOOL_BIN_DIR = "$odd\bin"
+          $env:MARKTPLAATS_MONITOR_DATA_DIR = "$odd\data"
+          $env:MARKTPLAATS_MONITOR_DB_PATH = "$odd\data\app.db"
+          # A desktop moved into OneDrive, as on many PCs.
+          New-Item -ItemType Directory -Force -Path "$odd\OneDrive - Universit$([char]0xE4)t\Desktop" | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name Desktop -Value "$odd\OneDrive - Universit$([char]0xE4)t\Desktop"
+          $env:MARKTPLAATS_MONITOR_PACKAGE = 'marktplaats-monitor @ file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $out = powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Autostart -NoBrowser *>&1 | Out-String
+          Write-Host $out
+          if ($out -match "Sorry, that didn't work") { throw 'the installer reported a failure' }
+
+          $vb = "$odd\bin\marktplaats-monitor.exe"
+          $made = (& $vb shortcuts) | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "making the icons failed: $made" }
+          $desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'marktplaats-monitor.lnk'
+          if (-not (Test-Path -LiteralPath $desktop)) { throw "no desktop icon at $desktop" }
+
+          function Wait-Healthy {
+            for ($i = 0; $i -lt 60; $i++) {
+              try {
+                $r = Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8090/healthz -TimeoutSec 2
+                if ($r.Content -match '"alive"') { return }
+              } catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 503) { return } }
+              Start-Sleep -Seconds 1
+            }
+            Get-Content -LiteralPath "$odd\data\marktplaats-monitor-icon.log" -ErrorAction SilentlyContinue
+            throw 'it did not start'
+          }
+
+          # Signing in: the Startup shortcut. A stop by hand doesn't count as stopped on purpose
+          # here, so clear the note it leaves.
+          & $vb stop
+          Remove-Item -LiteralPath "$odd\data\marktplaats-monitor.stopped" -ErrorAction SilentlyContinue
+          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-monitor.lnk')
+          Wait-Healthy
+
+          # The Start menu icon, after Stop.
+          & $vb stop
+          Start-Sleep -Seconds 2
+          Start-Process -FilePath (Join-Path ([Environment]::GetFolderPath('Programs')) 'marktplaats-monitor.lnk')
+          Wait-Healthy
+          $icon = Get-Content -Raw -LiteralPath "$odd\data\marktplaats-monitor-icon.log" -ErrorAction SilentlyContinue
+          if ($icon -match 'Traceback') { throw "the icon ran into an error: $icon" }
+
+          powershell -NoProfile -NonInteractive -ExecutionPolicy ByPass -File install.ps1 -Uninstall
+          Start-Sleep -Seconds 3
+          if (Test-Path -LiteralPath $vb) { throw 'still installed' }
+          if (Test-Path -LiteralPath $desktop) { throw 'desktop icon left behind' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'marktplaats-monitor.lnk')) { throw 'Startup shortcut left behind' }
+
+      # The app runs hidden on Windows, so its own log is the only record of why it stopped.
+      - name: Show the app's log
+        if: failure()
+        shell: powershell
+        run: Get-Content -Tail 80 "$env:LOCALAPPDATA\marktplaats-monitor\marktplaats-monitor.log" -ErrorAction SilentlyContinue

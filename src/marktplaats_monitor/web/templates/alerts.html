@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{#
+  Meldingen: where alerts go. One card per place, a test button on each, a way to pause
+  everything for a while, and the alerts that could not be sent.
+
+  Context (besides base.html's):
+    destinations [{id, kind, name, target: str (masked, never a whole secret: "@mijn_bot in
+                  Rein-chat", "ntfy.sh/mm-7f3a...", "Discord-webhook ...4f2a"), active: bool,
+                  paused_until: str|None ("tot 15:30"), problem: str|None (plain words, names
+                  the fix), last_ok: str|None ("2 min geleden"), routes: str ("Alle
+                  zoekopdrachten" or names), silent: bool, notify_status: bool,
+                  sample: what partials/sample_alert.html takes as `a`, or None (Discord and
+                  Telegram only), testable: bool (False for a Telegram chat still to connect)}]
+    quiet_until  str|None: everything is quiet until this time ("tot morgen 08:00")
+    quiet_morning the "until the morning" button: "Tot 08:00" before eight, else "Tot morgen 08:00"
+    unsent       [{when, title, place, reason}] alerts that could not be delivered (last 7 days)
+    plus what partials/channels.html takes for the add dialog (kind, telegram, ntfy,
+    discord_saved=False, apprise_saved=False, errors)
+#}
+{% import "partials/channels.html" as ch with context %}
+{% block title %}{{ t("web.nav.alerts") }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1 class="t-h1">{{ t("web.nav.alerts") }}</h1>
+    <p>{{ t("web.alerts.lead") }}</p>
+  </div>
+  <button class="btn btn--primary" type="button" data-open="add-place">{{ ui.icon("plus") }}{{ t("web.alerts.add") }}</button>
+</div>
+
+<section class="card card--pad row row--between">
+  <div class="stack-sm">
+    <h2 class="t-h3">{{ t("web.alerts.quiet_title") }}</h2>
+    <p class="t-sm">{% if quiet_until %}{{ t("web.alerts.quiet_on", until=quiet_until) }}{% else %}{{ t("web.alerts.quiet_off") }}{% endif %}</p>
+  </div>
+  <form class="btn-row" method="post" action="/alerts/quiet">
+    {% if quiet_until %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="off">{{ t("web.alerts.quiet_end") }}</button>
+    {% else %}<button class="btn btn--secondary btn--sm" type="submit" name="for" value="1h">{{ t("web.alerts.quiet_1h") }}</button><button class="btn btn--secondary btn--sm" type="submit" name="for" value="morning">{{ quiet_morning }}</button>{% endif %}
+  </form>
+</section>
+
+<div class="dests mt-4">
+  {% for d in destinations %}
+  <article class="dest card card--pad">
+    <div class="dest__head">
+      {{ ui.dest_logo(d.kind) }}
+      <div class="grow">
+        <h2 class="t-h3">{{ d.name }}</h2>
+        <p class="t-sm">{{ t("web.alerts.kind." ~ d.kind) }} · {{ d.target }}</p>
+      </div>
+      {% if d.problem %}<span class="status status--blocked">{{ t("web.alerts.state_broken") }}</span>
+      {% elif d.paused_until %}<span class="status status--paused">{{ t("web.alerts.state_paused") }}</span>
+      {% else %}<span class="status status--watching">{{ t("web.alerts.state_ok") }}</span>{% endif %}
+    </div>
+    {% if d.problem %}<p class="notice notice--danger">{{ ui.icon("circle-alert") }}<span>{{ d.problem }}</span></p>
+    {% elif d.paused_until %}<p class="notice notice--warn">{{ ui.icon("pause") }}<span>{{ t("web.alerts.paused_until", until=d.paused_until) }}</span></p>{% endif %}
+    <dl class="kv">
+      <dt>{{ t("web.alerts.routes") }}</dt><dd>{{ d.routes }}</dd>
+      <dt>{{ t("web.alerts.last_ok") }}</dt><dd>{{ d.last_ok or t("web.alerts.never") }}</dd>
+    </dl>
+    {% if d.sample %}
+    <details class="more">
+      <summary>{{ t("web.alerts.sample") }}{{ ui.icon("chevron-down", "i-sm") }}</summary>
+      {% with a = d.sample %}{% include "partials/sample_alert.html" %}{% endwith %}
+    </details>
+    {% endif %}
+    <form class="stack" method="post" action="/destinations/{{ d.id }}/options" data-autosave>
+      <label class="setting"><span class="setting__text"><b>{{ t("web.alerts.silent") }}</b><span>{{ t("web.alerts.silent_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="silent"{% if d.silent %} checked{% endif %}></label>
+      <label class="setting"><span class="setting__text"><b>{{ t("web.alerts.notify_status") }}</b><span>{{ t("web.alerts.notify_status_why") }}</span></span><input class="switch setting__control" type="checkbox" role="switch" name="notify_status"{% if d.notify_status %} checked{% endif %}></label>
+    </form>
+    <div class="btn-row">
+      {% if d.testable %}<form method="post" action="/destinations/{{ d.id }}/test" data-json="1"><button class="btn btn--secondary btn--sm" type="submit">{{ ui.icon("send", "i-sm") }}{{ t("web.alerts.test") }}</button></form>{% endif %}
+      <form method="post" action="/destinations/{{ d.id }}/delete" data-confirm="dest-delete"><button class="btn btn--ghost btn--sm" type="submit">{{ ui.icon("trash-2", "i-sm") }}{{ t("web.common.delete") }}</button></form>
+    </div>
+  </article>
+  {% endfor %}
+  {% if not destinations %}
+  <section class="empty field-panel field-panel--blue">
+    <div class="empty__text">
+      <h2 class="t-h2">{{ t("web.alerts.none_title") }}</h2>
+      <p>{{ t("web.alerts.none_body") }}</p>
+      <div class="btn-row"><button class="btn btn--primary" type="button" data-open="add-place">{{ ui.icon("plus") }}{{ t("web.alerts.add") }}</button></div>
+    </div>
+    {{ ui.rein("alert") }}
+  </section>
+  {% endif %}
+</div>
+
+<section class="mt-6">
+  <h2 class="t-h2">{{ t("web.alerts.unsent_title") }}</h2>
+  {% if unsent %}
+  <table class="table mt-4">
+    <thead><tr><th>{{ t("web.detail.col_when") }}</th><th>{{ t("web.detail.col_listing") }}</th><th>{{ t("web.alerts.place") }}</th><th>{{ t("web.detail.col_why") }}</th></tr></thead>
+    <tbody>{% for u in unsent %}<tr><td class="num">{{ u.when }}</td><td>{{ u.title }}</td><td>{{ u.place }}</td><td>{{ u.reason }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="mt-4">{{ t("web.alerts.unsent_none") }}</p>{% endif %}
+</section>
+{% endblock %}
+{% block modals %}
+<dialog class="modal modal--wide" id="add-place" aria-labelledby="ap-title">
+  <form method="post" action="/destinations" data-json="1" novalidate>
+    <div class="modal__head"><h2 class="t-h2" id="ap-title">{{ t("web.alerts.add") }}</h2><button class="btn btn--icon" type="button" data-close aria-label="{{ t('web.common.close') }}">{{ ui.icon("x") }}</button></div>
+    <div class="modal__body">{{ ch.channels() }}</div>
+    <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--primary" type="submit">{{ t("web.common.save") }}</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="dest-delete" aria-labelledby="dd-title">
+  <div class="modal__head"><h2 class="t-h2" id="dd-title">{{ t("web.alerts.delete_title") }}</h2></div>
+  <div class="modal__body"><p>{{ t("web.alerts.delete_body") }}</p></div>
+  <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>{{ t("web.common.cancel") }}</button><button class="btn btn--danger" type="button" data-confirm-go>{{ t("web.common.delete") }}</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/qrcode.js') }}"></script>{% endblock %}
