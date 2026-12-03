@@ -2,7 +2,7 @@ manifestVersion: 1
 id: jasp-marktplaats-bot
 category: utilities
 name: marktplaats-bot
-version: "2.0.0"
+version: "2.0.1"
 tagline: Alerts within seconds of a new Marktplaats listing
 icon: https://raw.githubusercontent.com/jasp-nerd/marktplaats-bot/main/docs/media/icon.png
 description: >-

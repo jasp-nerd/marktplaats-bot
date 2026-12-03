@@ -37,7 +37,7 @@ body:
     attributes:
       label: Version
       description: "`marktplaats-bot --version`, or the image tag you run."
-      placeholder: marktplaats-bot 2.0.0
+      placeholder: marktplaats-bot 2.0.1
     validations:
       required: true
   - type: input
