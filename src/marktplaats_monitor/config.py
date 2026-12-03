@@ -38,8 +38,8 @@ def in_container() -> bool:
 # environment wins and the dashboard says so (see managed.py).
 DASHBOARD_MANAGED = frozenset({"telegram_bot_token", "web_auth_token", "web_host", "telemetry"})
 
-# Where 1.x kept the database, relative to wherever the app was started.
-LEGACY_DB_PATH = Path("./data/app.db")
+# Where the database goes inside a container (the image sets DB_PATH to /data/app.db anyway).
+CONTAINER_DB_PATH = Path("./data/app.db")
 
 
 def system_timezone() -> str:
@@ -68,14 +68,13 @@ def default_db_path() -> Path:
     """Where the database lives when MARKTPLAATS_MONITOR_DB_PATH does not say.
 
     In a container: ./data/app.db (the image sets the variable to /data/app.db anyway).
-    Outside one, if ./data/app.db already exists it is kept, so an upgrade never strands
-    someone's searches in a file the app has stopped reading. Otherwise the platform's
-    per-user data folder (~/.local/share/marktplaats-monitor on Linux, ~/Library/Application
-    Support/marktplaats-monitor on macOS, %LOCALAPPDATA%\\marktplaats-monitor on Windows), so the
-    data does not depend on which directory the app happened to be started from.
+    Outside one, the platform's per-user data folder (~/.local/share/marktplaats-monitor on
+    Linux, ~/Library/Application Support/marktplaats-monitor on macOS,
+    %LOCALAPPDATA%\\marktplaats-monitor on Windows), so the data does not depend on which
+    directory the app happened to be started from.
     """
-    if in_container() or LEGACY_DB_PATH.exists():
-        return LEGACY_DB_PATH
+    if in_container():
+        return CONTAINER_DB_PATH
     return platformdirs.user_data_path("marktplaats-monitor", appauthor=False) / "app.db"
 
 
@@ -114,7 +113,7 @@ class Settings(BaseSettings):
     db_path: Path = Field(
         default_factory=default_db_path,
         description="Path to the SQLite database file. Its parent directory is created on "
-        "start. Defaults to ./data/app.db if that exists, else the per-user data folder.",
+        "start. Defaults to the per-user data folder (./data/app.db in a container).",
     )
     item_retention_days: int = Field(
         default=30,
@@ -258,8 +257,9 @@ class Settings(BaseSettings):
         default=None,
         description="The address the dashboard is reachable at from wherever you read your "
         "alerts. Set it when the dashboard sits behind a reverse proxy or a tunnel. It "
-        "becomes the Dashboard link in Discord messages. Unset, that link points at "
-        "http://<web_host>:<web_port>.",
+        "is the dashboard link the Telegram bot and Settings give out, and a host name the "
+        "dashboard answers to. Unset, that link is http://<web_host>:<web_port>, or this "
+        "computer's address on the home network when phone access is on.",
     )
     web_allowed_hosts: str | None = Field(
         default=None,

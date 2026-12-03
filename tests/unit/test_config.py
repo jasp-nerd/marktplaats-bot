@@ -82,18 +82,6 @@ def test_a_value_from_the_env_file_is_said_to_come_from_it(
     assert Settings().source("web_port") == "env file"
 
 
-def test_an_existing_data_folder_keeps_being_used(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Upgrading must not strand someone's searches in a file the app stopped reading."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(config, "in_container", lambda: False)
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "app.db").write_bytes(b"")
-
-    assert config.default_db_path() == config.LEGACY_DB_PATH
-
-
 def test_a_fresh_install_uses_the_user_data_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -112,7 +100,7 @@ def test_a_container_keeps_the_relative_default(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config, "in_container", lambda: True)
 
-    assert config.default_db_path() == config.LEGACY_DB_PATH
+    assert config.default_db_path() == config.CONTAINER_DB_PATH
 
 
 def test_the_time_zone_falls_back_to_tz(monkeypatch: pytest.MonkeyPatch) -> None:

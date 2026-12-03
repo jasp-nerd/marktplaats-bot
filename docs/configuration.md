@@ -57,8 +57,7 @@ checkout's `.env`, Telegram token and all.
 | `ITEM_RETENTION_DAYS` | `30` | Delete stored listings older than this. Does not cause anything to be re-sent: what each search and each watch has already seen is kept separately, in a much smaller form. |
 | `KEEP_RAW_JSON` | `false` | Keep each listing's full API payload. Handy when debugging a parsing problem; stores more seller data than notifications need. |
 
-Unset outside a container, the database goes in `./data/app.db` **if that file already
-exists**. Otherwise it goes in your user data folder:
+Unset outside a container, the database goes in your user data folder:
 `~/.local/share/marktplaats-monitor/app.db` on Linux,
 `~/Library/Application Support/marktplaats-monitor/app.db` on macOS,
 `%LOCALAPPDATA%\marktplaats-monitor\app.db` on Windows. That way it doesn't matter which

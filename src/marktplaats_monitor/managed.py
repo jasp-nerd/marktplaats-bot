@@ -100,8 +100,7 @@ async def dashboard_url(settings: Settings, repo: Repo) -> str | None:
 
     The public address when one is set; with the dashboard's "Allow my phone and other
     devices" switch on, this computer's address on the home network, which a phone on the
-    same Wi-Fi can open; otherwise the configured one, which alerts leave out when only
-    this computer could open it (render.reachable_dashboard).
+    same Wi-Fi can open; otherwise the configured one.
     """
     if not settings.web_enabled or settings.web_public_url or web_host_from_env(settings):
         return settings.dashboard_url
