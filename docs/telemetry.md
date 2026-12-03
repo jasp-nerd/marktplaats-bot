@@ -31,9 +31,8 @@ events labelled `marktplaats-monitor`.
 - **What was used:** which dashboard pages were opened and which actions were used, by the
   page's name (`/searches/{query_id}/edit`, never the search itself), whether on a phone or
   a computer, and the browser's language; which Telegram bot commands were used; whether a
-  test alert arrived; which kind of outside link was opened (Ko-fi, GitHub, a listing on
-  Marktplaats, never the address); and when setup was finished and the first search and first
-  alert happened.
+  test alert arrived; and when setup was finished and the first search and first alert
+  happened.
 - **Errors:** the type of error, its message, and the steps that led to it: for
   marktplaats-monitor's own code the file, function, line number and that line of code (the code is
   public); for the libraries it uses only the module, function and line number. Before

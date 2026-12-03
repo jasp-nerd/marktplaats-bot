@@ -1,6 +1,5 @@
 """What browsers and other programs ask for outside the pages: the app manifest, the
-service worker and its offline page, the icon, the health checks, and which outside link
-was opened (for the usage counts, web/usage.py).
+service worker and its offline page, the icon and the health checks.
 
 /healthz is for container health checks and `marktplaats-monitor open` (which tells this
 app apart from another program on the port by `app`); /api/health is the full picture for
@@ -18,18 +17,10 @@ from marktplaats_monitor import __version__, control
 from marktplaats_monitor.engine import health
 from marktplaats_monitor.engine.update import releases
 from marktplaats_monitor.i18n import t
-from marktplaats_monitor.web import core, usage
+from marktplaats_monitor.web import core
 from marktplaats_monitor.web.templating import static
 
 router = APIRouter()
-
-
-@router.post("/api/out")
-async def out_link(request: Request) -> Response:
-    """A page script says which outside link was opened, as `name:place` (usage counts)."""
-    body = await request.body()
-    usage.record_out_link(body[:64].decode("utf-8", errors="replace"))
-    return Response(status_code=204)
 
 
 @router.get("/healthz")
