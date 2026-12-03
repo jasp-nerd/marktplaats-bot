@@ -4,77 +4,78 @@ A webhook is the whole integration: paste a URL, get notifications. No bot to in
 gateway connection to keep alive, and when someone deletes the webhook we get a clean 404
 instead of a bot that silently stops working.
 
-Listings go out as Components V2 cards, laid out for a phone: an accent bar in the
-search's colour (green for a deal), then one line with the total price, the deal badge,
-the margin and the title, then the photo, then the buttons, then the small print. The first
-line is also what the phone's notification shows, so it is the whole buy-or-skip decision;
-the buttons sit right under the photo so nothing needs scrolling. Plain webhooks may carry
-non-interactive components, and link buttons are non-interactive, so this needs nothing
-beyond the URL. Cards pack several to a message up to Discord's 40-component limit; bigger
-bursts become a digest of thumbnail rows, which reads far better than a wall of cards.
+Listings go out as Components V2 cards laid out for a phone: an accent bar in the search's
+colour (orange for a deal), the price line, the linked title, the photos, the link buttons
+(open, open in the app, open the search), the facts, the AI verdict once there is one, and
+the small print. Plain webhooks may carry non-interactive components, and link buttons are
+non-interactive, so this needs nothing beyond the URL. Bursts become a digest of thumbnail
+rows, which reads far better than a wall of cards.
 
-If Discord ever answers a card with a 400 about components, the same listings are resent as
-classic embeds and this destination stays on embeds until the app restarts. That costs one
-rejected request, and 400s do not count against the invalid-request allowance (only 401,
-403 and 429 do), so it is safe to learn this way rather than guess.
+Every post asks for `?wait=true`, so Discord answers with the message it made. Its id comes
+back as a ref (`dc:<id>`), and the AI verdict that arrives seconds later is edited into the
+same card with a PATCH instead of posted as a second message.
 
 Two details are doing real work. Every mention is opt-in: `allowed_mentions` is always sent
 empty unless the destination names a role or user to ping, so a listing titled "@everyone"
-pings nobody. The ping goes in front of the first line, and by default only for steals
-(`ping_tiers`): a role pinged for every listing is a role everyone mutes within a day. And
-rejected requests count against an allowance that, once spent, gets the
-whole address blocked — so a webhook that answers 404 is switched off rather than retried.
+pings nobody; and by default only deals ping (`ping_tiers`), because a role pinged for every
+listing is a role everyone mutes within a day. And rejected requests count against an
+allowance that, once spent, gets the whole address blocked, so a webhook that answers 404 is
+switched off rather than retried. Webhooks are limited per webhook and per channel, and a
+global 429 stops every Discord destination: all three come from the shared registry.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from functools import partial
+from dataclasses import dataclass, replace
 from http import HTTPStatus
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 import httpx
 
-from marktplaats_monitor.db.repo import PendingNotification
 from marktplaats_monitor.deals import Tier
 from marktplaats_monitor.deliver.base import SenderConfigError, SendResult, parse_tiers, require
-from marktplaats_monitor.deliver.ratelimit import TokenBucket
-from marktplaats_monitor.deliver.render import BOT_NAME, ICON_URL, STATUS_COLOUR, ListingView, view
+from marktplaats_monitor.deliver.ratelimit import RateLimits
+from marktplaats_monitor.deliver.render import (
+    APP_NAME,
+    ICON_URL,
+    INK_COLOUR,
+    Alert,
+    Bundling,
+    ListingView,
+    bundle,
+    parse_bundling,
+    view,
+)
+from marktplaats_monitor.deliver.sendloop import Message, Outcome, send_all
 from marktplaats_monitor.log import get_logger
 
 log = get_logger(__name__)
 
+TIMEOUT_S: Final = 20.0
+
 # Discord's limits for one message.
-MAX_COMPONENTS = 40
-MAX_TEXT_CHARS = 4000
-MAX_EMBEDS = 10
-MAX_EMBED_CHARS = 6000
+MAX_COMPONENTS: Final = 40
+MAX_TEXT_CHARS: Final = 4000
 
-# Up to this many listings go out as full cards; past it they become a digest.
-CARD_BATCH = 3
-# Nine thumbnail rows with separators is 37 components; ten would be 41.
-DIGEST_BATCH = 9
-
-# Photos in a card's gallery, when a listing has more than one. Four make a balanced
-# mosaic; Vinted's portrait photos make anything longer taller than a phone screen. The
-# search results carry a single photo now, so most cards show just that one.
-GALLERY_PHOTOS = 4
+# Past this many finds at once they become a digest (`bundle: auto`); a digest holds nine
+# thumbnail rows, which with separators is 37 components.
+DIGEST_AFTER: Final = 3
+DIGEST_ROWS: Final = 9
+GALLERY_PHOTOS: Final = 4
 
 # Which tiers a configured mention pings for when the destination does not say.
-DEFAULT_PING_TIERS: tuple[Tier, ...] = ("steal",)
+DEFAULT_PING_TIERS: Final[tuple[Tier, ...]] = ("steal", "deal")
 
-# The documented per-webhook limit is around five requests every two seconds, but webhooks
-# in the same server have been observed sharing one allowance. One request every half
-# second stays clear of both.
-REQUESTS_PER_S = 2.0
+# Five requests every two seconds per webhook; thirty messages a minute per channel.
+WEBHOOK_PER_S: Final = 2.0
+CHANNEL_PER_S: Final = 0.5
+GLOBAL_GATE: Final = "discord"
 
 # Message flags.
-SUPPRESS_NOTIFICATIONS = 1 << 12
-IS_COMPONENTS_V2 = 1 << 15
+SUPPRESS_NOTIFICATIONS: Final = 1 << 12
+IS_COMPONENTS_V2: Final = 1 << 15
 
 # Component types.
 ACTION_ROW, BUTTON, SECTION, TEXT, THUMBNAIL, GALLERY, SEPARATOR, CONTAINER = (
@@ -87,98 +88,25 @@ ACTION_ROW, BUTTON, SECTION, TEXT, THUMBNAIL, GALLERY, SEPARATOR, CONTAINER = (
     14,
     17,
 )
-LINK_STYLE = 5
+LINK_STYLE: Final = 5
 
-Style = Literal["card", "compact", "classic"]
-_STYLES: dict[str, Style] = {"card": "card", "compact": "compact", "classic": "classic"}
+# Discord's JSON error code for a message that no longer exists (a webhook that no longer
+# exists answers 404 too, with 10015).
+UNKNOWN_MESSAGE: Final = 10008
 
+Style = Literal["card", "compact"]
+_STYLES: Final[dict[str, Style]] = {"card": "card", "compact": "compact"}
+
+_WEBHOOK_URL = re.compile(
+    r"^https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api(?:/v\d+)?/webhooks/(\d+)/[\w-]+/?$"
+)
 _ROLE = re.compile(r"^<@&(\d+)>$")
 _USER = re.compile(r"^<@!?(\d+)>$")
 
-# Characters Discord markdown would act on inside a title or a login.
+# Characters Discord markdown would act on inside a title or a name.
 _MARKDOWN = re.compile(r"([\\*_~|`>#\-\[\]()<:])")
-
-
-@dataclass(frozen=True, slots=True)
-class DiscordOptions:
-    """What a destination's settings ask of the messages."""
-
-    style: Style = "card"
-    mention: str | None = None
-    allowed_mentions: dict[str, list[str]] | None = None
-    ping_tiers: frozenset[Tier] = frozenset(DEFAULT_PING_TIERS)
-    silent: bool = False
-    username: str = BOT_NAME
-    avatar_url: str = ICON_URL
-    photos: int = GALLERY_PHOTOS
-
-    def pings_for(self, listings: list[ListingView]) -> bool:
-        """Whether a message carrying these listings should ping the configured mention."""
-        return (
-            self.mention is not None
-            and not self.silent
-            and any(listing.tier in self.ping_tiers and not listing.silent for listing in listings)
-        )
-
-    @classmethod
-    def from_config(cls, config: dict[str, Any]) -> DiscordOptions:
-        raw_style = config.get("style") or "card"
-        style = _STYLES.get(raw_style)
-        if style is None:
-            raise SenderConfigError(
-                f"Discord style must be card, compact or classic, not {raw_style!r}"
-            )
-        mention, allowed = _parse_mention(config.get("mention"))
-        return cls(
-            style=style,
-            mention=mention,
-            allowed_mentions=allowed,
-            ping_tiers=parse_tiers(config, "ping_tiers", DEFAULT_PING_TIERS),
-            silent=bool(config.get("silent")),
-            username=str(config.get("username") or BOT_NAME)[:80],
-            avatar_url=str(config.get("avatar_url") or ICON_URL),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class Message:
-    """One request's body and the notifications it carries."""
-
-    payload: dict[str, Any]
-    outbox_ids: list[int]
-
-
-def _parse_mention(raw: Any) -> tuple[str | None, dict[str, list[str]] | None]:
-    """Turn the configured ping into its text and the allowance that lets it through.
-
-    Only the exact role or user named may ping. Anything else in the message, a title
-    included, stays inert.
-    """
-    if not raw:
-        return None, None
-    text = str(raw).strip()
-    if role := _ROLE.match(text):
-        return text, {"parse": [], "roles": [role.group(1)]}
-    if user := _USER.match(text):
-        return text, {"parse": [], "users": [user.group(1)]}
-    if text in {"@everyone", "@here"}:
-        return text, {"parse": ["everyone"]}
-    raise SenderConfigError(
-        "Discord mention must look like <@&role id>, <@user id>, @everyone or @here"
-    )
-
-
-def escape(text: str) -> str:
-    """Make user text render literally: no markdown, no mentions, no timestamps."""
-    escaped = _MARKDOWN.sub(r"\\\1", text)
-    # A zero-width space after @ keeps "@everyone" readable and unpingable even where
-    # allowed_mentions would not apply.
-    return escaped.replace("@", "@\u200b")
-
-
-# Inside a masked link's text Discord shows backslash escapes literally, and a mention
-# stops the link rendering at all (both checked against the live client). So link text
-# swaps formatting characters for lookalikes instead of escaping them.
+# Inside a masked link's text Discord shows backslash escapes literally, and a mention stops
+# the link rendering at all, so link text swaps formatting characters for lookalikes.
 _LINK_TEXT = str.maketrans(
     {
         "[": "(",
@@ -195,8 +123,14 @@ _LINK_TEXT = str.maketrans(
 )
 
 
+def escape(text: str) -> str:
+    """User text rendered literally: no markdown, no mentions, no timestamps."""
+    # A zero-width space after @ keeps "@everyone" readable and unpingable.
+    return _MARKDOWN.sub(r"\\\1", text).replace("@", "@\u200b")
+
+
 def link_text(text: str) -> str:
-    """Make user text safe as the visible part of a markdown link."""
+    """User text made safe as the visible part of a markdown link."""
     return text.translate(_LINK_TEXT)
 
 
@@ -205,137 +139,165 @@ def _link(url: str) -> str:
     return url.replace("(", "%28").replace(")", "%29").replace(" ", "%20")
 
 
-# --- Components V2 ------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class DiscordOptions:
+    """What a destination's settings ask of the messages."""
+
+    style: Style = "card"
+    mention: str | None = None
+    allowed_mentions: dict[str, list[str]] | None = None
+    ping_tiers: frozenset[Tier] = frozenset(DEFAULT_PING_TIERS)
+    silent: bool = False
+    username: str = APP_NAME
+    avatar_url: str = ICON_URL
+    bundling: Bundling = "auto"
+
+    def pings_for(self, listings: list[ListingView]) -> bool:
+        """Whether a message carrying these listings should ping the configured mention."""
+        return (
+            self.mention is not None
+            and not self.silent
+            and any(listing.tier in self.ping_tiers and not listing.silent for listing in listings)
+        )
+
+    @classmethod
+    def from_config(cls, config: dict[str, Any]) -> DiscordOptions:
+        raw_style = config.get("style") or "card"
+        style = _STYLES.get(str(raw_style))
+        if style is None:
+            raise SenderConfigError(f"Discord style must be card or compact, not {raw_style!r}")
+        mention, allowed = _parse_mention(config.get("mention"))
+        return cls(
+            style=style,
+            mention=mention,
+            allowed_mentions=allowed,
+            ping_tiers=parse_tiers(config, "ping_tiers", DEFAULT_PING_TIERS),
+            silent=bool(config.get("silent")),
+            username=str(config.get("username") or APP_NAME)[:80],
+            avatar_url=str(config.get("avatar_url") or ICON_URL),
+            bundling=parse_bundling(config.get("bundle")),
+        )
+
+
+def _parse_mention(raw: Any) -> tuple[str | None, dict[str, list[str]] | None]:
+    """The configured ping as text, and the allowance that lets exactly that through."""
+    if not raw:
+        return None, None
+    text = str(raw).strip()
+    if role := _ROLE.match(text):
+        return text, {"parse": [], "roles": [role.group(1)]}
+    if user := _USER.match(text):
+        return text, {"parse": [], "users": [user.group(1)]}
+    if text in {"@everyone", "@here"}:
+        return text, {"parse": ["everyone"]}
+    raise SenderConfigError(
+        "Discord mention must look like <@&role id>, <@user id>, @everyone or @here"
+    )
+
+
+def webhook_id(url: str) -> str:
+    """The webhook's id, from a URL that must be a Discord webhook address."""
+    match = _WEBHOOK_URL.match(url.strip())
+    if match is None:
+        raise SenderConfigError(
+            "Discord url must be a webhook address: https://discord.com/api/webhooks/..."
+        )
+    return match.group(1)
+
+
+# --- Components V2 ----------------------------------------------------------------------
 
 
 def _text(content: str) -> dict[str, Any]:
     return {"type": TEXT, "content": content}
 
 
-def _separator(*, divider: bool = True) -> dict[str, Any]:
-    return {"type": SEPARATOR, "divider": divider, "spacing": 1}
-
-
 def _button(label: str, url: str) -> dict[str, Any]:
     return {"type": BUTTON, "style": LINK_STYLE, "label": label[:80], "url": url}
 
 
-def _buttons(listing: ListingView) -> dict[str, Any]:
-    """Open, message, and the dashboard, or eBay's sold prices when the dashboard
-    cannot be opened from a phone."""
-    labels = listing.labels
-    buttons = [_button(labels.open, listing.url)]
-    if listing.can_message:
-        buttons.append(_button(labels.message, listing.message_url))
-    if listing.dashboard_url:
-        buttons.append(_button(labels.dashboard, listing.search_url or listing.dashboard_url))
-    else:
-        buttons.append(_button(labels.price_check, listing.price_check_url))
-    return {"type": ACTION_ROW, "components": buttons}
+def buttons(listing: ListingView) -> dict[str, Any]:
+    """Open in the browser, open in the app, and the search the alert came from."""
+    row = [
+        _button(listing.text("alert.button.open"), listing.url),
+        _button(listing.text("alert.button.app"), listing.app_url),
+    ]
+    if listing.search_link:
+        row.append(_button(listing.text("alert.button.search"), listing.search_link))
+    return {"type": ACTION_ROW, "components": row}
 
 
-def first_line(listing: ListingView, *, link_title: bool = False) -> str:
-    """Total, badge, margin, title: the line a phone shows on the lock screen.
-
-    The title goes through `link_text` rather than `escape`: backslashes would show in
-    the notification, which renders the text without Discord's markdown.
-    """
-    price = ""
-    if listing.price:
-        price = f"**{listing.price}**"
-        if listing.previous_price:
-            price += f" ~~{listing.previous_price}~~"
-    title = link_text(listing.title)
-    if link_title:
-        title = f"[{title}]({_link(listing.url)})"
-    parts = [price, *listing.summary, title]
-    line = " · ".join(part for part in parts if part)
-    if listing.kind != "listing":
-        line = f"{link_text(listing.headline)}: {line}"
-    return line
+def price_line(listing: ListingView) -> str:
+    line = f"**{escape(listing.price)}**"
+    if listing.previous_price:
+        line += f" ~~{escape(listing.previous_price)}~~"
+    extras = [listing.deal_badge, listing.bids]
+    return " · ".join([line, *(escape(extra) for extra in extras if extra)])
 
 
-def _when(listing: ListingView) -> str:
-    return f"{listing.time_label} <t:{listing.listed_at}:R>"
-
-
-def _seller_line(listing: ListingView) -> str | None:
-    parts = []
-    if listing.seller_login:
-        login = escape(listing.seller_login)
-        if listing.seller_url:
-            login = f"[{login}]({_link(listing.seller_url)})"
-        parts.append(f"{listing.labels.seller} {login}")
-    if listing.rating:
-        parts.append(listing.rating)
-    if listing.favourites:
-        parts.append(f"♥ {listing.favourites}")
-    return " · ".join(parts) or None
-
-
-def _small_print(listing: ListingView) -> str:
-    """Everything under the buttons, as subtext: the price basis, the facts, where from."""
-    search = escape(listing.search_name)
-    if listing.search_url:
-        search = f"[{search}]({_link(listing.search_url)})"
-    site = f"{listing.flag} {listing.site}".strip()
+def headline_text(listing: ListingView) -> str:
+    """Headline, price and the linked title: what the phone's notification shows."""
+    title = f"[{link_text(listing.title)}]({_link(listing.url)})"
+    if not listing.available:
+        title = f"~~{title}~~"
     lines = [
-        listing.price_note,
-        " · ".join(
-            part
-            for part in (
-                " · ".join(escape(value) for _, value in listing.facts) or None,
-                _seller_line(listing),
-            )
-            if part
-        ),
-        f"{site} · {_when(listing)} · {search}",
-    ]
-    return "\n".join(f"-# {line}" for line in lines if line)
-
-
-def card(listing: ListingView, *, photos: int = GALLERY_PHOTOS) -> dict[str, Any]:
-    """The full listing card: one container, built from top to bottom."""
-    children: list[dict[str, Any]] = [_text(first_line(listing))]
-    if listing.photos:
-        shown = listing.photos[:photos] if len(listing.photos) > 1 else listing.photos[:1]
-        children.append(
-            {
-                "type": GALLERY,
-                "items": [
-                    {"media": {"url": url}, "description": listing.title[:1024]} for url in shown
-                ],
-            }
-        )
-    children.append(_buttons(listing))
-    children.append(_text(_small_print(listing)))
-    return {"type": CONTAINER, "accent_color": listing.accent, "components": children}
-
-
-def _row_text(listing: ListingView, *, link_title: bool) -> str:
-    """One listing as three lines: the decision, the facts, then when and the links."""
-    second = [
-        *(escape(value) for _, value in listing.facts),
-        listing.rating,
-        f"♥ {listing.favourites}" if listing.favourites else None,
-    ]
-    third = [
-        f"{listing.flag} {listing.site}".strip(),
-        _when(listing),
-        escape(listing.search_name),
-    ]
-    if link_title and listing.can_message:
-        third.append(f"[{listing.labels.message}]({_link(listing.message_url)})")
-    lines = [
-        first_line(listing, link_title=link_title),
-        " · ".join(part for part in second if part),
-        f"-# {' · '.join(part for part in third if part)}",
+        f"**{escape(listing.headline)}**" if listing.headline else None,
+        price_line(listing),
+        f"### {title}",
     ]
     return "\n".join(line for line in lines if line)
 
 
-def _row(listing: ListingView, *, link_title: bool = True) -> dict[str, Any]:
-    text = _text(_row_text(listing, link_title=link_title))
+def ai_text(listing: ListingView) -> str | None:
+    if listing.ai_pending:
+        return f"-# {escape(listing.ai_pending)}"
+    ai = listing.ai
+    if ai is None:
+        return None
+    first = f"**{escape(ai.headline)}**" + (f" {escape(ai.summary)}" if ai.summary else "")
+    lines = [first, *(escape(line) for line in (ai.price, *ai.red_flags, ai.ask) if line)]
+    return "\n".join(f"> {line}" for line in lines) + f"\n-# {escape(ai.disclaimer)}"
+
+
+def small_print(listing: ListingView) -> str | None:
+    parts = []
+    if listing.search_name:
+        name = link_text(listing.search_name)
+        parts.append(f"[{name}]({_link(listing.search_link)})" if listing.search_link else name)
+    if listing.speed:
+        parts.append(escape(listing.speed))
+    return f"-# {' · '.join(parts)}" if parts else None
+
+
+def card(listing: ListingView) -> dict[str, Any]:
+    """The full listing card: one container, built from top to bottom."""
+    children: list[dict[str, Any]] = [_text(headline_text(listing))]
+    if listing.photos:
+        shown = listing.photos[:GALLERY_PHOTOS]
+        children.append(
+            {
+                "type": GALLERY,
+                "items": [{"media": {"url": url}, "description": listing.title} for url in shown],
+            }
+        )
+    children.append(buttons(listing))
+    if listing.details:
+        children.append(_text("\n".join(escape(line) for line in listing.details)))
+    if ai := ai_text(listing):
+        children.append(_text(ai))
+    if footer := small_print(listing):
+        children.append(_text(footer))
+    return {"type": CONTAINER, "accent_color": listing.accent, "components": children}
+
+
+def _row(listing: ListingView) -> dict[str, Any]:
+    """One listing as a thumbnail row: price, linked title, place."""
+    lines = [
+        price_line(listing),
+        f"[{link_text(listing.title)}]({_link(listing.url)})",
+        f"-# {escape(listing.place)}" if listing.place else None,
+    ]
+    text = _text("\n".join(line for line in lines if line))
     if not listing.photos:
         return text
     return {
@@ -344,33 +306,29 @@ def _row(listing: ListingView, *, link_title: bool = True) -> dict[str, Any]:
         "accessory": {
             "type": THUMBNAIL,
             "media": {"url": listing.photos[0]},
-            "description": listing.title[:1024],
+            "description": listing.title,
         },
     }
 
 
 def compact(listing: ListingView) -> dict[str, Any]:
     """One listing as a thumbnail row with its buttons: a third of a phone screen."""
-    return {
-        "type": CONTAINER,
-        "accent_color": listing.accent,
-        "components": [_row(listing, link_title=False), _buttons(listing)],
-    }
+    children = [_row(listing), buttons(listing)]
+    if ai := ai_text(listing):
+        children.append(_text(ai))
+    return {"type": CONTAINER, "accent_color": listing.accent, "components": children}
 
 
 def digest(listings: list[ListingView]) -> dict[str, Any]:
-    """Several listings as thumbnail rows in one container."""
+    """Several finds as thumbnail rows in one container."""
     first = listings[0]
-    searches = {listing.search_name for listing in listings}
-    heading = f"**{first.labels.new_matches.format(n=len(listings))}**"
-    if len(searches) == 1:
+    heading = f"**{escape(first.text('alert.digest.heading', n=len(listings)))}**"
+    if len({listing.search_name for listing in listings}) == 1 and first.search_name:
         heading += f" · {escape(first.search_name)}"
     children: list[dict[str, Any]] = [_text(heading)]
-    for index, listing in enumerate(listings):
-        if index:
-            children.append(_separator())
-        children.append(_row(listing))
-    accent = next((listing.accent for listing in listings if listing.deal), first.accent)
+    for listing in listings:
+        children += [{"type": SEPARATOR, "divider": True, "spacing": 1}, _row(listing)]
+    accent = next((listing.accent for listing in listings if listing.deal_badge), first.accent)
     return {"type": CONTAINER, "accent_color": accent, "components": children}
 
 
@@ -378,259 +336,35 @@ def count_components(components: list[dict[str, Any]]) -> int:
     """Every component, nested ones and section accessories included, as Discord counts."""
     total = 0
     for component in components:
-        total += 1
-        total += count_components(component.get("components", []))
-        if "accessory" in component:
-            total += 1
+        total += 1 + count_components(component.get("components", []))
+        total += "accessory" in component
     return total
 
 
-def text_chars(components: list[dict[str, Any]]) -> int:
-    """Characters across every text display, which Discord caps per message."""
-    total = 0
-    for component in components:
-        if component.get("type") == TEXT:
-            total += len(component["content"])
-        total += text_chars(component.get("components", []))
-    return total
+def _prefix_first_text(component: dict[str, Any], prefix: str) -> dict[str, Any]:
+    """A copy of a container with `prefix` in front of its first text display."""
+    children = list(component["components"])
+    first = children[0]
+    if first.get("type") == TEXT:
+        children[0] = {**first, "content": f"{prefix} {first['content']}"}
+    return {**component, "components": children}
 
 
-def _envelope(options: DiscordOptions, *, ping: bool) -> dict[str, Any]:
-    return {
-        "username": options.username,
-        "avatar_url": options.avatar_url,
-        "allowed_mentions": (options.allowed_mentions if ping else None) or {"parse": []},
-    }
+# --- Sending ----------------------------------------------------------------------------
 
 
-def _prefix_first_text(component: dict[str, Any], prefix: str) -> tuple[dict[str, Any], bool]:
-    """A copy of `component` with `prefix` put in front of its first text display."""
-    if component.get("type") == TEXT:
-        return {**component, "content": f"{prefix} {component['content']}"}, True
-    children = component.get("components", [])
-    for index, child in enumerate(children):
-        changed, done = _prefix_first_text(child, prefix)
-        if done:
-            return {
-                **component,
-                "components": [*children[:index], changed, *children[index + 1 :]],
-            }, True
-    return component, False
+def make_ref(message_id: str, *, digest: bool = False) -> str:
+    return f"dc:{message_id}{':d' if digest else ''}"
 
 
-def _v2_message(
-    containers: list[dict[str, Any]], listings: list[ListingView], options: DiscordOptions
-) -> Message:
-    silent = options.silent or all(listing.silent for listing in listings)
-    ping = options.pings_for(listings)
-    components = list(containers)
-    if ping and options.mention:
-        # In front of the first line, so the notification reads "@steals €16.45 · ..."
-        # rather than a bare role name.
-        components[0], _ = _prefix_first_text(components[0], options.mention)
-    flags = IS_COMPONENTS_V2 | (SUPPRESS_NOTIFICATIONS if silent else 0)
-    payload = _envelope(options, ping=ping) | {"flags": flags, "components": components}
-    return Message(payload, [listing.outbox_id for listing in listings])
-
-
-def _fits(containers: list[dict[str, Any]], options: DiscordOptions) -> bool:
-    return (
-        count_components(containers) <= MAX_COMPONENTS
-        and text_chars(containers) + len(options.mention or "") + 1 <= MAX_TEXT_CHARS
-    )
-
-
-def v2_messages(listings: list[ListingView], options: DiscordOptions) -> list[Message]:
-    """Lay a batch out as Components V2 messages, as few as the limits allow."""
-    if not listings:
-        return []
-    if options.style == "compact" and len(listings) > 1:
-        return _digests(listings, options)
-    if len(listings) > CARD_BATCH:
-        return _digests(listings, options)
-
-    build: Callable[[ListingView], dict[str, Any]] = (
-        compact if options.style == "compact" else partial(card, photos=options.photos)
-    )
-    messages: list[Message] = []
-    pending: list[ListingView] = []
-    containers: list[dict[str, Any]] = []
-    for listing in listings:
-        built = build(listing)
-        if containers and not _fits([*containers, built], options):
-            messages.append(_v2_message(containers, pending, options))
-            pending, containers = [], []
-        pending.append(listing)
-        containers.append(built)
-    messages.append(_v2_message(containers, pending, options))
-    return messages
-
-
-def _digests(listings: list[ListingView], options: DiscordOptions) -> list[Message]:
-    return [
-        _v2_message([digest(chunk)], chunk, options)
-        for chunk in (
-            listings[start : start + DIGEST_BATCH]
-            for start in range(0, len(listings), DIGEST_BATCH)
-        )
-    ]
-
-
-def status_v2(message: str, options: DiscordOptions) -> dict[str, Any]:
-    """A notice about the app itself: a plain grey card, no ping."""
-    container = {
-        "type": CONTAINER,
-        "accent_color": STATUS_COLOUR,
-        "components": [_text(f"-# {BOT_NAME}"), _text(escape(message)[: MAX_TEXT_CHARS - 50])],
-    }
-    return _envelope(options, ping=False) | {"flags": IS_COMPONENTS_V2, "components": [container]}
-
-
-# --- Classic embeds -------------------------------------------------------------------
-
-
-def _embed_fields(listing: ListingView) -> list[dict[str, Any]]:
-    labels = listing.labels
-    fields = [
-        {"name": label, "value": escape(value), "inline": True} for label, value in listing.facts
-    ]
-    if listing.seller_login:
-        seller = escape(listing.seller_login)
-        if listing.seller_url:
-            seller = f"[{seller}]({_link(listing.seller_url)})"
-        if listing.rating:
-            seller += f"\n{listing.rating}"
-        fields.append({"name": labels.seller, "value": seller[:1024], "inline": True})
-    fields.append(
-        {"name": "Vinted", "value": f"{listing.flag} {listing.site}".strip(), "inline": True}
-    )
-    fields.append(
-        {
-            "name": listing.time_label.capitalize(),
-            "value": f"<t:{listing.listed_at}:R>",
-            "inline": True,
-        }
-    )
-    return fields
-
-
-def _embed_card(listing: ListingView, options: DiscordOptions) -> list[dict[str, Any]]:
-    """One listing as a rich embed, plus image-only embeds that fold into a photo mosaic.
-
-    The price, badge and margin are in the message text above it (that is what a phone
-    notification shows for an embed), so the embed itself carries the rest. The extra
-    embeds share the listing's URL on purpose: clients merge same-URL images into the
-    first embed. Only the first carries a title, so no listing ever disappears.
-    """
-    embed: dict[str, Any] = {
-        "author": {
-            "name": f"{listing.headline} · {listing.search_name}"[:256],
-            "icon_url": options.avatar_url,
-        },
-        "title": listing.title[:256],
-        "url": listing.url,
-        "color": listing.accent,
-        "fields": _embed_fields(listing),
-        "footer": {"text": BOT_NAME, "icon_url": options.avatar_url},
-        "timestamp": datetime.fromtimestamp(listing.listed_at, tz=UTC).isoformat(),
-    }
-    if listing.search_url:
-        embed["author"]["url"] = listing.search_url
-    if listing.price_note:
-        embed["description"] = f"-# {listing.price_note}"
-    if listing.photos:
-        embed["image"] = {"url": listing.photos[0]}
-    extras = [
-        {"url": listing.url, "image": {"url": photo}}
-        for photo in listing.photos[1 : options.photos]
-    ]
-    return [embed, *extras]
-
-
-def _embed_row(listing: ListingView) -> dict[str, Any]:
-    """One listing as a compact embed for a stacked batch."""
-    lines = [" · ".join(escape(value) for _, value in listing.facts)]
-    lines.append(
-        " · ".join(
-            p
-            for p in (
-                listing.rating,
-                f"{listing.flag} {listing.site}".strip(),
-                f"{listing.time_label} <t:{listing.listed_at}:R>",
-            )
-            if p
-        )
-    )
-    if listing.can_message:
-        lines.append(f"[{listing.labels.message}]({_link(listing.message_url)})")
-    if listing.summary:
-        lines.append(f"**{' · '.join(listing.summary)}**")
-    title = f"{listing.price} · {listing.title}" if listing.price else listing.title
-    embed: dict[str, Any] = {
-        "title": title[:256],
-        # Distinct per listing on purpose: Discord folds together embeds that share a URL.
-        "url": listing.url,
-        "color": listing.accent,
-        "description": "\n".join(line for line in lines if line)[:4096],
-    }
-    if listing.photos:
-        embed["thumbnail"] = {"url": listing.photos[0]}
-    return embed
-
-
-def _classic_payload(
-    listings: list[ListingView], options: DiscordOptions, content: str
-) -> dict[str, Any]:
-    silent = options.silent or all(listing.silent for listing in listings)
-    ping = options.pings_for(listings)
-    if ping and options.mention:
-        content = f"{options.mention} {content}"
-    payload = _envelope(options, ping=ping) | {"content": content[:2000]}
-    if silent:
-        payload["flags"] = SUPPRESS_NOTIFICATIONS
-    return payload
-
-
-def classic_messages(listings: list[ListingView], options: DiscordOptions) -> list[Message]:
-    """Lay a batch out as embeds: one card per message, or a stack for bigger bursts.
-
-    Buttons belong to a message rather than an embed, so cards go one per message to keep
-    each listing's buttons next to it.
-    """
-    if not listings:
-        return []
-    if len(listings) <= CARD_BATCH:
-        return [
-            Message(
-                _classic_payload([listing], options, first_line(listing))
-                | {"embeds": _embed_card(listing, options), "components": [_buttons(listing)]},
-                [listing.outbox_id],
-            )
-            for listing in listings
-        ]
-
-    messages = []
-    for start in range(0, len(listings), MAX_EMBEDS):
-        chunk = listings[start : start + MAX_EMBEDS]
-        heading = chunk[0].labels.new_matches.format(n=len(chunk))
-        if len({listing.search_name for listing in chunk}) == 1:
-            heading += f" · {escape(chunk[0].search_name)}"
-        payload = _classic_payload(chunk, options, f"**{heading}**") | {
-            "embeds": [_embed_row(listing) for listing in chunk],
-        }
-        messages.append(Message(payload, [listing.outbox_id for listing in chunk]))
-    return messages
-
-
-def status_classic(message: str, options: DiscordOptions) -> dict[str, Any]:
-    return _envelope(options, ping=False) | {"content": escape(message)[:2000]}
-
-
-# --- Sending --------------------------------------------------------------------------
+def parse_ref(ref: str) -> tuple[str, bool] | None:
+    """The message id in a ref and whether it was a digest, or None if it is not Discord's."""
+    match = re.fullmatch(r"dc:(\d+)(:d)?", ref)
+    return (match.group(1), match.group(2) is not None) if match else None
 
 
 class DiscordSender:
-    """Posts listings to one Discord webhook."""
+    """Posts alerts to one Discord webhook."""
 
     kind = "discord"
 
@@ -638,155 +372,187 @@ class DiscordSender:
         self,
         config: dict[str, Any],
         *,
-        dashboard_url: str | None = None,
-        client: httpx.AsyncClient | None = None,
-        bucket: TokenBucket | None = None,
+        client: httpx.AsyncClient,
+        limits: RateLimits | None = None,
     ) -> None:
-        # Destinations made before 2.0 store the address as webhook_url.
-        key = "webhook_url" if config.get("webhook_url") else "url"
-        self._url = require(config, key, self.kind)
-        self._params = {"with_components": "true"}
+        self._url = require(config, "url", self.kind).rstrip("/")
+        self._webhook_id = webhook_id(self._url)
+        self._params: dict[str, str] = {"wait": "true", "with_components": "true"}
         if thread_id := config.get("thread_id"):
             self._params["thread_id"] = str(thread_id)
         self._options = DiscordOptions.from_config(config)
-        self._v2 = self._options.style != "classic"
-        self._dashboard_url = dashboard_url
-        self._client = client or httpx.AsyncClient(timeout=20.0)
-        self._owns_client = client is None
-        self._bucket = bucket or TokenBucket(REQUESTS_PER_S, capacity=3)
+        self._client = client
+        self._limits = limits or RateLimits()
+        # Learnt from the first message Discord makes: its channel's own limit applies.
+        self._channel_id: str | None = (
+            str(config["channel_id"]) if config.get("channel_id") else None
+        )
 
     @property
     def max_batch(self) -> int:
-        return DIGEST_BATCH
+        return DIGEST_ROWS
 
-    async def send(self, batch: list[PendingNotification]) -> SendResult:
-        if not batch:
-            return SendResult.ok([])
-        listings = [view(n, dashboard_url=self._dashboard_url) for n in batch]
-        if not self._v2:
-            result, _ = await self._send_all(classic_messages(listings, self._options))
-            return result
+    def messages(self, alerts: list[Alert]) -> list[Message]:
+        """The requests `send` would make, in order: also what the dashboard previews."""
+        views = [view(alert) for alert in alerts]
+        groups = bundle(views, self._options.bundling, digest_after=DIGEST_AFTER)
+        return [
+            self._message(group[start : start + DIGEST_ROWS])
+            for group in groups
+            for start in range(0, len(group), DIGEST_ROWS)
+        ]
 
-        result, rejected = await self._send_all(v2_messages(listings, self._options))
-        if not rejected:
-            return result
+    async def send(self, alerts: list[Alert]) -> SendResult:
+        return await send_all(self.messages(alerts), self._post)
 
-        self._v2 = False
-        log.warning("discord.components_rejected", error=result.error, fallback="embeds")
-        rest = [listing for listing in listings if listing.outbox_id not in result.delivered]
-        retried, _ = await self._send_all(classic_messages(rest, self._options))
-        return SendResult(
-            delivered=result.delivered + retried.delivered,
-            retry=retried.retry,
-            held=retried.held,
-            retry_after_s=retried.retry_after_s,
-            permanent_error=retried.permanent_error,
-            error=retried.error,
-            pause_all_for_s=retried.pause_all_for_s,
+    async def send_status(self, message: str) -> SendResult:
+        container = {
+            "type": CONTAINER,
+            "accent_color": INK_COLOUR,
+            "components": [_text(f"-# {APP_NAME}"), _text(escape(message)[: MAX_TEXT_CHARS - 50])],
+        }
+        payload = self._envelope(ping=False) | {
+            "flags": IS_COMPONENTS_V2,
+            "components": [container],
+        }
+        return await send_all([Message(payload, ())], self._post)
+
+    async def aclose(self) -> None:
+        """Nothing to close: the HTTP client belongs to the caller."""
+
+    # --- Building messages ---
+
+    def _envelope(self, *, ping: bool) -> dict[str, Any]:
+        options = self._options
+        return {
+            "username": options.username,
+            "avatar_url": options.avatar_url,
+            "allowed_mentions": (options.allowed_mentions if ping else None) or {"parse": []},
+        }
+
+    def _message(self, group: list[ListingView]) -> Message:
+        ids = tuple(listing.outbox_id for listing in group)
+        build: Callable[[ListingView], dict[str, Any]] = (
+            compact if self._options.style == "compact" else card
         )
+        container = digest(group) if len(group) > 1 else build(group[0])
+        listing = group[0]
+        if len(group) == 1 and listing.edit_ref is not None:
+            target = parse_ref(listing.edit_ref)
+            fresh = self._new(container, [replace(listing, silent=True)], ids)
+            if target is not None and not target[1]:
+                payload = {
+                    "flags": IS_COMPONENTS_V2,
+                    "components": [container],
+                    "allowed_mentions": {"parse": []},
+                }
+                return Message(
+                    payload,
+                    ids,
+                    {"edit": target[0], "ref": listing.edit_ref, "fallback": fresh},
+                )
+            return fresh
+        return self._new(container, group, ids, digest=len(group) > 1)
 
-    async def _send_all(self, messages: list[Message]) -> tuple[SendResult, bool]:
-        """Post messages in order, stopping at the first problem.
+    def _new(
+        self,
+        container: dict[str, Any],
+        group: list[ListingView],
+        ids: tuple[int, ...],
+        *,
+        digest: bool = False,
+    ) -> Message:
+        options = self._options
+        silent = options.silent or all(listing.silent for listing in group)
+        ping = options.pings_for(group) and not any(listing.edit_ref for listing in group)
+        if ping and options.mention:
+            # In front of the first line, so the notification reads "@deals € 275 ..."
+            container = _prefix_first_text(container, options.mention)
+        flags = IS_COMPONENTS_V2 | (SUPPRESS_NOTIFICATIONS if silent else 0)
+        payload = self._envelope(ping=ping) | {"flags": flags, "components": [container]}
+        return Message(payload, ids, {"digest": digest})
 
-        Stopping keeps the queue in order and sends nothing twice: whatever was not
-        attempted goes back for a retry. Returns whether the stop was Discord refusing
-        Components V2 specifically.
-        """
-        delivered: list[int] = []
-        for index, message in enumerate(messages):
-            result, rejected = await self._post(message.payload, message.outbox_ids)
-            if result.delivered:
-                delivered.extend(result.delivered)
-                continue
-            untried = [i for later in messages[index + 1 :] for i in later.outbox_ids]
-            if rejected:
-                untried = [*message.outbox_ids, *untried]
-            return (
-                SendResult(
-                    delivered=delivered,
-                    retry=[] if result.permanent_error else result.retry,
-                    held=[] if result.permanent_error else [*result.held, *untried],
-                    retry_after_s=result.retry_after_s,
-                    permanent_error=result.permanent_error,
-                    error=result.error,
-                    pause_all_for_s=result.pause_all_for_s,
-                ),
-                rejected,
-            )
-        return SendResult.ok(delivered), False
+    # --- Posting ---
 
-    async def send_status(self, message: str) -> str | None:
-        if self._v2:
-            result, rejected = await self._post(status_v2(message, self._options), [])
-            if not rejected:
-                return result.failure
-            self._v2 = False
-        result, _ = await self._post(status_classic(message, self._options), [])
-        return result.failure
-
-    async def _post(
-        self, payload: dict[str, Any], outbox_ids: list[int]
-    ) -> tuple[SendResult, bool]:
-        await self._bucket.acquire()
+    async def _post(self, message: Message) -> Outcome:
+        gate = self._limits.gate(GLOBAL_GATE)
+        if gate.is_closed:
+            return Outcome.slow_down("Discord asked every webhook to wait", gate.wait_s)
+        await self._limits.bucket(
+            f"discord:webhook:{self._webhook_id}", WEBHOOK_PER_S, 3.0
+        ).acquire()
+        if self._channel_id:
+            await self._limits.bucket(
+                f"discord:channel:{self._channel_id}", CHANNEL_PER_S, 5.0
+            ).acquire()
+        edit = message.extra.get("edit")
         try:
-            response = await self._client.post(self._url, params=self._params, json=payload)
+            if edit:
+                response = await self._client.patch(
+                    f"{self._url}/messages/{edit}",
+                    params={k: v for k, v in self._params.items() if k != "wait"},
+                    json=message.payload,
+                    timeout=TIMEOUT_S,
+                )
+            else:
+                response = await self._client.post(
+                    self._url, params=self._params, json=message.payload, timeout=TIMEOUT_S
+                )
         except httpx.HTTPError as exc:
-            return SendResult.transient(outbox_ids, f"could not reach Discord: {exc}"), False
+            return Outcome.transient(f"could not reach Discord ({type(exc).__name__})")
 
         if response.is_success:
-            return SendResult.ok(outbox_ids), False
+            return Outcome.sent(self._ref(response, message))
+        fallback = message.extra.get("fallback")
+        if (
+            isinstance(fallback, Message)
+            and response.status_code == HTTPStatus.NOT_FOUND
+            and _error_code(response) == UNKNOWN_MESSAGE
+        ):
+            # The card to edit was deleted: the update goes out as a card of its own.
+            return await self._post(fallback)
+        return self._failed(response)
 
-        if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
+    def _ref(self, response: httpx.Response, message: Message) -> str | None:
+        if "ref" in message.extra:
+            return str(message.extra["ref"])
+        try:
+            body = response.json()
+        except ValueError:
+            return None
+        if not isinstance(body, dict) or not body.get("id"):
+            return None
+        if body.get("channel_id"):
+            self._channel_id = str(body["channel_id"])
+        return make_ref(str(body["id"]), digest=bool(message.extra.get("digest")))
+
+    def _failed(self, response: httpx.Response) -> Outcome:
+        status = response.status_code
+        text = f"Discord answered {status}"
+        if status == HTTPStatus.TOO_MANY_REQUESTS:
             retry_after = _retry_after(response)
-            # A global limit means every webhook on this connection has to wait, not just
-            # this one.
             is_global = response.headers.get("x-ratelimit-scope") == "global" or _body_flag(
                 response, "global"
             )
+            if is_global:
+                self._limits.gate(GLOBAL_GATE).close_for(retry_after)
             log.warning("discord.rate_limited", retry_after_s=retry_after, is_global=is_global)
-            return (
-                dataclasses.replace(
-                    SendResult.slow_down(outbox_ids, "rate limited by Discord", retry_after),
-                    pause_all_for_s=retry_after if is_global else None,
-                ),
-                False,
+            return Outcome.slow_down(
+                text, retry_after, pause_all_for_s=retry_after if is_global else None
             )
-
-        if response.status_code in (
-            HTTPStatus.UNAUTHORIZED,
-            HTTPStatus.FORBIDDEN,
-            HTTPStatus.NOT_FOUND,
-        ):
-            return (
-                SendResult.gone(
-                    f"Discord answered {response.status_code}; the webhook looks deleted or "
-                    "its permissions were removed"
-                ),
-                False,
-            )
-
-        if response.status_code == HTTPStatus.BAD_REQUEST:
-            # Our payload is wrong. Retrying an identical payload will fail identically,
-            # and each attempt spends the allowance that protects everything else.
+        if status == HTTPStatus.UNAUTHORIZED:
+            return Outcome.gone(text, "alert.problem.discord_webhook_invalid")
+        if status == HTTPStatus.NOT_FOUND:
+            return Outcome.gone(text, "alert.problem.discord_webhook_gone")
+        if status == HTTPStatus.FORBIDDEN:
+            return Outcome.gone(text, "alert.problem.discord_forbidden")
+        if status == HTTPStatus.BAD_REQUEST:
+            # Our payload is wrong. Sending it again fails the same way and spends the
+            # allowance that protects everything else.
             body = response.text[:400]
-            rejected_v2 = bool(payload.get("flags", 0) & IS_COMPONENTS_V2) and (
-                "components" in body or "flags" in body
-            )
-            if not rejected_v2:
-                # A refused Components V2 message is sent again as embeds, and says so.
-                log.error("discord.rejected_payload", error=body)
-            return (
-                SendResult(
-                    delivered=[], retry=[], error=f"Discord rejected the message: {body[:200]}"
-                ),
-                rejected_v2,
-            )
-
-        return SendResult.transient(outbox_ids, f"Discord answered {response.status_code}"), False
-
-    async def aclose(self) -> None:
-        if self._owns_client:
-            await self._client.aclose()
+            log.error("discord.rejected_payload", error=body)
+            return Outcome.refused(f"{text}: {body[:200]}")
+        return Outcome.transient(text, "alert.problem.service_down")
 
 
 def _retry_after(response: httpx.Response) -> float:
@@ -798,19 +564,23 @@ def _retry_after(response: httpx.Response) -> float:
                 continue
     try:
         body = response.json()
-    except ValueError:
-        return 2.0
-    if not isinstance(body, dict):
-        return 2.0
-    try:
         return float(body["retry_after"])
-    except (KeyError, TypeError, ValueError):
+    except (ValueError, KeyError, TypeError):
         return 2.0
 
 
-def _body_flag(response: httpx.Response, key: str) -> bool:
+def _json_body(response: httpx.Response) -> dict[str, Any]:
     try:
         body = response.json()
     except ValueError:
-        return False
-    return bool(body.get(key)) if isinstance(body, dict) else False
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _body_flag(response: httpx.Response, key: str) -> bool:
+    return bool(_json_body(response).get(key))
+
+
+def _error_code(response: httpx.Response) -> int | None:
+    code = _json_body(response).get("code")
+    return code if isinstance(code, int) else None
