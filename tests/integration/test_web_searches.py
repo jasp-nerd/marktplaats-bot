@@ -86,6 +86,13 @@ async def test_the_list_shows_each_search_with_its_line(web: TestClient, repo: R
     assert "https://images.marktplaats.com/m1.jpg" in page.text
 
 
+async def test_the_list_names_a_searchs_category(web: TestClient, repo: Repo) -> None:
+    spec = SearchSpec(site="nl", l1_category_id=445, l2_category_ids=(464,))
+    await add_search(repo, "Fietsen", spec=spec)
+
+    assert "Racefietsen" in text_of(web.get("/searches").text)
+
+
 async def test_the_list_says_where_a_search_sends(web: TestClient, repo: Repo) -> None:
     search_id = await add_search(repo, "Racefiets")
     telegram = await repo.destinations.add(kind="telegram", name="Mijn telefoon", config={})
