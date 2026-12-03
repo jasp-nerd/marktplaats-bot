@@ -25,6 +25,15 @@ Gratuit et open source, sur votre propre ordinateur, sans compte. Les services p
 
 </div>
 
+<table>
+<tr>
+<td width="45%" align="center" valign="top"><img src="docs/media/alert-telegram.png" alt="Une alerte sur Telegram : la photo d'un vélo de course, 275 € et 31 % sous le prix habituel, le lieu et le vendeur, l'avis de l'IA selon lequel il correspond au souhait avec une estimation du juste prix, et des boutons pour l'ouvrir, suivre son prix, la masquer, bloquer le vendeur ou mettre la recherche en sourdine pendant une heure."><br><sub>Sur Telegram, avec l'avis de l'IA (interface en néerlandais)</sub></td>
+<td width="55%" align="center" valign="top"><img src="docs/media/alert-discord.png" alt="La même alerte en carte Discord : prix, titre, photo, boutons pour ouvrir l'annonce, l'ouvrir dans l'application ou ouvrir la recherche, puis le lieu, le vendeur et l'avis de l'IA."><br><sub>Sur Discord</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/media/dashboard.png" width="820" alt="Le tableau de bord en néerlandais : Rein le héron au-dessus des recherches qu'il surveille et du nombre de trouvailles du jour, des filtres, et les nouvelles trouvailles en cartes avec photo, prix, lieu, recherche et une ligne de l'IA."><br><sub>Le tableau de bord, ici en néerlandais (il existe aussi en français)</sub></p>
+
 ## Comment ça marche
 
 <table>

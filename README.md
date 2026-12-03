@@ -25,10 +25,14 @@ Free and open source, on your own computer, with no Marktplaats account. Paid al
 
 </div>
 
-<!--
-  Screenshots go here once they exist (the maintainer adds them):
-  docs/media/alert-telegram.png, docs/media/alert-discord.png, docs/media/dashboard.png
--->
+<table>
+<tr>
+<td width="45%" align="center" valign="top"><img src="docs/media/alert-telegram.png" alt="A Telegram alert: a photo of a racing bike, € 275 and 31% under the usual price, the place and the seller, an AI verdict that it fits the wish with an estimated fair price, and buttons to open it, watch its price, hide it, block the seller or mute the search for an hour."><br><sub>On Telegram, with the AI verdict</sub></td>
+<td width="55%" align="center" valign="top"><img src="docs/media/alert-discord.png" alt="The same alert as a Discord card: price, title, photo, buttons to open the listing, open it in the app or open the search, then the place, the seller and the AI verdict."><br><sub>On Discord</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/media/dashboard.png" width="820" alt="The dashboard in Dutch: Rein the heron above the searches it watches and how many each found today, filters, and new finds as photo cards with price, place, search and an AI line."><br><sub>The dashboard, here in Dutch</sub></p>
 
 ## How it works
 

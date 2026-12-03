@@ -25,10 +25,14 @@ zonder Marktplaats-account. Betaalde alert-diensten vragen daar € 4 tot € 50
 
 </div>
 
-<!--
-  Hier komen schermafbeeldingen zodra ze er zijn (de beheerder voegt ze toe):
-  docs/media/alert-telegram.png, docs/media/alert-discord.png, docs/media/dashboard.png
--->
+<table>
+<tr>
+<td width="45%" align="center" valign="top"><img src="docs/media/alert-telegram.png" alt="Een melding in Telegram: een foto van een racefiets, € 275 en 31% onder de gebruikelijke prijs, de plaats en de verkoper, een AI-oordeel dat hij bij de wens past met een geschatte eerlijke prijs, en knoppen om hem te openen, de prijs te volgen, te verbergen, de verkoper te blokkeren of de zoekopdracht een uur stil te zetten."><br><sub>In Telegram, met het AI-oordeel</sub></td>
+<td width="55%" align="center" valign="top"><img src="docs/media/alert-discord.png" alt="Dezelfde melding als kaart in Discord: prijs, titel, foto, knoppen om de advertentie te openen, in de app te bekijken of de zoekopdracht te openen, daarna de plaats, de verkoper en het AI-oordeel."><br><sub>In Discord</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/media/dashboard.png" width="820" alt="Het dashboard: Rein de reiger boven de zoekopdrachten die hij in de gaten houdt en hoeveel elk vandaag vond, filters, en nieuwe vondsten als fotokaarten met prijs, plaats, zoekopdracht en een AI-regel."><br><sub>Het dashboard</sub></p>
 
 ## Hoe het werkt
 
