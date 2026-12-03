@@ -86,6 +86,17 @@ async def test_the_list_shows_each_search_with_its_line(web: TestClient, repo: R
     assert "https://images.marktplaats.com/m1.jpg" in page.text
 
 
+async def test_the_top_bar_says_everything_is_paused_not_zero_searches(
+    web: TestClient, repo: Repo
+) -> None:
+    search_id = await add_search(repo, "Racefiets")
+    await repo.searches.set_paused(search_id, True)
+
+    words = text_of(web.get("/searches").text)
+
+    assert ("Alles staat op pauze" in words, "0 zoekopdrachten" in words) == (True, False)
+
+
 async def test_the_list_names_a_searchs_category(web: TestClient, repo: Repo) -> None:
     spec = SearchSpec(site="nl", l1_category_id=445, l2_category_ids=(464,))
     await add_search(repo, "Fietsen", spec=spec)

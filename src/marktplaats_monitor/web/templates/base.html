@@ -55,7 +55,7 @@
       {% if app %}
       <a class="live hide-sm" href="{{ url('status') }}">
         <i class="pulse{% if not app.searches_active %} pulse--off{% endif %}" aria-hidden="true"></i>
-        <span>{{ tn("web.nav.running", app.searches_active) }}</span>
+        <span>{% if app.searches_active %}{{ tn("web.nav.running", app.searches_active) }}{% elif app.searches_total %}{{ t("web.nav.all_paused") }}{% else %}{{ t("web.feed.none_title") }}{% endif %}</span>
       </a>
       {% endif %}
       <button class="btn btn--icon" type="button" data-theme-toggle aria-label="{{ t('web.nav.theme_dark') }}">{{ ui.icon("moon") }}</button>
