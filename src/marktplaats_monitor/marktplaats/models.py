@@ -94,6 +94,13 @@ class Listing(BaseModel):
     reserved: bool = False
     traits: tuple[str, ...] = ()
 
+    # The seller's own highlight sticker on the row ("Moet nu weg", "Beste deal"), if any.
+    opval_sticker: str | None = None
+    # A "Gezocht" (wanted) ad: someone looking to buy, not selling. Marktplaats has no field
+    # for this (the app's `adType` says OFFERED for these too, measured December 2026), so it
+    # is read from the title's wording; see `parse.looks_wanted`.
+    is_wanted: bool = False
+
     raw: dict[str, Any] | None = None
 
     @property
@@ -161,7 +168,7 @@ class SellerProfile(BaseModel):
     phone_verified: bool | None = None
     identity_verified: bool | None = None
     review_count: int | None = None
-    # 0-10 as Marktplaats shows it, None without reviews.
+    # Stars out of 5 as Marktplaats shows them (3.7), None without reviews.
     rating: float | None = None
 
 

@@ -1,0 +1,826 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2472597271",
+    "title": "Nette | iPhone 15 Pro Max 256GB | Doos+Hoesje+Oplader",
+    "description": "Hierbij verkoop ik mijn iphone 15 pro max 256 gb die in nette staat is. Is altijd met hoesje gebruikt en heeft niet veel gebruikerssporen. Scherm en evt randen beetje krasjes. Batterij gaat lekker een",
+    "categorySpecificDescription": "Hierbij verkoop ik mijn iphone 15 pro max 256 gb die in nette staat is. Is altijd met hoesje gebruikt en heeft niet veel gebruikerssporen. Scherm en evt randen beetje krasjes. Batterij gaat lekker een hele dag mee. Word geleverd met compleet doos, ho...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 47500,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Amsterdam",
+     "countryName": "Nederland",
+     "distanceMeters": 4000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.381112897003,
+     "longitude": 4.8466019435908
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 19743055,
+     "sellerName": "Jess",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1953,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "storage",
+      "value": "256 GB",
+      "values": [
+       "256 GB"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "IPhone 15 Pro Max",
+      "values": [
+       "IPhone 15 Pro Max"
+      ]
+     },
+     {
+      "key": "battery health",
+      "value": "77 %",
+      "values": [
+       "77 %"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE",
+     "DAG_TOPPER_7DAYS",
+     "ETALAGE"
+    ],
+    "verticals": [
+     "mobile_phones_apple_iphone",
+     "telecommunication",
+     "barcode-supported"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ccaaf2ae-c9ef-4d85-8dfc-a4b7723b156a?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9b6dc93f-3241-49f6-931e-c10fda969d00?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-apple-iphone/m2472597271-nette-iphone-15-pro-max-256gb-doos-hoesje-oplader"
+   },
+   {
+    "itemId": "m2472570030",
+    "title": "Apple iPhone 15 Pro Max \u2013 256GB \u2013 Natural Titanium",
+    "description": "Hierbij verkoop ik mijn iphone 15 pro max in de mooie kleur natural titanium met 256gb opslagcapaciteit. De telefoon is gebruikt en heeft enkele gebruikskrassen op het scherm. Specificaties: model: ip",
+    "categorySpecificDescription": "Hierbij verkoop ik mijn iphone 15 pro max in de mooie kleur natural titanium met 256gb opslagcapaciteit. De telefoon is gebruikt en heeft enkele gebruikskrassen op het scherm. Specificaties: model: iphone 15 pro max opslagcapaciteit: 256gb kleur: nat...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 47500,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Zaandam",
+     "countryName": "Nederland",
+     "distanceMeters": 7000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.430358880633,
+     "longitude": 4.8412662440853
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 41320072,
+     "sellerName": "Rico",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1959,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": true,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "Overige typen",
+      "values": [
+       "Overige typen"
+      ]
+     }
+    ],
+    "traits": [
+     "ETALAGE",
+     "URGENCY",
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "mobile_phones_parts_and_accessories",
+     "telecommunication",
+     "barcode-supported"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/0705e1d8-af1d-4a07-9131-78e628570a13?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 16
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4dc421a4-b2d5-4443-b06d-78d6ae799225?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 16
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-toebehoren-en-onderdelen/m2472570030-apple-iphone-15-pro-max-256gb-natural-titanium"
+   },
+   {
+    "itemId": "m2471169114",
+    "title": "iPhone 15 Pro 1TB Natural Titanium",
+    "description": "I\u2019m selling 1tb (highest) version of iphone 15 pro in natural titanium colour. The battery health is 78%. Was always worn in a case, no scratches on the display or back. Pickup in person, either in am",
+    "categorySpecificDescription": "I\u2019m selling 1tb (highest) version of iphone 15 pro in natural titanium colour. The battery health is 78%. Was always worn in a case, no scratches on the display or back. Pickup in person, either in amsterdam or zaandam. Serious buyers can send a text...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 54000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Haarlem",
+     "countryName": "Nederland",
+     "distanceMeters": 17000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.393313487038,
+     "longitude": 4.649747606624
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 60275930,
+     "sellerName": "Bla\u017e Sovan",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 829,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "colorIphoneCases",
+      "value": "Grijs",
+      "values": [
+       "Grijs"
+      ]
+     },
+     {
+      "key": "materialIphoneCases",
+      "value": "Kunstleer",
+      "values": [
+       "Kunstleer"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "telecommunication",
+     "mobile_phones_cases_and_covers_apple_iphone"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/92f93f1f-0717-41b7-8d97-ff246b8d6eda?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-hoesjes-en-frontjes-apple-iphone/m2471169114-iphone-15-pro-1tb-natural-titanium"
+   },
+   {
+    "itemId": "m2461459152",
+    "title": "Uitverkoop iPhone 14 15/PLUS 16/PLUS 128/256 GB NIEUW/ ZGAN",
+    "description": "Opruimactie, vaste prijzen! Zo goed als nieuwe iphones met batterij tot 100% voor substantieel lagere prijzen dan nieuw. Profiteer van onze opruimactie zolang de voorraad strekt. Beschikbare modellen ",
+    "categorySpecificDescription": "Opruimactie, vaste prijzen! Zo goed als nieuwe iphones met batterij tot 100% voor substantieel lagere prijzen dan nieuw. Profiteer van onze opruimactie zolang de voorraad strekt. Beschikbare modellen iphone 14 \u2013 128gb midnight zo goed als nieuw batte...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 39900,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Amstelveen",
+     "countryName": "Nederland",
+     "distanceMeters": 7000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.316974822324,
+     "longitude": 4.871842715349
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 12944431,
+     "sellerName": "reFabio",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": true
+    },
+    "categoryId": 1953,
+    "otherSellerListings": {
+     "totalSellerListingsResults": 2,
+     "listings": [
+      {
+       "itemId": "m2462522004",
+       "title": "iPhone 15 plus 128 GB Roze zo goed als nieuw",
+       "priceInfo": {
+        "priceCents": 57500,
+        "priceType": "MIN_BID"
+       },
+       "imageUrl": "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 1953,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/f2f1d122-f67c-47e7-ae5e-f9a5bb6983ec?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 637,
+         "height": 1024
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/telecommunicatie/mobiele-telefoons-apple-iphone/m2462522004-iphone-15-plus-128-gb-roze-zo-goed-als-nieuw"
+      }
+     ]
+    },
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "iPhone Opruiming",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "storage",
+      "value": "128 GB",
+      "values": [
+       "128 GB"
+      ]
+     },
+     {
+      "key": "manufacturerTradename",
+      "value": "Apple",
+      "values": [
+       "Apple"
+      ]
+     },
+     {
+      "key": "color",
+      "value": "Zwart",
+      "values": [
+       "Zwart"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "traits": [
+     "MICROTIP",
+     "DAG_TOPPER_7DAYS",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "mobile_phones_apple_iphone",
+     "telecommunication",
+     "barcode-supported"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e877ac20-59ae-40ba-85e8-a5b6a6dde40d?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 89,
+       "height": 128
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ec100751-72c0-4508-9e02-f953b490cca5?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 217,
+       "height": 337
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-apple-iphone/m2461459152-uitverkoop-iphone-14-15-plus-16-plus-128-256-gb-nieuw-zgan"
+   },
+   {
+    "itemId": "m2445422071",
+    "title": "FIXPHONE thuis AMSTERDAM - Telefoonreparaties aan huis",
+    "description": "\ud83d\udcf1 telefoonreparatie aan huis \u2013 amsterdam & omgeving fixphone thuis amsterdam \u2013 snel & betaalbaar telefoonreparaties aan huis! \ud83d\udd27\ud83d\udcf1 Heeft je telefoon een kapot scherm, slechte batterij of een ",
+    "categorySpecificDescription": "\ud83d\udcf1 telefoonreparatie aan huis \u2013 amsterdam & omgeving fixphone thuis amsterdam \u2013 snel & betaalbaar telefoonreparaties aan huis! \ud83d\udd27\ud83d\udcf1 Heeft je telefoon een kapot scherm, slechte batterij of een ander probleem? Wij komen bij jou thuis in amsterd...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 4000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Amsterdam",
+     "countryName": "Nederland",
+     "distanceMeters": 5000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.388439177868,
+     "longitude": 4.8326042689699
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 24844444,
+     "sellerName": "Fixphone thuis Amsterdam",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 829,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "brandIphoneCases",
+      "value": "Apple",
+      "values": [
+       "Apple"
+      ]
+     },
+     {
+      "key": "model",
+      "value": "IPhone 11",
+      "values": [
+       "IPhone 11",
+       "IPhone 13 Pro",
+       "IPhone XS Max",
+       "IPhone SE (2016)",
+       "IPhone 14 Pro",
+       "IPhone 16",
+       "IPhone 16 Plus",
+       "IPhone 16e",
+       "IPhone 17",
+       "IPhone 14 Pro Max",
+       "IPhone 14",
+       "IPhone 12 Pro Max",
+       "IPhone 13 mini",
+       "IPhone XS",
+       "IPhone 12 Mini",
+       "IPhone 16 Pro",
+       "IPhone 13",
+       "IPhone X",
+       "IPhone 12",
+       "IPhone SE (2022)",
+       "IPhone SE (2020)",
+       "IPhone 11 Pro",
+       "IPhone 12 Pro",
+       "IPhone 15 Plus",
+       "IPhone 11 Pro Max",
+       "IPhone 16 Pro Max",
+       "IPhone 15 Pro Max",
+       "IPhone 15",
+       "IPhone 14 Plus",
+       "IPhone XR",
+       "IPhone 15 Pro",
+       "IPhone 13 Pro Max"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "telecommunication",
+     "mobile_phones_cases_and_covers_apple_iphone"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/cfcf9c55-3ffc-4d4e-9257-c90473a78e20?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 417,
+       "height": 512
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-hoesjes-en-frontjes-apple-iphone/m2445422071-fixphone-thuis-amsterdam-telefoonreparaties-aan-huis"
+   }
+  ],
+  "topBlock": [
+   {
+    "itemId": "a1517165748",
+    "title": "iPhone 14 128 GB | Cyber Week \u20ac15 korting + 4 accessoires",
+    "description": "Cyber week bij mobisite, verlengd t/m 7 december: via deze advertentie krijg je automatisch \u20ac15 korting op dit toestel (code mp15, wordt bij het afrekenen vanzelf toegepast). Plus bij elke iphone",
+    "categorySpecificDescription": "Cyber week bij mobisite, verlengd t/m 7 december: via deze advertentie krijg je automatisch \u20ac15 korting op dit toestel (code mp15, wordt bij het afrekenen vanzelf toegepast). Plus bij elke iphone 4 gratis accessoires. Ben je op zoek naar een bet...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 33900,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Amsterdam",
+     "distanceMeters": 0,
+     "isBuyerLocation": true,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.378795254223,
+     "longitude": 4.9010707411294
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_82.JPG",
+     "//admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_82.JPG"
+    ],
+    "sellerInformation": {
+     "sellerId": 57429132,
+     "sellerName": "Mobisite.nl",
+     "showSoiUrl": true,
+     "showWebsiteUrl": true,
+     "sellerWebsiteUrl": "https://admarkt.marktplaats.nl/bside/url/s18fiQy7Uo5-Unsq0nCDQ6qT2TDnTZ9QE8cL24p",
+     "isVerified": false
+    },
+    "categoryId": 1953,
+    "trackingData": "QGuwr_vymF9E7DuHmAMYS7QvWhVFgjJ5FAQfEh5PSZVZcJJasI5D4GzpHZ2O03rrTP60NGb73B-K93BqPyLtFfEk63NwBP6zAwEQVsJ5ba9_D1bDLwgKlk4Jv09UGLsVnANRJkpuWMsbzsgP-wldppTrPcU4dVzSmGGP38pr56efaCmoIHFvtxcFpa2jhZgETQOScGkqAGZj_xBH_xltQzrlc_3mgP6y3hZx6FN-dKjDimpGq_vTH47A2ndhLBTm_QvOb4nrAW3cj8AYC1Ml1JhTbk4dXYwBZD9__dv2jaDe0Q6paMUa1_XDFa4u8oq40_af-xw2nyphIOfoUtgLW3LNfD4Qh-lo7S_GxvspSLkW2CcDN4tItsa0Fs-MQXRzR7VZvaaUtXvBJB3X0RJH0yZGn4k3xsVvpKil6jvKR5qGGwzHU44KIXIOhuTHYZDP3Q1dnheOH82DzKusPqGprv4cfuloDQTqCEwmS3GbwP0AOxsZpa9qHSD0L5F3YqI5eMgrMmpCUCg9O3oHRXg84q4t6xZrYN43l8cq_DSMJArvjp8tSwHmeJ5-aHkTpgZLwLgaY1dVHVfcxW2_aEGJDzUk7iGQjeT4EPXtpjVX9WXsdJeLZmEjDd3T3H6m672h",
+    "pageLocation": "L0_SEARCH_TOP",
+    "priorityProduct": "TOPADVERTENTIE",
+    "opvalStickerText": "CYBER MONDAY",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Verzenden",
+      "values": [
+       "Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Verzenden",
+      "values": [
+       "Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "simlock",
+      "value": "Zonder simlock",
+      "values": [
+       "Zonder simlock"
+      ]
+     },
+     {
+      "key": "subscription",
+      "value": "Zonder abonnement",
+      "values": [
+       "Zonder abonnement"
+      ]
+     }
+    ],
+    "traits": [
+     "PROFILE",
+     "UNIQUE_SELLING_POINTS",
+     "VERIFIED_SELLER",
+     "IMAGES_GALLERY",
+     "SHOPPING_CART",
+     "MICROTIP",
+     "EXTRA_IMAGES_SNIPPET",
+     "ADMARKT_CONSOLE",
+     "CUSTOMER_SUPPORT_BUSINESS_LINE",
+     "SELLER_PROFILE_URL"
+    ],
+    "verticals": [
+     "telecommunication",
+     "mobile_phones_apple_iphone",
+     "barcode-supported"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/35/35c2c8d9-c8ac-4ee3-85a6-d2ef590874b6?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 1,
+       "height": 1
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/12/122ef110-2c34-4071-a15f-de5891f2ab10?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 1,
+       "height": 1
+      }
+     }
+    ],
+    "reserved": false,
+    "l1CategoryId": 820,
+    "vipUrl": "/v/telecommunicatie/mobiele-telefoons-apple-iphone/a1517165748-iphone-14-128-gb-cyber-week-15-korting-4-accessoires"
+   }
+  ],
+  "totalResultCount": 790,
+  "maxAllowedPageNumber": 27,
+  "correlationId": "46da6d8d-14b6-4f92-9917-3f6c1570ef7b"
+ }
+}

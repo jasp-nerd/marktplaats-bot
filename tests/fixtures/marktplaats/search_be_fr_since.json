@@ -1,0 +1,601 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2472874675",
+    "title": "Remklauw linksachter Audi A3 8V Sportback 5Q0615405CK",
+    "description": "Dit onderdeel is eenvoudig te bestellen op onze website via de website-link in deze advertentie. Remklauw linksachter audi a3 8v sportbackonderdeelnummer:\u00a05q0615405ckbouwjaar: 2016183822 km oud lok 8 ",
+    "categorySpecificDescription": "Dit onderdeel is eenvoudig te bestellen op onze website via de website-link in deze advertentie. Remklauw linksachter audi a3 8v sportbackonderdeelnummer:\u00a05q0615405ckbouwjaar: 2016183822 km oud lok 8 boven bm-code:\u00a0ext288023 cette pi\u00e8ce est facile \u00e0 ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 4444,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Antwerpen",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": true,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 37307813,
+     "sellerName": "BM Parts B.V.",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2916,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerTradename",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "",
+      "values": [
+       ""
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "car_parts_breaks_and_actuator",
+     "smb-highvalue",
+     "auto_parts"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f2b48ddb-ced7-42d8-9388-a30ac39d3823?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f5cdf9ce-fac2-4070-9ced-3940b0096375?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 2
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 2600,
+    "vipUrl": "/v/autos-pieces-accessoires/freins-transmission/m2472874675-remklauw-linksachter-audi-a3-8v-sportback-5q0615405ck"
+   },
+   {
+    "itemId": "m2472874663",
+    "title": "Voorbumper\u00a0origineel\u00a0BMW X1 U11 ('22->)\u00a051119881907",
+    "description": "Voorbumper\u00a0origineel\u00a0bmw x1 u11 ('22->)\u00a051119881907 de prijs is per stuk\u00a0 \u00a0 kijk ook eens bij onze andere advertenties voor meerdere onderdelen voor audi , mercedes, bmw & volkswagen\u00a0 b",
+    "categorySpecificDescription": "Voorbumper\u00a0origineel\u00a0bmw x1 u11 ('22->)\u00a051119881907 de prijs is per stuk\u00a0 \u00a0 kijk ook eens bij onze andere advertenties voor meerdere onderdelen voor audi , mercedes, bmw & volkswagen\u00a0 bumpers, koplampen, motorkappen, spatborden en meer...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 29999,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Antwerpen",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": true,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 45046465,
+     "sellerName": "Clever Buy Parts",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2909,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerTradename",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "",
+      "values": [
+       ""
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "auto_parts",
+     "car_parts_bodywork_and_heet_metal"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 2600,
+    "vipUrl": "/v/autos-pieces-accessoires/carrosserie-tolerie/m2472874663-voorbumper-origineel-bmw-x1-u11-22-51119881907"
+   },
+   {
+    "itemId": "m2472874666",
+    "title": "Mercedes-Benz A-klasse W169 Bumper Facelift A1698856525",
+    "description": "Mercedes-benz a-klasse w169 bumper facelift a1698856525 zonder chrome en pdc 100.- Ophalen of verzenden \u00a0 pdc voorbereiding: nee origineel / imitatie: origineel onderdeelnummer: a1698856525 dit onderd",
+    "categorySpecificDescription": "Mercedes-benz a-klasse w169 bumper facelift a1698856525 zonder chrome en pdc 100.- Ophalen of verzenden \u00a0 pdc voorbereiding: nee origineel / imitatie: origineel onderdeelnummer: a1698856525 dit onderdeel is o.a. Geschikt voor:mercedes a-klasse w169 \u2022...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 10000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Antwerpen",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": true,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 45600812,
+     "sellerName": "EMS///",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2909,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "montagePosition",
+      "value": "Arri\u00e8re",
+      "values": [
+       "Arri\u00e8re"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Mercedes-Benz",
+      "values": [
+       "Mercedes-Benz"
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "auto_parts",
+     "car_parts_bodywork_and_heet_metal"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1fb778bb-529b-46b8-bfbd-c5608ab03c1e?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 2600,
+    "vipUrl": "/v/autos-pieces-accessoires/carrosserie-tolerie/m2472874666-mercedes-benz-a-klasse-w169-bumper-facelift-a1698856525"
+   },
+   {
+    "itemId": "m2472874664",
+    "title": "Voorbumper\u00a0origineel\u00a0BMW X3 G01 ('17-'20)\u00a08081055139605",
+    "description": "Voorbumper\u00a0origineel\u00a0bmw x3 g01 ('17-'20)\u00a08081055139605 de prijs is per stuk\u00a0 \u00a0 kijk ook eens bij onze andere advertenties voor meerdere onderdelen voor audi , mercedes, bmw & volk",
+    "categorySpecificDescription": "Voorbumper\u00a0origineel\u00a0bmw x3 g01 ('17-'20)\u00a08081055139605 de prijs is per stuk\u00a0 \u00a0 kijk ook eens bij onze andere advertenties voor meerdere onderdelen voor audi , mercedes, bmw & volkswagen\u00a0 bumpers, koplampen, motorkappen, spatborde...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 14999,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Antwerpen",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": true,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 45046465,
+     "sellerName": "Clever Buy Parts",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2909,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerAddress",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "BMW",
+      "values": [
+       "BMW"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "",
+      "values": [
+       ""
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "auto_parts",
+     "car_parts_bodywork_and_heet_metal"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b109cc2-6bbf-4fea-98d8-60cc2085e970?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/97f3666a-1774-4eab-8a19-9560c82b7d96?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 2600,
+    "vipUrl": "/v/autos-pieces-accessoires/carrosserie-tolerie/m2472874664-voorbumper-origineel-bmw-x3-g01-17-20-8081055139605"
+   },
+   {
+    "itemId": "m2472874658",
+    "title": "ABS regelapparaat Audi A3 8V Sportback 3Q0907379AA",
+    "description": "Dit onderdeel is eenvoudig te bestellen op onze website via de website-link in deze advertentie. Abs regelapparaat audi a3 8v sportback onderdeelnummer:\u00a03q0907379aa / 3q0614517aa bouwjaar: 2016 183822",
+    "categorySpecificDescription": "Dit onderdeel is eenvoudig te bestellen op onze website via de website-link in deze advertentie. Abs regelapparaat audi a3 8v sportback onderdeelnummer:\u00a03q0907379aa / 3q0614517aa bouwjaar: 2016 183822 km oud bm-code:\u00a0ext288022 cette pi\u00e8ce est facile ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 4963,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Antwerpen",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": true,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 37307813,
+     "sellerName": "BM Parts B.V.",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2916,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerTradename",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Utilis\u00e9",
+      "values": [
+       "Utilis\u00e9"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "",
+      "values": [
+       ""
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "",
+      "values": [
+       ""
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "car_parts_breaks_and_actuator",
+     "smb-highvalue",
+     "auto_parts"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/84e772bd-9ab1-4a6c-84e7-57ff0ca8bdb6?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/2b8339ef-822f-406b-a201-0fd3a52d9320?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 2
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 2600,
+    "vipUrl": "/v/autos-pieces-accessoires/freins-transmission/m2472874658-abs-regelapparaat-audi-a3-8v-sportback-3q0907379aa"
+   }
+  ],
+  "topBlock": [],
+  "totalResultCount": 147,
+  "maxAllowedPageNumber": 5,
+  "correlationId": "eddfb9c7-9292-49c7-a40a-7b1382f6c0d1"
+ }
+}

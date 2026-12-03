@@ -1,0 +1,288 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "adCore": {
+   "attributes": [
+    {
+     "id": 2297,
+     "key": "partType",
+     "name": "Type de pi\u00e8ce",
+     "values": [
+      {
+       "id": 11566,
+       "name": "Pare-chocs"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2298,
+     "key": "montagePosition",
+     "name": "Position de montage",
+     "values": [
+      {
+       "id": 11571,
+       "name": "Avant"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 162,
+     "key": "condition",
+     "name": "\u00c9tat",
+     "values": [
+      {
+       "id": 32,
+       "name": "Utilis\u00e9"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 8,
+     "key": "delivery",
+     "name": "Livraison",
+     "values": [
+      {
+       "id": 35,
+       "name": "Enl\u00e8vement ou Envoi"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2949,
+     "key": "manufacturerTradename",
+     "name": "Nom du fabricant",
+     "values": [
+      {
+       "name": ""
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2950,
+     "key": "manufacturerAddress",
+     "name": "Adresse du fabricant",
+     "values": [
+      {
+       "name": ""
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2951,
+     "key": "manufacturerEmail",
+     "name": "E-mail du fabricant",
+     "values": [
+      {
+       "name": ""
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "key": "partNumber",
+     "name": "Artikelnummer",
+     "values": [
+      {
+       "name": "51119881907"
+      }
+     ],
+     "attributeType": "STRING"
+    }
+   ],
+   "carAttributes": [],
+   "urn": "m2472874663",
+   "title": "Voorbumper\u00a0origineel\u00a0BMW X1 U11 ('22->)\u00a051119881907",
+   "description": "<strong>Voorbumper\u00a0origineel\u00a0BMW X1 U11 ('22-&gt;)\u00a051119881907</strong><br/><br/>De prijs is per stuk\u00a0<br/>\u00a0<br/>Kijk ook eens bij onze andere advertenties voor meerdere onderdelen voor Audi , Mercedes, BMW &amp; Volkswagen\u00a0<br/>Bumpers, koplampen, motorkappen, spatborden en meer.<br/><br/>Kijk op cleverbuyparts.nl voor de voorwaarden.<br/><br/>LET OP:<br/>WIJ NEMEN GEEN VERKOCHTE TWEEDEHANDS ONDERDELEN RETOUR.<br/><br/>Op voorraad voor BMW:\u00a0<br/>F10<br/>F20<br/>F30<br/>F40<br/>F45-46<br/>X1<br/>X2<br/>X3<br/>X5<br/>G20<br/>G30<br/>X6<br/>.<br/>.<br/>.<br/><br/>Etc.<br/><br/>VERZENDING<br/>Wij kunnen het artikel voor u verzenden, dit is op EIGEN risico.<br/>U kunt het ook komen ophalen. Onderdelen kunnen lichte (transport) krasjes &amp; schade hebben.<br/><br/>T: 0031640756396 (MOBIEL OOK VIA WHATSAPP BEREIKBAAR)<br/>\u00a0<br/>OPHALEN IS MOGELIJK OP:<br/>Maandag t/m zaterdag 10:00 uur / 18:00 uur<br/><br/><br/><ul><li><strong>Eigen identificatienummer:</strong> CP2729</li><li><strong>Origineel / Imitatie:</strong> Origineel</li></ul><br/><br/>Onderdeelnummer:\u00a0<br/>51119881907<br/><br/>Dit onderdeel is o.a. geschikt voor:<br/><br/>Clever Buy Parts uit Rotterdam is gespecialiseerd in onderdelen.<br/>U kunt uw bestelling plaatsen via onze webshop  , of telefonisch via +31681188130<br/><br/><strong>Clever Buy Parts</strong><br/>Dotterbloemstraat 25<br/>3053 JV\u00a0Rotterdam<br/>+31681188130<br/>info@cleverbuyparts.nl",
+   "categoryId": 2909,
+   "vanityUrl": "cleverbuyparts.nl/product/bumper/achterbumper-origineel-bmw-x1-u11-22-51119881907/",
+   "price": {
+    "priceAmount": 29999,
+    "priceType": "FIXED",
+    "priceTypeLabel": "\u20ac\u00a0299,99"
+   },
+   "adAddress": {
+    "city": "Antwerpen"
+   },
+   "highlights": [],
+   "url": "https://www.2ememain.be/externalUrl/redirect/2472874663.html",
+   "pictures": [
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a4707208-5934-4bc0-84fb-cb27fff23c7a?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 16,
+      "height": 9
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d5f9eaf9-3f4d-4921-86c6-a574f8815d78?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 16,
+      "height": 9
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/94559f03-eed2-471a-ab55-34a44fd092bc?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/94559f03-eed2-471a-ab55-34a44fd092bc?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/94559f03-eed2-471a-ab55-34a44fd092bc?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/94559f03-eed2-471a-ab55-34a44fd092bc?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/94559f03-eed2-471a-ab55-34a44fd092bc?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 16,
+      "height": 9
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/39327be8-f23b-46f1-8863-686c07a1fca2?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/39327be8-f23b-46f1-8863-686c07a1fca2?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/39327be8-f23b-46f1-8863-686c07a1fca2?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/39327be8-f23b-46f1-8863-686c07a1fca2?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/39327be8-f23b-46f1-8863-686c07a1fca2?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 16,
+      "height": 9
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/5f1ccacc-5423-492e-a88d-2f41b9810e51?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/5f1ccacc-5423-492e-a88d-2f41b9810e51?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/5f1ccacc-5423-492e-a88d-2f41b9810e51?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/5f1ccacc-5423-492e-a88d-2f41b9810e51?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/5f1ccacc-5423-492e-a88d-2f41b9810e51?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 9,
+      "height": 16
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b10c36f-95e2-46ad-bab7-b1968176d650?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b10c36f-95e2-46ad-bab7-b1968176d650?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b10c36f-95e2-46ad-bab7-b1968176d650?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b10c36f-95e2-46ad-bab7-b1968176d650?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7b10c36f-95e2-46ad-bab7-b1968176d650?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 16,
+      "height": 9
+     }
+    },
+    {
+     "extraSmall": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/9d8fe858-3ce2-4cef-b2b1-f7f1677ecd89?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/9d8fe858-3ce2-4cef-b2b1-f7f1677ecd89?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/9d8fe858-3ce2-4cef-b2b1-f7f1677ecd89?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/9d8fe858-3ce2-4cef-b2b1-f7f1677ecd89?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/9d8fe858-3ce2-4cef-b2b1-f7f1677ecd89?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 187,
+      "height": 249
+     }
+    }
+   ],
+   "link": "https://link.2ememain.be/m2472874663",
+   "showBanner": true,
+   "traits": [
+    "PACKAGE_FREE"
+   ],
+   "buyersProtectionAllowed": false,
+   "largeItemShippingLogicalAllowed": false
+  },
+  "sellerInformation": {
+   "id": 45046465,
+   "name": "Clever Buy Parts",
+   "sellerTitle": "Clever Buy Parts",
+   "phone": "0031681188130",
+   "phoneNumberHidden": false,
+   "formattedPhoneNumber": "+32031681188130",
+   "encryptedId": "3360BCDF7D327B5417C7342A7C8B7E5F",
+   "type": "CONSUMER",
+   "allowAsq": true,
+   "allow_asq": true,
+   "savedForUser": false,
+   "kycState": {
+    "_links": {
+     "describedby": {
+      "href": "https://api.2dehands.be/p2p-payment/v1/docs/kyc-state.html"
+     }
+    },
+    "merchantState": "NOT_CREATED",
+    "bankAccountState": "NOT_CREATED",
+    "twoFactorVerificationState": "VERIFIED",
+    "contactVerificationState": "NOT_NEEDED_VERIFICATION",
+    "uboVerificationState": "NOT_NEEDED_VERIFICATION",
+    "tinVerificationState": "NOT_NEEDED_VERIFICATION",
+    "addressVerificationState": "NOT_NEEDED_VERIFICATION"
+   },
+   "activeSince": {
+    "timestamp": "2022-01-31T13:10:20.000+00:00",
+    "label": "4\u00bd ann\u00e9e"
+   },
+   "responseData": {
+    "speed": 759,
+    "rate": 59,
+    "label": "R\u00e9pond \u00e0  59% des messages, g\u00e9n\u00e9ralement dans un d\u00e9lai d'un jour"
+   },
+   "hasProfile": false,
+   "profilePicture": {},
+   "savingSellerEnabled": false,
+   "is_verified": false,
+   "isFinanceAvailable": false,
+   "businessHours": {},
+   "totalAmountOfListings": 1592
+  },
+  "metaData": {
+   "viewAdCount": 1,
+   "adFavoritedCount": 0,
+   "adStatus": "ACTIVE",
+   "sortDateTime": "2026-12-02T23:52:15.000+00:00",
+   "startDateTime": "2026-12-02T23:52:15.000+00:00",
+   "adType": "OFFERED"
+  },
+  "flags": {
+   "editable": false,
+   "savingEnabled": true,
+   "savedAdForUser": false,
+   "allowBids": false,
+   "showExactLocation": false,
+   "allowUpcall": false,
+   "deletable": false,
+   "adFavoritedCountEnabled": true,
+   "hasCallTracking": false,
+   "isCarDealer": false,
+   "allowTradeInRequest": false,
+   "allowTestDriveRequest": false,
+   "hasAutomotiveExtendedAsq": false,
+   "hasMotorsAsq": false,
+   "shippable": true,
+   "requestForVipFeeds": false,
+   "requestRelevantItems": true,
+   "isBoosted": false,
+   "buyItNowEnabled": false,
+   "carsPersonalLoan": false,
+   "verifiedRefurbished": false,
+   "reserved": false,
+   "isPlusOrPremiumDealer": false,
+   "showSellerOtherItems": true
+  },
+  "bids": [],
+  "shippingLabel": {
+   "labelText": null,
+   "shouldShowMoreInfo": false
+  },
+  "isFullyLoaded": true
+ }
+}

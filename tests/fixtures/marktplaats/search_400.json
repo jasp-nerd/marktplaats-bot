@@ -1,0 +1,11 @@
+{
+ "status": 400,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "code": "Bad Request",
+  "message": "",
+  "details": []
+ }
+}

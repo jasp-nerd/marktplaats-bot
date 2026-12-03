@@ -1,0 +1,650 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2427421626",
+    "title": "Spuitcabine te huur in Overmere",
+    "description": "\u26a1\ufe0f verhuur spuitcabine \u26a1\ufe0f voor motorfietsen, auto's, enz.. Heeft u zelf ook interesse om uw auto, motor, bromfiets, fiets, boot of eender wat te komen spuiten in een professionele omgeving? Co",
+    "categorySpecificDescription": "\u26a1\ufe0f verhuur spuitcabine \u26a1\ufe0f voor motorfietsen, auto's, enz.. Heeft u zelf ook interesse om uw auto, motor, bromfiets, fiets, boot of eender wat te komen spuiten in een professionele omgeving? Contacteer mij gerust! Ik ben er om gratis tips and ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 6000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Laarne",
+     "countryName": "Belgi\u00eb",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.042422604702,
+     "longitude": 3.8842172047012
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 27468901,
+     "sellerName": "van brussel matthias",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2038,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "DAG_TOPPER_28DAYS",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "services_and_professionals",
+     "auto_and_motorbikes_damage_repair_and_paint_shops"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/02444ce5-d112-479c-9355-f2f6da69433a?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a8fbc6c4-d002-4081-a164-0d007db1a79b?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/carrossiers/m2427421626-spuitcabine-te-huur-in-overmere"
+   },
+   {
+    "itemId": "m2133604612",
+    "title": "Ferrailleur Li\u00e8ge R\u00e9cup\u00e9ration Gratis 0499 26 99 02",
+    "description": "Goedemorgen, goedenavond, in de hele regio luik 24 uur per dag, 24 uur per dag, de hele week, 7 dagen per week tel: 0499269902 onafhankelijke schroothandelaar met bedrijfs- en btw-nummer. Snijden van ",
+    "categorySpecificDescription": "Goedemorgen, goedenavond, in de hele regio luik 24 uur per dag, 24 uur per dag, de hele week, 7 dagen per week tel: 0499269902 onafhankelijke schroothandelaar met bedrijfs- en btw-nummer. Snijden van olietanks op aanvraag, serieuze onafhankelijke jon...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "FREE"
+    },
+    "location": {
+     "cityName": "Glain & Partie Ans",
+     "countryName": "Belgi\u00eb",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 50.646699026084,
+     "longitude": 5.5639188098275
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 27615006,
+     "sellerName": "Valentino",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1227,
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "MICROTIP",
+     "NO_COMMERCIAL_CONTENT",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM",
+     "DAG_TOPPER_28DAYS"
+    ],
+    "verticals": [
+     "services_and_professionals",
+     "all_other_services"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 180,
+       "height": 119
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/overige-diensten/m2133604612-ferrailleur-liege-recuperation-gratis-0499-26-99-02"
+   },
+   {
+    "itemId": "m2472055490",
+    "title": "Mobilhome Chausson Nordic 627 GA. 5 gordels, 4 ruime slapers",
+    "description": "Ford, automaat, 170pk, perfecte staat, zo goed als nieuw. Inbegrepen fietsrek voor 5 fietsen, grondzeil en alle basis benodigdheden. Voorzien van vloerverwarming. Ideaal voor wintervakanties km 23.300",
+    "categorySpecificDescription": "Ford, automaat, 170pk, perfecte staat, zo goed als nieuw. Inbegrepen fietsrek voor 5 fietsen, grondzeil en alle basis benodigdheden. Voorzien van vloerverwarming. Ideaal voor wintervakanties km 23.300 Bouwjaar : 28/04/2022 onderhoud : stond altijd bi...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 6000000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Middelkerke",
+     "countryName": "Belgi\u00eb",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.18125021116537,
+     "longitude": 2.8135952973982716
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 56261393,
+     "sellerName": "An Delaere",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2925,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "transmission",
+      "value": "Automaat",
+      "values": [
+       "Automaat"
+      ]
+     },
+     {
+      "key": "engineBrand",
+      "value": "Ford",
+      "values": [
+       "Ford"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Chausson",
+      "values": [
+       "Chausson"
+      ]
+     },
+     {
+      "key": "advertiser",
+      "value": "Particulier",
+      "values": [
+       "Particulier"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "automotive",
+     "caravans_and_camping",
+     "campers"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 289,
+    "vipUrl": "/v/caravans-en-kamperen/mobilhomes/m2472055490-mobilhome-chausson-nordic-627-ga-5-gordels-4-ruime-slapers"
+   },
+   {
+    "itemId": "m2471901445",
+    "title": "KAMPEERWAGEN Rimor",
+    "description": "Campingcar rimor euro 4 van 2009. Perfecte staat, controle voor verkoop, instapklaar, watertank gereinigd, veel kasten, trekhaak, smart tv, douche +toilet apart,groot koelkast +vriesvak, zonnepaneel, ",
+    "categorySpecificDescription": "Campingcar rimor euro 4 van 2009. Perfecte staat, controle voor verkoop, instapklaar, watertank gereinigd, veel kasten, trekhaak, smart tv, douche +toilet apart,groot koelkast +vriesvak, zonnepaneel, achteruit camera. Van maart 2026 nieuwe waterpomp,...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 3100000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Edegem",
+     "countryName": "Belgi\u00eb",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.15624476978378,
+     "longitude": 4.432836052585855
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 61455670,
+     "sellerName": "Leontina",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2924,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": true,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "constructionYear",
+      "value": "2009",
+      "values": [
+       "2009"
+      ]
+     },
+     {
+      "key": "bodyLength",
+      "value": "7 tot 8 meter",
+      "values": [
+       "7 tot 8 meter"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "brand",
+      "value": "Home-car",
+      "values": [
+       "Home-car"
+      ]
+     },
+     {
+      "key": "configuration",
+      "value": "Rondzit",
+      "values": [
+       "Rondzit"
+      ]
+     },
+     {
+      "key": "bedType",
+      "value": "Frans bed",
+      "values": [
+       "Frans bed"
+      ]
+     },
+     {
+      "key": "bodyLength",
+      "value": "7 tot 8 meter",
+      "values": [
+       "7 tot 8 meter"
+      ]
+     }
+    ],
+    "traits": [
+     "URGENCY",
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "caravans",
+     "automotive",
+     "caravans_and_camping"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/a2f73538-5216-478f-bb51-c9ff48d936da?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 20
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/0a38a588-e09c-480f-af5c-a0b9549b3c57?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 9,
+       "height": 20
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 289,
+    "vipUrl": "/v/caravans-en-kamperen/caravans/m2471901445-kampeerwagen-rimor"
+   },
+   {
+    "itemId": "m2471731632",
+    "title": "Toerfiets",
+    "description": "\ud83d\udeb2 giant anytour rs 2 gb\u2013 maat l \u2013 zo goed als nieuw! Hierbij verkoop ik mijn giant anytour rs 2 gb toerfiets in maat l. De fiets werd aangekocht in oktober vorig jaar en is slechts weinig gebruikt. H",
+    "categorySpecificDescription": "\ud83d\udeb2 giant anytour rs 2 gb\u2013 maat l \u2013 zo goed als nieuw! Hierbij verkoop ik mijn giant anytour rs 2 gb toerfiets in maat l. De fiets werd aangekocht in oktober vorig jaar en is slechts weinig gebruikt. Hij verkeert dan ook in zeer mooie staat, zo goed a...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 57000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Heusden",
+     "countryName": "Belgi\u00eb",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.01991233492147,
+     "longitude": 5.289147051308133
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 50886327,
+     "sellerName": "Vpower",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 453,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Giant",
+      "values": [
+       "Giant"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_men_mens_bicycle",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/d03d0995-2e95-42ff-b916-2b71b0a7bea3?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1,
+       "height": 1
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1533670a-f326-4f93-a669-2064c3e87f98?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1,
+       "height": 1
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-heren-herenfietsen/m2471731632-toerfiets"
+   }
+  ],
+  "topBlock": [
+   {
+    "itemId": "a168270333",
+    "title": "Mechanische fiets | Stevens Esprit | -56%",
+    "description": "Informatie in het nederlands: mechanische fiets | stevens esprit | -56% meer informatie algemene informatie kleur: zwart transmissie transmissie: shimano xt, 10 versnellingen versnelling: derailleur m",
+    "categorySpecificDescription": "Informatie in het nederlands: mechanische fiets | stevens esprit | -56% meer informatie algemene informatie kleur: zwart transmissie transmissie: shimano xt, 10 versnellingen versnelling: derailleur maten framehoogte: 48 cm staat algemene staat: zeer...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 79900,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Stabroek",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.32857894897461,
+     "longitude": 4.37672758102417
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_82.JPG",
+     "//admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_82.JPG"
+    ],
+    "sellerInformation": {
+     "sellerId": 43988529,
+     "sellerName": "Bikeselection",
+     "showSoiUrl": true,
+     "showWebsiteUrl": true,
+     "sellerWebsiteUrl": "https://admarkt.2dehands.be/buyside/url/Buvbs_mhPYXn7Na_2Sg7JTVSda4_bTLWQmTC6OHp",
+     "isVerified": false
+    },
+    "categoryId": 453,
+    "trackingData": "Z5hDGFOATODEuv6Yhmnpr7sGzVzR27bWb3Ij1y4BQADwQNCExb9cAK_szcpO3if-UHqD9l3kIUxnKlpy93QH3at-gs98u0GX1LHYtSavfcDzF0zxSkW_dXqUefxqeJVZn3PF1S07W1QBYnksiETnC4EhOgmO5tlggqYNznvIn5QT-iIc3ciKXE0U7gJ7xOCDHqH41XCRPrKBaDHeUptC-OEr6KZaF6uPyK8O5HYgcBNQqg5AV7gBIcGB4fDVSquO48Bw1NqkABcUk-kg-e9VK-EVHJ6rocvlN-A8eXrIZhFrC6qNJnQVYZCGrQe_gVMSaH-JjoPfvh0YGm997pvIZw_8NXpDDnCK_4Fyhzka9WVqKSshuTFTyUYj6sstdifDHK0Q5d6J6OAevKqnW2xONSh06kMAeL7eTp_ziIo1HRLNrnzprzUkXPE8T05LiIX3X8Moihf4XfM8_fcLO34w7DMUQne-cJAhevsZAbvQy9fkFsSq0kiEm5dtXJ_j7XiPaiLOy0TMkVe8GOYZOPfJ8xGoQAvoSJ0JG4n_RtyT8rQ0ZXqkaq5ZiIMTtCkKg63K7jur3GnECklIryuq2eYBbTGADfzxViD3BwRYw6jhCa4",
+    "pageLocation": "L0_SEARCH_TOP",
+    "priorityProduct": "TOPADVERTENTIE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     }
+    ],
+    "traits": [
+     "ADMARKT_CONSOLE",
+     "PROFILE"
+    ],
+    "verticals": [
+     "bicycles_and_mopeds",
+     "bicycles_men_mens_bicycle",
+     "smb-highvalue"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/ca/ca8f4406-865a-4b2d-8b8f-5c9578413496?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/52/52da1167-da98-4b75-97b8-33df3539bfd9?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     }
+    ],
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-heren-herenfietsen/a168270333-mechanische-fiets-stevens-esprit-56"
+   }
+  ],
+  "totalResultCount": 58440,
+  "maxAllowedPageNumber": 167,
+  "correlationId": "bc64523f-04ef-4f89-b02e-e395e9da9c37"
+ }
+}

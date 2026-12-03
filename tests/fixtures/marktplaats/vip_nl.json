@@ -1,0 +1,401 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "adCore": {
+   "attributes": [
+    {
+     "id": 565,
+     "key": "condition",
+     "name": "Conditie",
+     "values": [
+      {
+       "id": 31,
+       "name": "Zo goed als nieuw"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 591,
+     "key": "brand",
+     "name": "Merk",
+     "values": [
+      {
+       "id": 3494,
+       "name": "Gazelle"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 8,
+     "key": "delivery",
+     "name": "Levering",
+     "values": [
+      {
+       "id": 35,
+       "name": "Ophalen of Verzenden"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2949,
+     "key": "manufacturerTradename",
+     "name": "Handelsnaam fabrikant",
+     "values": [
+      {
+       "name": "Koninklijke Gazelle B.V."
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2950,
+     "key": "manufacturerAddress",
+     "name": "Postadres fabrikant",
+     "values": [
+      {
+       "name": "Wilhelminaweg 8, 6951 BP Dieren, Nederland"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 2951,
+     "key": "manufacturerEmail",
+     "name": "E-mailadres fabrikant",
+     "values": [
+      {
+       "name": "info@gazelle.nl"
+      }
+     ],
+     "attributeType": "STRING"
+    }
+   ],
+   "carAttributes": [],
+   "urn": "m2472874605",
+   "title": "Gazelle Grenoble C7+ elektrische fiets - Zo goed als nieuw",
+   "description": "Te koop aangeboden: een zo goed als nieuwe Gazelle Grenoble C7+ elektrische fiets uit 2025. De fiets is slechts 1 jaar oud en heeft een zeer lage kilometerstand van slechts 584 km. Uitgerust met een krachtige en stille Bosch Active Line Plus middenmotor, een 500W accu, 7 versnellingen en 9 ondersteuningsstanden. Rijdt en schakelt als nieuw. Inclusief acculader en sleutels.",
+   "categoryId": 447,
+   "price": {
+    "priceAmount": 240000,
+    "priceType": "MIN_BID",
+    "priceTypeLabel": "\u20ac\u00a02.400,00",
+    "initialMinimumBid": 220000
+   },
+   "adAddress": {
+    "city": "Bussum",
+    "country": "Nederland",
+    "countryAbbreviation": "NL",
+    "zipCode": "1403RL",
+    "latitude": 52.266619249901,
+    "longitude": 5.1687936654926
+   },
+   "shippingDetails": {
+    "price": 9000,
+    "provider": "OTHER",
+    "averageWeight": 0,
+    "productCode": "",
+    "catalogName": ""
+   },
+   "highlights": [],
+   "pictures": [
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1600,
+      "height": 1229
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1600,
+      "height": 1217
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/500cdae0-707d-451d-951b-28237c579c5b?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/500cdae0-707d-451d-951b-28237c579c5b?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/500cdae0-707d-451d-951b-28237c579c5b?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/500cdae0-707d-451d-951b-28237c579c5b?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/500cdae0-707d-451d-951b-28237c579c5b?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 119,
+      "height": 160
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bb035b8b-9557-45bf-91ee-b07a168dd58e?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bb035b8b-9557-45bf-91ee-b07a168dd58e?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bb035b8b-9557-45bf-91ee-b07a168dd58e?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bb035b8b-9557-45bf-91ee-b07a168dd58e?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/bb035b8b-9557-45bf-91ee-b07a168dd58e?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1437,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7547c2e3-1db9-4a86-9bbb-bca02ec90eb0?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7547c2e3-1db9-4a86-9bbb-bca02ec90eb0?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7547c2e3-1db9-4a86-9bbb-bca02ec90eb0?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7547c2e3-1db9-4a86-9bbb-bca02ec90eb0?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/7547c2e3-1db9-4a86-9bbb-bca02ec90eb0?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1111,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8839c39c-06b6-4c54-9a2f-af5180805609?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8839c39c-06b6-4c54-9a2f-af5180805609?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8839c39c-06b6-4c54-9a2f-af5180805609?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8839c39c-06b6-4c54-9a2f-af5180805609?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8839c39c-06b6-4c54-9a2f-af5180805609?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 601,
+      "height": 800
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b35543a6-5d81-4801-b7e9-9a025ec8a744?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b35543a6-5d81-4801-b7e9-9a025ec8a744?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b35543a6-5d81-4801-b7e9-9a025ec8a744?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b35543a6-5d81-4801-b7e9-9a025ec8a744?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/b35543a6-5d81-4801-b7e9-9a025ec8a744?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 297,
+      "height": 400
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/943cdb40-882d-4472-b352-064311534373?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/943cdb40-882d-4472-b352-064311534373?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/943cdb40-882d-4472-b352-064311534373?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/943cdb40-882d-4472-b352-064311534373?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/943cdb40-882d-4472-b352-064311534373?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1431,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/70ba1e5f-7165-401e-a4c9-d61faa9df70a?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/70ba1e5f-7165-401e-a4c9-d61faa9df70a?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/70ba1e5f-7165-401e-a4c9-d61faa9df70a?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/70ba1e5f-7165-401e-a4c9-d61faa9df70a?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/70ba1e5f-7165-401e-a4c9-d61faa9df70a?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 667,
+      "height": 800
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e995d5f-41d5-4464-969d-3e84610b593e?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e995d5f-41d5-4464-969d-3e84610b593e?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e995d5f-41d5-4464-969d-3e84610b593e?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e995d5f-41d5-4464-969d-3e84610b593e?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e995d5f-41d5-4464-969d-3e84610b593e?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1411,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/266b6b01-645c-4b87-94c0-e61033222f82?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/266b6b01-645c-4b87-94c0-e61033222f82?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/266b6b01-645c-4b87-94c0-e61033222f82?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/266b6b01-645c-4b87-94c0-e61033222f82?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/266b6b01-645c-4b87-94c0-e61033222f82?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 25,
+      "height": 32
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1b67f8b7-a051-47ef-bdbe-109eb7b20b61?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1b67f8b7-a051-47ef-bdbe-109eb7b20b61?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1b67f8b7-a051-47ef-bdbe-109eb7b20b61?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1b67f8b7-a051-47ef-bdbe-109eb7b20b61?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1b67f8b7-a051-47ef-bdbe-109eb7b20b61?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 1111,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4d2da3a5-5d69-483a-9057-220953a8855f?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4d2da3a5-5d69-483a-9057-220953a8855f?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4d2da3a5-5d69-483a-9057-220953a8855f?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4d2da3a5-5d69-483a-9057-220953a8855f?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4d2da3a5-5d69-483a-9057-220953a8855f?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 709,
+      "height": 1600
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e831c65-ee8f-4f23-8867-9b1fb0f21e2b?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e831c65-ee8f-4f23-8867-9b1fb0f21e2b?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e831c65-ee8f-4f23-8867-9b1fb0f21e2b?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e831c65-ee8f-4f23-8867-9b1fb0f21e2b?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5e831c65-ee8f-4f23-8867-9b1fb0f21e2b?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 32,
+      "height": 15
+     }
+    },
+    {
+     "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1c290600-4b65-461c-aa5e-0939bfcdf689?rule=ecg_mp_eps$_14.jpg",
+     "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1c290600-4b65-461c-aa5e-0939bfcdf689?rule=ecg_mp_eps$_82.jpg",
+     "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1c290600-4b65-461c-aa5e-0939bfcdf689?rule=ecg_mp_eps$_83.jpg",
+     "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1c290600-4b65-461c-aa5e-0939bfcdf689?rule=ecg_mp_eps$_85.jpg",
+     "extraExtraExtraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1c290600-4b65-461c-aa5e-0939bfcdf689?rule=ecg_mp_eps$_87.jpg",
+     "aspectRatio": {
+      "width": 3,
+      "height": 4
+     }
+    }
+   ],
+   "link": "https://link.marktplaats.nl/m2472874605",
+   "showBanner": true,
+   "traits": [
+    "PACKAGE_FREE"
+   ],
+   "buyersProtectionAllowed": true,
+   "largeItemShippingLogicalAllowed": false
+  },
+  "sellerInformation": {
+   "id": 55607488,
+   "name": "Makfiets",
+   "sellerTitle": "Makfiets",
+   "phoneNumberHidden": false,
+   "encryptedId": "197268165E9C448E32A7F034CB5FA311",
+   "type": "TRADER",
+   "allowAsq": true,
+   "allow_asq": true,
+   "savedForUser": false,
+   "kycState": {
+    "_links": {
+     "describedby": {
+      "href": "https://api.marktplaats.nl/p2p-payment/v1/docs/kyc-state.html"
+     }
+    },
+    "merchantState": "CREATED",
+    "bankAccountState": "APPROVED",
+    "twoFactorVerificationState": "VERIFIED",
+    "contactVerificationState": "VERIFIED",
+    "uboVerificationState": "VERIFIED",
+    "tinVerificationState": "NOT_NEEDED_VERIFICATION",
+    "addressVerificationState": "NOT_NEEDED_VERIFICATION"
+   },
+   "reviewSummary": {
+    "averageScore": 3.7,
+    "numberOfReviews": 3
+   },
+   "activeSince": {
+    "timestamp": "2025-01-19T07:35:11.000+00:00",
+    "label": "1\u00bd jaar"
+   },
+   "responseData": {
+    "speed": 21,
+    "rate": 80,
+    "label": "Beantwoordt 80% van de berichten, meestal binnen 21 minuten"
+   },
+   "hasProfile": false,
+   "profilePicture": {
+    "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/8e/8ea50e9e-3ff7-4c3c-9f16-b6f9e8dd15bd?rule=ecg_mp_eps$_14.jpg",
+    "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/8e/8ea50e9e-3ff7-4c3c-9f16-b6f9e8dd15bd?rule=ecg_mp_eps$_82.jpg",
+    "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/8e/8ea50e9e-3ff7-4c3c-9f16-b6f9e8dd15bd?rule=ecg_mp_eps$_83.jpg",
+    "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/8e/8ea50e9e-3ff7-4c3c-9f16-b6f9e8dd15bd?rule=ecg_mp_eps$_85.jpg"
+   },
+   "savingSellerEnabled": false,
+   "is_verified": false,
+   "isFinanceAvailable": false,
+   "businessHours": {},
+   "totalAmountOfListings": 4,
+   "postCode": "1403RL",
+   "availableReviewSystems": [
+    "INTERNAL"
+   ]
+  },
+  "metaData": {
+   "viewAdCount": 3,
+   "adFavoritedCount": 0,
+   "adStatus": "ACTIVE",
+   "sortDateTime": "2026-12-02T23:51:21.000+00:00",
+   "startDateTime": "2026-12-02T23:51:21.000+00:00",
+   "adType": "OFFERED"
+  },
+  "flags": {
+   "editable": false,
+   "savingEnabled": true,
+   "savedAdForUser": false,
+   "allowBids": true,
+   "showExactLocation": true,
+   "allowUpcall": false,
+   "deletable": false,
+   "adFavoritedCountEnabled": true,
+   "hasCallTracking": false,
+   "isCarDealer": false,
+   "allowTradeInRequest": false,
+   "allowTestDriveRequest": false,
+   "hasAutomotiveExtendedAsq": false,
+   "hasMotorsAsq": false,
+   "shippable": true,
+   "requestForVipFeeds": false,
+   "requestRelevantItems": true,
+   "isBoosted": false,
+   "buyItNowEnabled": false,
+   "carsPersonalLoan": false,
+   "verifiedRefurbished": false,
+   "reserved": false,
+   "isPlusOrPremiumDealer": false,
+   "showSellerOtherItems": true
+  },
+  "bids": [],
+  "currentMinimumBid": 220000,
+  "shippingLabel": {
+   "labelText": "Verzenden vanaf \u20ac\u00a03,99",
+   "shouldShowMoreInfo": true,
+   "extendedLabels": {
+    "pickupPointLabel": {
+     "labelText": "Afhaalpunt via DHL vanaf \u20ac\u00a03,99",
+     "shouldShowMoreInfo": true
+    },
+    "homeDeliveryLabel": {
+     "labelText": "Thuisbezorgd via PostNL vanaf \u20ac\u00a06,95",
+     "shouldShowMoreInfo": true
+    }
+   },
+   "augmentedLabels": [
+    {
+     "shouldShowMoreInfo": false,
+     "carrierId": null,
+     "labels": [
+      {
+       "label": "Verzenden voor",
+       "price": "\u20ac\u00a090,00",
+       "deliveryMethod": "UNKNOWN_BECAUSE_DIY",
+       "carrierName": "Zelf Verzenden"
+      }
+     ]
+    }
+   ]
+  },
+  "isFullyLoaded": true
+ }
+}
