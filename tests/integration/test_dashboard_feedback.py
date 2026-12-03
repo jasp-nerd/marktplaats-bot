@@ -27,7 +27,7 @@ from tests.integration.test_web import SEARCH_URL, Outgoing, _found, _item, _sea
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db.repo import Query, RejectedListing, RejectionRecord, Repo, Watch
 from marktplaats_monitor.engine import self_update
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor.validation import InvalidInputError
 from marktplaats_monitor.marktplaats.client import PER_PAGE, VintedClient
 from marktplaats_monitor.marktplaats.urls import normalise_search_url
 from marktplaats_monitor.web import core, destinations, security, support, views

@@ -19,7 +19,7 @@ from pydantic import SecretStr
 from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import managed
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.web.server import create_app
 
 GOOD = "123456789:" + "A" * 35

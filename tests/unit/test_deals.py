@@ -1,60 +1,43 @@
-"""The one definition of a deal, and the resale margin."""
+"""The one definition of a deal: how far under what a search usually finds."""
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 import pytest
 
-from marktplaats_monitor.deals import deal_percent, margin, tier_for
+from marktplaats_monitor.deals import (
+    TYPICAL_PRICE_MIN_SAMPLES,
+    deal_percent,
+    tier_for,
+    typical_price,
+)
 
 
 @pytest.mark.parametrize(
-    ("total", "tier"),
-    [("5.40", "steal"), ("6.00", "steal"), ("7.90", "deal"), ("8.50", "normal"), ("12", "normal")],
+    ("price_cents", "tier"),
+    [(540, "steal"), (600, "steal"), (790, "deal"), (850, "normal"), (1200, "normal")],
 )
-def test_tiers_follow_the_distance_from_the_typical_price(total: str, tier: str) -> None:
-    assert tier_for(deal_percent(Decimal(total), Decimal("10"))) == tier
+def test_tiers_follow_the_distance_from_the_typical_price(price_cents: int, tier: str) -> None:
+    assert tier_for(deal_percent(price_cents, 1000)) == tier
 
 
 def test_without_a_typical_price_a_listing_is_normal() -> None:
-    assert tier_for(deal_percent(Decimal("5"), None)) == "normal"
+    assert tier_for(deal_percent(500, None)) == "normal"
+
+
+def test_without_a_price_there_is_no_deal() -> None:
+    assert deal_percent(None, 1000) is None
 
 
 def test_dearer_than_usual_is_a_negative_percentage() -> None:
-    assert deal_percent(Decimal("12"), Decimal("10")) == -20
+    assert deal_percent(1200, 1000) == -20
 
 
-def test_margin_takes_the_fee_and_the_postage_off_the_resale_price() -> None:
-    """60 resold on eBay at 10% is 54 kept, minus 5 postage is 49, minus 30 paid is 19."""
-    assert margin(
-        Decimal("30.00"),
-        "EUR",
-        site="fr",
-        resale_price=Decimal("60"),
-        fee_pct=10,
-        shipping=Decimal("5"),
-    ) == Decimal("19.00")
+def test_the_typical_price_is_the_median_once_there_are_enough_finds() -> None:
+    prices = [1000] * (TYPICAL_PRICE_MIN_SAMPLES - 1) + [99_999]
+
+    assert typical_price(prices) == 1000
 
 
-def test_a_margin_without_costs_is_the_plain_difference() -> None:
-    assert margin(Decimal("42.90"), "EUR", site="de", resale_price=Decimal("50")) == Decimal("7.10")
-
-
-def test_a_margin_can_be_a_loss() -> None:
-    assert margin(Decimal("55"), "EUR", site="fr", resale_price=Decimal("50")) == Decimal("-5.00")
-
-
-def test_no_resale_price_means_no_margin() -> None:
-    assert margin(Decimal("10"), "EUR", site="fr", resale_price=None) is None
-
-
-def test_a_listing_in_another_currency_gets_no_margin() -> None:
-    """A search on vinted.fr also running on vinted.co.uk: pounds minus euros is nothing."""
-    assert margin(Decimal("10"), "GBP", site="fr", resale_price=Decimal("50")) is None
-
-
-def test_a_pound_search_works_out_a_pound_margin() -> None:
-    assert margin(Decimal("10"), "GBP", site="co.uk", resale_price=Decimal("25")) == Decimal(
-        "15.00"
-    )
+def test_too_few_finds_have_no_typical_price() -> None:
+    """A handful of listings is not a market: one cheap find would make everything a deal."""
+    assert typical_price([1000] * (TYPICAL_PRICE_MIN_SAMPLES - 1)) is None

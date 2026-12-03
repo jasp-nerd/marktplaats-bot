@@ -1,315 +1,285 @@
-"""The richer filters: words, patterns, prices, sellers and deals."""
+"""Judging one listing: every filter, the reason it gives, and the order they run in."""
 
 from __future__ import annotations
 
-from decimal import Decimal
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db.repo import Query
-from marktplaats_monitor.engine import filters
-from marktplaats_monitor.marktplaats.models import Item, SellerProfile
+from marktplaats_monitor.engine.judge import Context, Verdict, describe, euros, judge
+from marktplaats_monitor.marktplaats.models import ListingDetail
+from marktplaats_monitor.rules import SearchFilters
+from tests.fakes import listing
+
+NOW = datetime(2026, 12, 3, 14, 0, tzinfo=UTC)
 
 
-def item(**kwargs: object) -> Item:
-    defaults: dict[str, object] = {
-        "item_id": 1,
-        "tld": "fr",
-        "title": "Nike Air Max 90",
-        "url": "https://www.vinted.fr/items/1",
-        "total_price": Decimal("20.00"),
-        "currency": "EUR",
-        "seller_id": 5,
-    }
-    defaults.update(kwargs)
-    return Item(**defaults)  # type: ignore[arg-type]
+def verdict(filters: dict[str, Any], *, detail: ListingDetail | None = None, **row: Any) -> Verdict:
+    context = Context(now=NOW, typical_price_cents=row.pop("typical", None))
+    blocked = row.pop("blocked", None)
+    if blocked is not None:
+        context = Context(now=NOW, blocked=frozenset({blocked}))
+    return judge(listing(**row), SearchFilters(**filters), context, detail=detail)
 
 
-def search(**kwargs: object) -> Query:
-    defaults: dict[str, object] = {
-        "id": 1,
-        "name": "test",
-        "url": "https://www.vinted.fr/catalog?search_text=x",
-        "tld": "fr",
-        "params": {},
-        "poll_interval_s": 60,
-        "paused": False,
-    }
-    defaults.update(kwargs)
-    return Query(**defaults)  # type: ignore[arg-type]
-
-
-def reason(listing: Item, query: Query, **kwargs: object) -> str | None:
-    rejection = filters.Rules(query).check(listing, **kwargs)  # type: ignore[arg-type]
-    return rejection.reason if rejection else None
+def reason(filters: dict[str, Any], **row: Any) -> str | None:
+    found = verdict(filters, **row)
+    assert not found.needs_detail
+    return None if found.send else found.reason
 
 
 # --- Words -------------------------------------------------------------------------
 
 
 def test_every_included_term_must_appear() -> None:
-    query = search(include_terms=["nike", "max"])
+    filters = {"include_terms": ["gazelle", "heren"]}
 
-    assert reason(item(title="Nike Air Max"), query) is None
-    assert reason(item(title="Nike Air Force"), query) == "missing_keyword"
+    assert reason(filters, title="Gazelle herenfiets") is None
+    assert reason(filters, title="Gazelle damesfiets") == "missing_word"
 
 
 def test_an_included_term_can_offer_alternatives() -> None:
-    query = search(include_terms=["air max|airmax"])
-
-    assert reason(item(title="Nike AIRMAX 95"), query) is None
+    assert reason({"include_terms": ["e-bike|elektrisch"]}, title="Elektrische fiets") is None
 
 
 def test_included_terms_ignore_accents_and_case() -> None:
-    assert reason(item(title="Veste CAFÉ racer"), search(include_terms=["cafe"])) is None
+    assert reason({"include_terms": ["cafe"]}, title="CAFÉ-tafel") is None
 
 
 @pytest.mark.parametrize(
-    ("title", "term"), [("Levi\u2019s 501", "levi's"), ("Levi's 501", "levi\u2019s")]
+    ("title", "term"), [("Levi\u2019s 501", "levi's"), ("Levi's", "levi\u2019s")]
 )
 def test_curly_and_straight_apostrophes_match_each_other(title: str, term: str) -> None:
-    assert reason(item(title=title), search(include_terms=[term])) is None
-
-
-def test_an_exclude_word_with_a_straight_apostrophe_catches_a_curly_one() -> None:
-    query = search(banned_keywords=["kid's"])
-
-    assert reason(item(title="Kid\u2019s jacket"), query) == "banned_keyword"
-
-
-def test_a_long_dash_matches_a_typed_one() -> None:
-    assert reason(item(title="T-shirt \u2013 XL"), search(include_terms=["t-shirt - xl"])) is None
+    assert reason({"include_terms": [term]}, title=title) is None
 
 
 def test_an_included_word_matches_longer_words_starting_with_it() -> None:
-    assert reason(item(title="Levi's Jeans 501"), search(include_terms=["jean"])) is None
+    assert reason({"include_terms": ["fiets"]}, title="Twee fietsen") is None
 
 
 def test_an_included_word_does_not_match_inside_another_word() -> None:
-    assert reason(item(title="Bluejeans"), search(include_terms=["jean"])) == "missing_keyword"
+    assert reason({"include_terms": ["fiets"]}, title="Bakfietsje") == "missing_word"
 
 
-@pytest.mark.parametrize("term", ['"jean"', "\u201cjean\u201d"])
+@pytest.mark.parametrize("term", ['"fiets"', "\u201cfiets\u201d"])
 def test_a_quoted_included_word_must_appear_as_a_whole_word(term: str) -> None:
-    assert reason(item(title="Levi's Jeans 501"), search(include_terms=[term])) == (
-        "missing_keyword"
-    )
-
-
-def test_a_quoted_included_word_still_matches_that_word() -> None:
-    assert reason(item(title="Jean jacket"), search(include_terms=['"jean"'])) is None
-
-
-def test_the_brand_counts_as_part_of_the_title() -> None:
-    """The title often leaves the brand out because Vinted shows it separately."""
-    assert reason(item(title="Air Max 90", brand="Nike"), search(include_terms=["nike"])) is None
+    assert reason({"include_terms": [term]}, title="Twee fietsen") == "missing_word"
+    assert reason({"include_terms": [term]}, title="Een fiets") is None
 
 
 def test_excluded_words_match_whole_words_only() -> None:
-    """A substring match let "art" exclude "smartphone" and "party"."""
-    query = search(banned_keywords=["art"])
+    filters = {"exclude_terms": ["kapot"]}
 
-    assert reason(item(title="Smartphone party case"), query) is None
-    assert reason(item(title="Art deco lamp"), query) == "banned_keyword"
+    assert reason(filters, title="Fiets, kapot") == "excluded_word"
+    assert reason(filters, title="Fiets met kapotte band") is None
 
 
 def test_a_trailing_star_matches_any_ending() -> None:
-    assert reason(item(title="Spare parts"), search(banned_keywords=["part*"])) == "banned_keyword"
+    assert reason({"exclude_terms": ["onderdeel*"]}, title="Onderdelen gazelle") is None
+    assert reason({"exclude_terms": ["onderde*"]}, title="Onderdelen gazelle") == "excluded_word"
+
+
+def test_words_can_be_looked_for_in_the_description_too() -> None:
+    title_only = {"exclude_terms": ["defect"]}
+    everywhere = {"exclude_terms": ["defect"], "exclude_scope": "title_description"}
+
+    assert reason(title_only, description="Versnelling defect") is None
+    assert reason(everywhere, description="Versnelling defect") == "excluded_word"
 
 
 def test_the_regex_must_match_the_title() -> None:
-    query = search(regex=r"\b(9[05])\b")
+    filters = {"regex": r"\b(28|29) ?inch\b"}
 
-    assert reason(item(title="Air Max 90"), query) is None
-    assert reason(item(title="Air Max 97"), query) == "regex"
-
-
-# --- Prices and condition ----------------------------------------------------------
+    assert reason(filters, title="Mountainbike 29 inch") is None
+    assert reason(filters, title="Mountainbike 26 inch") == "regex"
 
 
-def test_a_minimum_total_price_skips_suspiciously_cheap_listings() -> None:
-    query = search(min_total_price=Decimal("15"))
-
-    assert reason(item(total_price=Decimal("9.99")), query) == "under_minimum"
+# --- What kind of listing ----------------------------------------------------------
 
 
-def test_a_price_limit_names_the_currencies_it_compared() -> None:
-    rejection = filters.Rules(search(max_total_price=Decimal("15"))).check(item())
-
-    assert rejection is not None and rejection.detail.startswith("20.00 EUR above limit 15 EUR")
-
-
-PLN_PER_EURO = {"PLN": Decimal("4.30")}
+def test_wanted_ads_are_skipped_by_default_and_can_be_kept() -> None:
+    assert reason({}, is_wanted=True) == "wanted"
+    assert reason({"skip_wanted": False}, is_wanted=True) is None
 
 
-def test_a_listing_in_another_currency_is_converted_before_the_limit() -> None:
-    """An 80 zł limit let a 39.45 € listing through as "39.45, under 80"."""
-    query = search(tld="pl", extra_tlds=["lt"], max_total_price=Decimal("80"))
-
-    rejection = filters.Rules(query).check(
-        item(tld="lt", total_price=Decimal("39.45"), currency="EUR"), rates=PLN_PER_EURO
-    )
-
-    assert rejection is not None and (rejection.reason, rejection.detail) == (
-        "over_budget",
-        "39.45 EUR (about 169.64 PLN) above limit 80 PLN (buyer protection included)",
-    )
+def test_businesses_are_skipped_only_when_asked() -> None:
+    assert reason({}, seller_business=True) is None
+    assert reason({"skip_business": True}, seller_business=True) == "business"
 
 
-def test_a_converted_price_under_the_limit_passes() -> None:
-    query = search(tld="pl", extra_tlds=["lt"], max_total_price=Decimal("80"))
-
-    assert (
-        reason(item(tld="lt", total_price=Decimal("15"), currency="EUR"), query, rates=PLN_PER_EURO)
-        is None
-    )
+def test_promoted_listings_are_kept_unless_asked() -> None:
+    """With the offeredSince window a promoted row is really new, so it is shown."""
+    assert reason({}, promoted=True) is None
+    assert reason({"skip_promoted": True}, promoted=True) == "promoted"
 
 
-def test_without_an_exchange_rate_a_foreign_price_is_skipped_saying_why() -> None:
-    query = search(tld="pl", extra_tlds=["lt"], max_total_price=Decimal("80"))
+@pytest.mark.parametrize("row", [{"reserved": True}, {"price_type": "RESERVED"}])
+def test_reserved_listings_are_skipped_by_default(row: dict[str, Any]) -> None:
+    assert reason({}, **row) == "reserved"
+    assert reason({"skip_reserved": False}, **row) is None
 
-    assert reason(item(tld="lt", currency="EUR"), query) == "no_exchange_rate"
 
-
-def test_an_unknown_condition_is_not_a_mismatch() -> None:
-    """The new catalog often has no condition; rejecting those rejected everything."""
-    assert reason(item(condition=None), search(conditions=["New with tags"])) is None
+def test_listings_without_photos_can_be_skipped() -> None:
+    assert reason({"require_photos": True}, photo_urls=()) == "no_photos"
 
 
 def test_blocked_sellers_are_skipped() -> None:
-    assert reason(item(seller_id=5), search(), blocked_sellers=frozenset({5})) == "blocked_seller"
+    assert reason({}, seller_id=7, blocked=("nl", 7)) == "blocked_seller"
+    assert reason({}, seller_id=8, blocked=("nl", 7)) is None
 
 
-# --- Sellers -----------------------------------------------------------------------
+def test_a_blocked_belgian_seller_is_blocked_on_both_belgian_sites() -> None:
+    assert reason({}, site="be-fr", seller_id=7, blocked=("be", 7)) == "blocked_seller"
 
 
-def profile(**kwargs: object) -> SellerProfile:
-    defaults: dict[str, object] = {"seller_id": 5, "tld": "fr", "country_code": "FR"}
-    defaults.update(kwargs)
-    return SellerProfile(**defaults)  # type: ignore[arg-type]
+# --- Prices ------------------------------------------------------------------------
 
 
-def test_sellers_outside_the_allowed_countries_are_skipped() -> None:
-    rejection = filters.check_seller(item(), search(countries=["BE"]), profile(country_code="fr"))
+def test_the_price_limits_compare_cents() -> None:
+    filters = {"min_price_cents": 2_000, "max_price_cents": 15_000}
 
-    assert rejection is not None
-    assert rejection.reason == "seller_country"
-
-
-def test_sellers_inside_the_allowed_countries_pass() -> None:
-    assert filters.check_seller(item(), search(countries=["FR"]), profile()) is None
+    assert reason(filters, price_cents=15_000) is None
+    assert reason(filters, price_cents=15_001) == "over_budget"
+    assert reason(filters, price_cents=1_999) == "under_minimum"
 
 
-def test_without_a_profile_the_country_cannot_be_judged_and_passes() -> None:
-    assert filters.check_seller(item(), search(countries=["BE"]), None) is None
+def test_a_listing_without_an_amount_passes_the_price_limits() -> None:
+    """'Bieden' with no amount, n.o.t.k., a swap: the price type filter is for those."""
+    filters = {"max_price_cents": 5_000}
+
+    assert reason(filters, price_type="FAST_BID", price_cents=None) is None
+    assert reason(filters, price_type="NOTK", price_cents=None) is None
 
 
-def test_the_rating_comes_from_the_profile_when_the_listing_has_none() -> None:
-    query = search(seller_min_rating=4.5)
-
-    # A member page reports stars out of five, unlike the listing's 0..1 fraction.
-    rejection = filters.check_seller(item(), query, profile(rating=4.0, feedback_count=40))
-
-    assert rejection is not None
-    assert rejection.reason == "low_rating"
+def test_free_counts_as_zero() -> None:
+    assert reason({"min_price_cents": 100}, price_type="FREE", price_cents=None) == "under_minimum"
 
 
-def test_a_profile_rating_in_stars_above_the_minimum_passes() -> None:
-    query = search(seller_min_rating=4.5)
+def test_only_the_chosen_price_types_pass() -> None:
+    filters = {"price_types": ["FIXED", "FREE"]}
 
-    assert filters.check_seller(item(), query, profile(rating=4.8, feedback_count=40)) is None
-
-
-@pytest.mark.parametrize(
-    ("query_kwargs", "expected"),
-    [
-        ({"skip_unrated_sellers": True}, "unrated_seller"),
-        ({"seller_min_reviews": 3}, "few_reviews"),
-        ({"seller_min_rating": 4.0}, None),
-    ],
-)
-def test_a_seller_with_no_reviews(query_kwargs: dict[str, object], expected: str | None) -> None:
-    rejection = filters.check_seller(item(), search(**query_kwargs), profile(feedback_count=0))
-
-    assert (rejection.reason if rejection else None) == expected
+    assert reason(filters, price_type="FREE", price_cents=None) is None
+    assert reason(filters, price_type="MIN_BID") == "price_type"
 
 
-def test_a_lookup_is_only_needed_when_the_listing_lacks_seller_data() -> None:
-    query = search(seller_min_rating=4.0)
+# --- Distance and the listing's own page --------------------------------------------
 
-    assert filters.needs_lookup(item(), query)
-    assert not filters.needs_lookup(item(seller_rating=0.9, seller_feedback_count=10), query)
-    assert filters.needs_lookup(item(seller_rating=0.9), search(countries=["FR"]))
+
+def test_a_distance_limit_needs_a_distance_to_judge() -> None:
+    filters = {"max_distance_m": 10_000}
+
+    assert reason(filters, distance_m=12_000) == "too_far"
+    assert reason(filters, distance_m=None) is None
+
+
+def test_filters_on_the_page_ask_for_it_only_after_everything_cheap_passed() -> None:
+    filters = {"seller_min_age_days": 30, "max_price_cents": 5_000}
+
+    assert verdict(filters, price_cents=9_000).reason == "over_budget"
+    assert verdict(filters, price_cents=4_000).needs_detail
+
+
+def test_a_young_account_is_skipped_once_the_page_says_so() -> None:
+    young = ListingDetail(item_id="m1", site="nl", seller_since=NOW - timedelta(days=3))
+    old = ListingDetail(item_id="m1", site="nl", seller_since=NOW - timedelta(days=400))
+
+    found = verdict({"seller_min_age_days": 30}, detail=young)
+    assert (found.send, found.reason, found.params) == (
+        False,
+        "young_account",
+        {"days": 3, "min_days": 30},
+    )
+    assert verdict({"seller_min_age_days": 30}, detail=old).send
+
+
+def test_listings_with_bids_can_be_skipped() -> None:
+    bids = ListingDetail(item_id="m1", site="nl", bid_count=2)
+
+    assert verdict({"skip_with_bids": True}, detail=bids).reason == "has_bids"
+
+
+def test_a_listing_gone_by_the_time_its_page_is_read_is_skipped() -> None:
+    gone = ListingDetail(item_id="m1", site="nl", status="gone")
+
+    assert verdict({"skip_with_bids": True}, detail=gone).reason == "gone"
 
 
 # --- Deals -------------------------------------------------------------------------
 
 
 def test_a_deal_only_search_wants_a_big_enough_discount() -> None:
-    query = search(deal_only_pct=30)
+    filters = {"deal_only_pct": 20}
 
-    assert filters.check_deal(item(total_price=Decimal("14")), query, Decimal("20")) is None
-    rejection = filters.check_deal(item(total_price=Decimal("16")), query, Decimal("20"))
-    assert rejection is not None
-    assert rejection.reason == "not_a_deal"
+    assert reason(filters, price_cents=7_000, typical=10_000) is None
+    assert reason(filters, price_cents=9_000, typical=10_000) == "not_a_deal"
 
 
 def test_without_history_nothing_is_called_a_deal() -> None:
-    rejection = filters.check_deal(item(), search(deal_only_pct=10), None)
+    found = verdict({"deal_only_pct": 20}, price_cents=100)
 
-    assert rejection is not None
-    assert "history" in rejection.detail
-
-
-def test_searches_that_do_not_ask_for_deals_are_not_judged_on_them() -> None:
-    assert filters.check_deal(item(), search(), None) is None
+    assert (found.reason, dict(found.params)) == ("not_a_deal", {"want": 20})
 
 
-# --- Margin --------------------------------------------------------------------------------
+# --- Saying why --------------------------------------------------------------------
 
 
-def test_a_listing_that_leaves_too_little_after_reselling_is_skipped() -> None:
-    """Resold at 30 with 10% fees and 3 postage leaves 24, minus 20 paid is 4."""
-    rule = search(
-        resale_price=Decimal("30"),
-        resale_fee_pct=10,
-        resale_shipping=Decimal("3"),
-        min_margin=Decimal("5"),
-    )
+def test_reasons_are_told_in_the_readers_language() -> None:
+    params = {"price_cents": 15_050, "limit_cents": 15_000}
 
-    rejection = filters.check(item(), rule)
-
-    assert rejection is not None and rejection.reason == "low_margin"
+    assert describe("over_budget", params, "nl") == "€ 150,50 is meer dan je maximum van € 150,-."
+    assert "€150.50" in describe("over_budget", params, "en")
+    assert "150,50 €" in describe("over_budget", params, "fr")
 
 
-def test_the_margin_rejection_says_what_was_left_and_what_was_wanted() -> None:
-    rule = search(resale_price=Decimal("30"), min_margin=Decimal("15"))
-
-    rejection = filters.check(item(), rule)
-
-    assert rejection is not None and rejection.detail == (
-        "reselling at 30 would leave about 10.00 after fees and postage; "
-        "this search wants at least 15"
+def test_euros_are_written_the_local_way() -> None:
+    assert (euros(125_000, "nl"), euros(125_050, "en"), euros(999, "fr")) == (
+        "€ 1.250,-",
+        "€1,250.50",
+        "9,99 €",
     )
 
 
-def test_a_listing_with_enough_margin_passes() -> None:
-    rule = search(resale_price=Decimal("30"), min_margin=Decimal("10"))
-
-    assert filters.check(item(), rule) is None
-
-
-def test_a_margin_in_another_currency_is_not_judged() -> None:
-    """A pound listing on a euro search has no margin to compare, so it is let through."""
-    rule = search(resale_price=Decimal("30"), min_margin=Decimal("15"))
-
-    assert filters.check(item(tld="co.uk", currency="GBP"), rule) is None
-
-
-def test_a_listing_dearer_than_typical_is_called_above_it_not_negative_under() -> None:
-    rejection = filters.check_deal(
-        item(total_price=Decimal("21.76")), search(deal_only_pct=20), Decimal("19.60")
-    )
-
-    assert rejection is not None
-    assert rejection.detail == "11% above the typical 19.60 EUR, want at least 20% under"
+def test_every_reason_has_a_sentence_in_every_language() -> None:
+    reasons = [
+        "blocked_seller",
+        "wanted",
+        "business",
+        "promoted",
+        "reserved",
+        "no_photos",
+        "price_type",
+        "excluded_word",
+        "missing_word",
+        "regex",
+        "over_budget",
+        "under_minimum",
+        "too_far",
+        "gone",
+        "has_bids",
+        "young_account",
+        "not_a_deal",
+        "muted",
+        "quiet_hours",
+        "ai_skip",
+    ]
+    values = {
+        "seller": "Anna",
+        "price_type": "FIXED",
+        "word": "kapot",
+        "pattern": "x",
+        "price_cents": 100,
+        "limit_cents": 50,
+        "distance_m": 1000,
+        "limit_m": 500,
+        "bids": 2,
+        "days": 1,
+        "min_days": 30,
+        "pct": 5,
+        "typical_cents": 200,
+        "want": 20,
+    }
+    for language in ("nl", "en", "fr"):
+        for code in reasons:
+            text = describe(code, values, language)
+            assert text and "{" not in text and not text.startswith("skip."), (language, code)

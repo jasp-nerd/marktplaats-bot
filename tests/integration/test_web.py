@@ -25,7 +25,7 @@ from tests.conftest import LOCAL_CLIENT, ScriptedTransport, telegram_message
 from marktplaats_monitor.botctl.telegram_bot import claim_pairing
 from marktplaats_monitor.config import Settings
 from marktplaats_monitor.db import Database
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.marktplaats.client import VintedClient
 from marktplaats_monitor.marktplaats.models import Item
 from marktplaats_monitor.marktplaats.session import SessionManager

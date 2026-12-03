@@ -60,7 +60,12 @@ async def current_version(db: Database) -> int:
 
 
 async def apply_pending(db: Database, directory: Path = MIGRATIONS_DIR) -> int:
-    """Apply every migration newer than the recorded version. Returns how many ran."""
+    """Apply every migration newer than the recorded version. Returns how many ran.
+
+    A database that already holds data is copied next to itself first (`app.db.v1.bak`
+    for an upgrade from version 1): a migration that goes wrong on someone's computer at
+    4 am should cost them a restore, not their searches.
+    """
     migrations = discover(directory)
     version = await current_version(db)
 
@@ -72,6 +77,10 @@ async def apply_pending(db: Database, directory: Path = MIGRATIONS_DIR) -> int:
         )
 
     pending = [m for m in migrations if m.version > version]
+    if pending and version > 0:
+        backup = db.path.with_name(f"{db.path.name}.v{version}.bak")
+        await db.backup_to(backup)
+        log.info("migration.backed_up", path=str(backup), version=version)
     for migration in pending:
         await _apply(db, migration)
         log.info("migration.applied", version=migration.version, name=migration.name)
@@ -81,13 +90,12 @@ async def apply_pending(db: Database, directory: Path = MIGRATIONS_DIR) -> int:
 
 async def _apply(db: Database, migration: Migration) -> None:
     sql = migration.path.read_text(encoding="utf-8")
-    # The pragma is a no-op inside a transaction, so it goes first, on its own.
-    await db.execute("PRAGMA foreign_keys = OFF")
-    try:
-        async with db.transaction() as conn:
-            # executescript commits whatever is open and then runs the script as written;
-            # starting it with BEGIN is what keeps the whole file in one transaction.
-            await conn.executescript(f"BEGIN;\n{sql}")
+    async with db.exclusive() as conn:
+        # The pragma is a no-op inside a transaction, so it goes first, on its own.
+        await conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            # Starting the script with BEGIN is what keeps the whole file in one transaction.
+            await conn.executescript(f"BEGIN IMMEDIATE;\n{sql}")
             async with conn.execute("PRAGMA foreign_key_check") as cursor:
                 broken = list(await cursor.fetchall())
             if broken:
@@ -96,5 +104,10 @@ async def _apply(db: Database, migration: Migration) -> None:
                     f"first in table {broken[0][0]!r}"
                 )
             await conn.execute(f"PRAGMA user_version = {migration.version}")
-    finally:
-        await db.execute("PRAGMA foreign_keys = ON")
+            await conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                await conn.execute("ROLLBACK")
+            raise
+        finally:
+            await conn.execute("PRAGMA foreign_keys = ON")

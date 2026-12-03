@@ -182,7 +182,8 @@ def test_the_windows_icons_are_read_back_on_a_german_windows(
     # Python reads it as the ANSI one: cp850 and cp1252 on a German Windows, where a "ü"
     # (0x81 in cp850) is no character at all.
     places = [
-        r"C:\Users\Jürgen\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\marktplaats-monitor.lnk",
+        r"C:\Users\Jürgen\AppData\Roaming\Microsoft\Windows\Start Menu\Programs"
+        r"\marktplaats-monitor.lnk",
         r"C:\Users\Jürgen\Desktop\marktplaats-monitor.lnk",
     ]
 
@@ -219,7 +220,9 @@ def test_the_linux_icon_is_a_menu_entry(
 def test_odd_characters_in_paths_cannot_run_anything(
     settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(shortcuts, "executable", lambda: Path('/opt/v$b`x`"/bin/marktplaats-monitor'))
+    monkeypatch.setattr(
+        shortcuts, "executable", lambda: Path('/opt/v$b`x`"/bin/marktplaats-monitor')
+    )
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     home = tmp_path / "home"
 
@@ -285,45 +288,6 @@ def test_switching_login_start_off_moves_the_launch_agent_aside(
 
     control.set_starts_at_login(settings, True, home=home)
     assert plist.exists()
-
-
-def test_an_old_launch_agent_is_brought_up_to_date(
-    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Older installers' entries restarted marktplaats-monitor after any exit, so Stop wouldn't stick."""
-    monkeypatch.setattr("sys.platform", "darwin")
-    home = tmp_path / "home"
-    plist = _launch_agent(
-        settings,
-        home,
-        KeepAlive=True,
-        ProgramArguments=["/usr/bin/caffeinate", "-s", "/opt/vb/bin/marktplaats-monitor", "run"],
-    )
-
-    assert control.upgrade_service(settings, home=home) is True
-
-    data = plistlib.loads(plist.read_bytes())
-    assert data["KeepAlive"] == {"SuccessfulExit": False}
-    assert data["ProgramArguments"] == ["/opt/vb/bin/marktplaats-monitor", "run"]
-    assert control.upgrade_service(settings, home=home) is None, "only once"
-
-
-def test_an_old_systemd_unit_is_brought_up_to_date(
-    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("sys.platform", "linux")
-    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    monkeypatch.setattr(control, "_run", lambda _: True)
-    home = tmp_path / "home"
-    unit = home / ".config" / "systemd" / "user" / control.SYSTEMD_UNIT
-    unit.parent.mkdir(parents=True)
-    unit.write_text(
-        f'[Service]\nEnvironment="MARKTPLAATS_MONITOR_DB_PATH={settings.db_path}"\nRestart=always\n'
-    )
-
-    control.upgrade_service(settings, home=home)
-
-    assert "Restart=on-failure" in unit.read_text()
 
 
 def test_a_folder_that_cannot_be_locked_still_runs(
@@ -438,23 +402,3 @@ def test_at_sign_in_a_copy_stopped_on_purpose_stays_stopped(
     instance.clear_stopped(settings)
     control.start_at_login(settings)
     assert len(started) == 1
-
-
-def test_an_old_windows_startup_shortcut_is_remade_once(
-    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _windows_install(settings, tmp_path, monkeypatch)
-    link = control._windows_startup_link()
-    link.parent.mkdir(parents=True)
-    remade: list[bool] = []
-    monkeypatch.setattr(control, "set_starts_at_login", lambda _, on, **__: remade.append(on))
-
-    # Shortcuts keep their arguments as UTF-16.
-    old = r"-NoProfile -WindowStyle Hidden -File C:\vb\start-marktplaats-monitor.ps1"
-    link.write_bytes(b"L\0\0\0" + old.encode("utf-16-le"))
-    control.upgrade_service(settings)
-    assert remade == [True]
-
-    link.write_bytes(b"L\0\0\0" + "-m marktplaats_monitor start --login".encode("utf-16-le"))
-    control.upgrade_service(settings)
-    assert remade == [True]

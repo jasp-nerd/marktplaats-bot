@@ -1,4 +1,4 @@
-"""Opening, starting and stopping marktplaats-monitor: what the app icon and `marktplaats-monitor` do.
+"""Opening, starting and stopping the app: what its icon and `marktplaats-monitor` do.
 
 The installers leave marktplaats-monitor to the computer's own service manager (a LaunchAgent on
 macOS, a systemd user service on Linux, a hidden launcher in the Startup folder on
@@ -212,7 +212,8 @@ def start(settings: Settings) -> instance.Running:
     if answers(f"http://127.0.0.1:{port}") == "other":
         raise ControlError(
             f"Another program is using port {port}, so marktplaats-monitor can't start there. "
-            "Close that program, or give marktplaats-monitor another port with MARKTPLAATS_MONITOR_WEB_PORT."
+            "Close that program, or give marktplaats-monitor another port with "
+            "MARKTPLAATS_MONITOR_WEB_PORT."
         )
     instance.clear_stopped(settings)
     if not _start_service(settings, service):
@@ -271,7 +272,11 @@ def _start_alone(settings: Settings, port: int) -> None:
         "MARKTPLAATS_MONITOR_DB_PATH": str(settings.db_path.expanduser().resolve()),
         "MARKTPLAATS_MONITOR_WEB_PORT": str(port),
     }
-    _spawn([sys.executable, "-m", "marktplaats_monitor", "run"], log=instance.log_file(settings), env=env)
+    _spawn(
+        [sys.executable, "-m", "marktplaats_monitor", "run"],
+        log=instance.log_file(settings),
+        env=env,
+    )
 
 
 # The Windows launcher leaves this next to the database while it installs an update.
@@ -357,13 +362,9 @@ $link = $shell.CreateShortcut($env:VB_LINK)
 $link.TargetPath = $env:VB_TARGET
 $link.Arguments = $env:VB_ARGS
 $link.WorkingDirectory = $env:VB_DIR
-$link.Description = 'marktplaats-monitor: alerts for new Vinted listings'
+$link.Description = 'marktplaats-monitor: alerts for new Marktplaats listings'
 $link.Save()
 """
-
-# Older installers pointed the shortcut at the launcher script through PowerShell. The
-# arguments are kept in the .lnk as UTF-16.
-_OLD_WINDOWS_STARTUP = WINDOWS_LAUNCHER.encode("utf-16-le")
 
 
 def _windows_startup_link(environ: Mapping[str, str] | None = None) -> Path:
@@ -371,7 +372,13 @@ def _windows_startup_link(environ: Mapping[str, str] | None = None) -> Path:
     environ = os.environ if environ is None else environ
     appdata = Path(environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
     return (
-        appdata / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "marktplaats-monitor.lnk"
+        appdata
+        / "Microsoft"
+        / "Windows"
+        / "Start Menu"
+        / "Programs"
+        / "Startup"
+        / "marktplaats-monitor.lnk"
     )
 
 
@@ -413,7 +420,9 @@ def set_starts_at_login(settings: Settings, on: bool, *, home: Path | None = Non
                 os.replace(source, target)
         case Service.SYSTEMD:
             if not _run(["systemctl", "--user", "enable" if on else "disable", SYSTEMD_UNIT]):
-                raise ControlError("systemd didn't accept the change. See: marktplaats-monitor logs")
+                raise ControlError(
+                    "systemd didn't accept the change. See: marktplaats-monitor logs"
+                )
         case Service.WINDOWS:
             link = _windows_startup_link()
             if not on:
@@ -434,58 +443,6 @@ def set_starts_at_login(settings: Settings, on: bool, *, home: Path | None = Non
                 raise ControlError("Windows didn't accept the change.")
         case None:
             raise ControlError("This copy of marktplaats-monitor isn't set up to start by itself.")
-
-
-# --- Bringing an older installation's service up to date ---------------------------------
-
-
-def upgrade_service(settings: Settings, *, home: Path | None = None) -> bool | None:
-    """Rewrite a start-at-login entry written by an older installer, so a stop sticks.
-
-    Before Stop existed the entries started marktplaats-monitor again after any exit. A copy that
-    updated itself still has that entry until the installer runs again; this fixes it in
-    place. It also takes keeping the Mac awake out of the LaunchAgent, where it was fixed
-    at install time, into the app, where Settings can switch it. On Windows, the old
-    Startup shortcut ran PowerShell, which shows a window on Windows 11: it is remade to
-    run pythonw. Returns whether the old
-    LaunchAgent kept the Mac awake (None when there was nothing to bring over).
-    """
-    home = home or Path.home()
-    match installed_service(settings, home=home):
-        case Service.LAUNCHD:
-            return _upgrade_launchd(_launchd_current(settings, home))
-        case Service.SYSTEMD:
-            unit = _systemd_unit(home, os.environ)
-            text = unit.read_text(encoding="utf-8")
-            if "Restart=always" in text:
-                unit.write_text(
-                    text.replace("Restart=always", "Restart=on-failure"), encoding="utf-8"
-                )
-                _run(["systemctl", "--user", "daemon-reload"])
-            return None
-        case Service.WINDOWS:
-            link = _windows_startup_link()
-            if link.is_file() and _OLD_WINDOWS_STARTUP in link.read_bytes():
-                set_starts_at_login(settings, True, home=home)
-            return None
-        case _:
-            return None
-
-
-def _upgrade_launchd(plist: Path) -> bool | None:
-    with plist.open("rb") as handle:
-        data = plistlib.load(handle)
-    if data.get("KeepAlive") == {"SuccessfulExit": False}:
-        return None
-    arguments = list(data.get("ProgramArguments", []))
-    kept_awake = arguments[:1] == ["/usr/bin/caffeinate"]
-    if kept_awake:
-        arguments = arguments[2:]
-    data["ProgramArguments"] = arguments
-    data["KeepAlive"] = {"SuccessfulExit": False}
-    with plist.open("wb") as handle:
-        plistlib.dump(data, handle)
-    return kept_awake
 
 
 def leave_stopped(settings: Settings) -> None:
@@ -517,7 +474,10 @@ def how_to_open(settings: Settings, platform: str = sys.platform) -> str:
             )
         if platform == "win32":
             return "open marktplaats-monitor from the Start menu or your desktop"
-        return "open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a terminal"
+        return (
+            "open marktplaats-monitor from your apps menu, or type marktplaats-monitor in a "
+            "terminal"
+        )
     terminal = {"darwin": "Terminal", "win32": "PowerShell"}.get(platform, "a terminal")
     return f"type marktplaats-monitor in {terminal}"
 

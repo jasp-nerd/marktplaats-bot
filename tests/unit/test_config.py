@@ -7,7 +7,7 @@ from pydantic import SecretStr, ValidationError
 
 from marktplaats_monitor import config
 from marktplaats_monitor.config import Settings
-from marktplaats_monitor.engine.validation import MIN_INTERVAL_S
+from marktplaats_monitor.validation import MIN_INTERVAL_S
 
 
 def test_defaults_are_conservative() -> None:
@@ -47,17 +47,19 @@ def test_unknown_keys_do_not_stop_the_app_starting(
     assert Settings().web_port == 8090
 
 
-def test_unknown_vinted_keys_are_named_for_a_warning(
+def test_unknown_keys_of_ours_are_named_for_a_warning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".env").write_text(
-        "PUID=1000\n# MARKTPLAATS_MONITOR_OLD=1\nVINTED_SNIPER_WEB_PORT=9000\nMARKTPLAATS_MONITOR_WEB_PORT=8001\n",
+        "PUID=1000\n# MARKTPLAATS_MONITOR_OLD=1\nVINTED_SNIPER_WEB_PORT=9000\n"
+        "MARKTPLAATS_MONITOR_WEB_PORT=8001\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("MARKTPLAATS_MONITOR_WEB_PROT", "8002")
 
-    assert Settings.unknown_keys() == ["MARKTPLAATS_MONITOR_WEB_PROT", "VINTED_SNIPER_WEB_PORT"]
+    # Another program's keys in a shared .env are none of our business.
+    assert Settings.unknown_keys() == ["MARKTPLAATS_MONITOR_WEB_PROT"]
 
 
 def test_the_installers_own_variables_are_not_called_unknown(
@@ -138,7 +140,8 @@ def test_a_bad_setting_is_explained_in_one_paragraph() -> None:
         Settings(_env_file=None, web_port="abc")  # type: ignore[call-arg,arg-type]
 
     assert config.explain(raised.value).startswith(
-        "marktplaats-monitor can't start because of its settings. MARKTPLAATS_MONITOR_WEB_PORT is set to 'abc': "
+        "marktplaats-monitor can't start because of its settings. "
+        "MARKTPLAATS_MONITOR_WEB_PORT is set to 'abc': "
     )
 
 

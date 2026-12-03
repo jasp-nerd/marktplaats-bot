@@ -7,16 +7,18 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import __version__, cli
-from marktplaats_monitor.config import Settings
-from marktplaats_monitor.db import Database, apply_pending
-from marktplaats_monitor.db.repo import Repo
-from marktplaats_monitor.engine import self_update
-from marktplaats_monitor.engine.self_update import Install, InstallKind
-from marktplaats_monitor.web.server import create_app
+from marktplaats_monitor.db import Database, Repo, apply_pending
+from marktplaats_monitor.engine.update.detect import Install, InstallKind
+from marktplaats_monitor.engine.update.releases import (
+    LATEST_KEY,
+    announce_new_version,
+    update_facts,
+)
+from marktplaats_monitor.engine.update.schedule import default_for_new_install
+from marktplaats_monitor.marktplaats.urls import SearchSpec
+from marktplaats_monitor.rules import SearchDraft
 
 UNATTENDED = Install(kind=InstallKind.UV_TOOL, supervisor="launchd", tool=Path("/usr/bin/uv"))
 BY_HAND = Install(kind=InstallKind.PIPX, supervisor=None, tool=Path("/usr/bin/pipx"))
@@ -25,48 +27,49 @@ NEWER = "99.0.0"
 
 
 async def _add_search(repo: Repo) -> None:
-    await repo.add_query(
-        name="Nike",
-        url="https://www.vinted.fr/catalog?search_text=nike",
-        tld="fr",
-        params={"search_text": "nike"},
-        poll_interval_s=60,
+    await repo.searches.add(
+        SearchDraft(
+            name="Fietsen",
+            source_url="https://www.marktplaats.nl/q/fiets/",
+            spec=SearchSpec(query="fiets"),
+        )
     )
+
+
+async def _auto_update(repo: Repo) -> bool:
+    return (await repo.settings.get()).auto_update
 
 
 # --- Updating by itself -----------------------------------------------------------------
 
 
-async def test_a_new_install_from_the_installers_updates_itself(
-    repo: Repo, settings: Settings
-) -> None:
-    await self_update.default_for_new_install(repo, UNATTENDED, settings)
+async def test_a_new_install_from_the_installers_updates_itself(repo: Repo) -> None:
+    await default_for_new_install(repo, UNATTENDED)
 
-    assert (await repo.app_settings(default_timezone="UTC")).auto_update
+    assert await _auto_update(repo)
 
 
-async def test_an_existing_install_keeps_what_it_had(repo: Repo, settings: Settings) -> None:
+async def test_an_existing_install_keeps_what_it_had(repo: Repo) -> None:
     await _add_search(repo)
 
-    await self_update.default_for_new_install(repo, UNATTENDED, settings)
+    await default_for_new_install(repo, UNATTENDED)
 
-    assert not (await repo.app_settings(default_timezone="UTC")).auto_update
-
-
-async def test_switching_it_off_on_a_new_install_sticks(repo: Repo, settings: Settings) -> None:
-    await repo.set_auto_update(False)
-
-    await self_update.default_for_new_install(repo, UNATTENDED, settings)
-
-    assert not (await repo.app_settings(default_timezone="UTC")).auto_update
+    assert not await _auto_update(repo)
 
 
-async def test_a_copy_that_cannot_restart_itself_is_left_alone(
-    repo: Repo, settings: Settings
-) -> None:
-    await self_update.default_for_new_install(repo, BY_HAND, settings)
+async def test_switching_it_off_on_a_new_install_sticks(repo: Repo) -> None:
+    await default_for_new_install(repo, UNATTENDED)
+    await repo.settings.update(auto_update=False)
 
-    assert not (await repo.app_settings(default_timezone="UTC")).auto_update
+    await default_for_new_install(repo, UNATTENDED)
+
+    assert not await _auto_update(repo)
+
+
+async def test_a_copy_that_cannot_restart_itself_is_left_alone(repo: Repo) -> None:
+    await default_for_new_install(repo, BY_HAND)
+
+    assert not await _auto_update(repo)
 
 
 # --- The status alert -------------------------------------------------------------------
@@ -80,14 +83,12 @@ class Notices:
         self.sent.append(message)
 
 
-async def test_a_new_release_is_announced_once_with_how_to_install_it(
-    repo: Repo, settings: Settings
-) -> None:
+async def test_a_new_release_is_announced_once_with_how_to_install_it(repo: Repo) -> None:
     notices = Notices()
-    await repo.set_latest_version(NEWER)
+    await repo.state.set(LATEST_KEY, NEWER)
 
-    await self_update.announce_new_version(repo, BY_HAND, settings, notices)
-    await self_update.announce_new_version(repo, BY_HAND, settings, notices)
+    await announce_new_version(repo, BY_HAND, notices)
+    await announce_new_version(repo, BY_HAND, notices)
 
     assert len(notices.sent) == 1
     assert f"marktplaats-monitor {NEWER} is out" in notices.sent[0]
@@ -104,22 +105,22 @@ async def test_a_new_release_is_announced_once_with_how_to_install_it(
     ],
 )
 async def test_the_alert_says_how_this_copy_gets_it(
-    repo: Repo, settings: Settings, install: Install, auto: bool, says: str
+    repo: Repo, install: Install, auto: bool, says: str
 ) -> None:
     notices = Notices()
-    await repo.set_latest_version(NEWER)
-    await repo.set_auto_update(auto)
+    await repo.state.set(LATEST_KEY, NEWER)
+    await repo.settings.update(auto_update=auto)
 
-    await self_update.announce_new_version(repo, install, settings, notices)
+    await announce_new_version(repo, install, notices)
 
     assert says in notices.sent[0]
 
 
-async def test_nothing_is_announced_when_up_to_date(repo: Repo, settings: Settings) -> None:
+async def test_nothing_is_announced_when_up_to_date(repo: Repo) -> None:
     notices = Notices()
-    await repo.set_latest_version(__version__)
+    await repo.state.set(LATEST_KEY, __version__)
 
-    await self_update.announce_new_version(repo, BY_HAND, settings, notices)
+    await announce_new_version(repo, BY_HAND, notices)
 
     assert notices.sent == []
 
@@ -130,7 +131,7 @@ async def test_nothing_is_announced_when_up_to_date(repo: Repo, settings: Settin
 async def _behind(db_path: Path) -> None:
     async with Database(db_path) as db:
         await apply_pending(db)
-        await Repo(db).set_latest_version(NEWER)
+        await Repo(db).state.set(LATEST_KEY, NEWER)
 
 
 def test_version_says_when_a_newer_one_is_out(
@@ -164,10 +165,10 @@ def test_version_alone_without_a_database(
     assert not (tmp_path / "missing.db").exists()
 
 
-async def test_update_facts_for_the_health_endpoint(repo: Repo, settings: Settings) -> None:
-    await repo.set_latest_version(NEWER)
+async def test_update_facts_for_the_health_endpoint(repo: Repo) -> None:
+    await repo.state.set(LATEST_KEY, NEWER)
 
-    facts = await self_update.update_facts(repo, BY_HAND, settings)
+    facts = await update_facts(repo, BY_HAND)
 
     assert facts == {
         "version": __version__,
@@ -175,15 +176,3 @@ async def test_update_facts_for_the_health_endpoint(repo: Repo, settings: Settin
         "update_available": True,
         "how_to_update": "Open the dashboard and click Update now.",
     }
-
-
-def test_the_health_endpoint_says_when_a_newer_one_is_out(tmp_path: Path, repo: Repo) -> None:
-    settings = Settings(_env_file=None, db_path=tmp_path / "app.db")  # type: ignore[call-arg]
-    with TestClient(create_app(settings, repo), client=LOCAL_CLIENT) as client:
-        client.portal.call(repo.set_latest_version, NEWER)  # type: ignore[union-attr]
-        health = client.get("/api/health").json()
-
-    assert health["version"] == __version__
-    assert health["latest_version"] == NEWER
-    assert health["update_available"] is True
-    assert health["how_to_update"]

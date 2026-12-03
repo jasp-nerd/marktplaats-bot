@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from marktplaats_monitor.db.repo import SupportState
+from marktplaats_monitor.db.models import SupportState
 from marktplaats_monitor.web import support
 
 DAY = 24 * 60 * 60

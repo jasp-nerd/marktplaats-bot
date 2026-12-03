@@ -11,8 +11,8 @@ from typing import Any
 import apprise
 import pytest
 
-from marktplaats_monitor.db.repo import Destination
-from marktplaats_monitor.engine.validation import InvalidInputError
+from marktplaats_monitor.db.models import Destination
+from marktplaats_monitor.validation import InvalidInputError
 from marktplaats_monitor.web import views
 from marktplaats_monitor.web.destinations import email_url
 
