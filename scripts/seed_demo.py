@@ -31,8 +31,9 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.db.repo import Repo
+
+from marktplaats_monitor.db import Database, apply_pending
 from marktplaats_monitor.marktplaats import urls
 from marktplaats_monitor.marktplaats.models import Item
 from marktplaats_monitor.web.views import SLOT_COLORS

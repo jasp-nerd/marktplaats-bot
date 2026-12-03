@@ -48,7 +48,8 @@ class RepoSpendStore:
         return cost
 
     async def add(self, day: date, usd: float) -> None:
-        return None
+        # The spend is stored with each verdict (repo.ai.record), so nothing to add here.
+        del day, usd
 
 
 class AiHub:
