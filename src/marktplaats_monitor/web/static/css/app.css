@@ -208,6 +208,7 @@ legend { padding: 0; }
 .setting__text b { display: block; color: var(--c-ink); font-weight: var(--fw-semibold); }
 .setting__text b.row { display: flex; } /* a name with its colour dot keeps the gap */
 .setting__text span { font-size: var(--fs-sm); }
+.setting__text .help { display: block; margin-top: 2px; } /* "set by ..." under the explanation, not glued to it */
 .setting__control { flex: none; }
 @media (max-width: 560px) { .setting--stack { flex-direction: column; align-items: stretch; } }
 
