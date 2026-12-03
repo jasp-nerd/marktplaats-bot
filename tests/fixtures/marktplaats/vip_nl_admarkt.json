@@ -1,0 +1,380 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "adCore": {
+   "attributes": [
+    {
+     "id": 583,
+     "key": "maximumDistance",
+     "name": "Maximale afstand",
+     "values": [
+      {
+       "id": 3500,
+       "name": "50 km per accu of meer"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "key": "Postadres fabrikant",
+     "name": "Postadres fabrikant",
+     "values": [
+      {
+       "name": "OUXI / V20"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "key": "Handelsnaam fabrikant",
+     "name": "Handelsnaam fabrikant",
+     "values": [
+      {
+       "name": "OUXI / V20"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 565,
+     "key": "condition",
+     "name": "Conditie",
+     "values": [
+      {
+       "id": 30,
+       "name": "Nieuw"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 582,
+     "key": "brand",
+     "name": "Merk",
+     "values": [
+      {
+       "id": 59,
+       "name": "Overige merken"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "key": "E-mailadres fabrikant",
+     "name": "E-mailadres fabrikant",
+     "values": [
+      {
+       "name": "OUXI / V20"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": 581,
+     "key": "frameHeight",
+     "name": "Framehoogte",
+     "values": [
+      {
+       "id": 3492,
+       "name": "59 cm of meer"
+      }
+     ],
+     "attributeType": "STRING"
+    },
+    {
+     "id": -1,
+     "key": "delivery",
+     "name": "Levering",
+     "values": [
+      {
+       "id": 35,
+       "name": "Ophalen of Verzenden"
+      }
+     ],
+     "attributeType": "STRING"
+    }
+   ],
+   "carAttributes": [],
+   "urn": "a1533245711",
+   "title": "Fatbike OUXI V20Pro 2026 | Nieuw | 3 Jaar Garantie + Factuur",
+   "description": "<p><u><strong>Tijdelijke Fatbikes Actie \u2013 OP=OP! \u2013 BETALEN AAN DEUR | 3 JAAR GARANTIE | GRATIS LEVERING BINNEN 24 UUR</strong></u></p><p><br/>Scoor nu jouw fatbike voor de <strong>scherpste prijs met 3 jaar garantie en aankoopbewijs</strong>. Bestel vandaag en profiteer van\u00a0<strong>bezorging binnen 24 uur!</strong>\u00a0Wij zijn de\u00a0<strong>best-beoordeelde</strong> verkoper op Marktplaats met KvK en winkel/showroom, dus kies voor zekerheid en topservice. Ophalen of een proefrit is ook mogelijk.\u00a0</p><p>\u00a0</p><p><u><strong>EERST ONTVANGEN, DAARNA BETALEN!</strong></u></p><p>U hoeft bij ons niet vooraf te betalen. Kies voor levering aan huis en betaal eenvoudig bij ontvangst.</p><p><br/><strong>\u2013 Bellen of appen?</strong> Wij zijn bereikbaar op <strong><u>06 28 13 15 48</u></strong></p><p><strong>TIP: Beller is sneller!</strong> Liever WhatsApp? Stuur ons een bericht op 06 28 13 15 48.<br/><br/><br/><br/><br/><br/><strong>WAAROM BIJ ONS BESTELLEN?:</strong></p><ul><li>\u00a0<u>Betalen aan deur</u>, geen aanbetaling nodig.</li><li>\u00a0Best-beoordeelde verkoper op Marktplaats <u>(5-sterren)</u></li><li>\u00a0<u>3 jaar garantie</u> met aankoopbewijs</li><li>\u00a0Supersnelle levering binnen 24 uur <u>(vandaag besteld = vandaag in huis, later ook mogelijk in overleg)</u></li><li><u>Onderhoud</u> aan huis of in de winkel</li><li>\u00a0<u>Ophalen en proefrit </u>is ook mogelijk</li><li>\u00a0Offici\u00eble <u>OUXI-Dealer</u></li><li>\u00a0Altijd de <u>nieuwste modellen</u> op voorraad</li></ul><p>\u00a0</p><p>\u00a0</p><p><u><strong>ACTIEPRIJZEN:</strong></u></p><p>\u2022 <strong>OUXI V20 Pro Mini / V8 Ultra Mini 2026</strong><br/>In doos\u00a0<strong>\u20ac549</strong> | Rijklaar <strong>\u20ac599</strong><br/>Kleuren: zwart, Nardo grijs, groen &amp; roze</p><p>\u2022 <strong>OUXI V20 Pro 2026 \u2013 Hydraulische remmen (BEST-SELLER!)</strong><br/>In doos\u00a0<strong>\u20ac699</strong>\u00a0| Rijklaar <strong>\u20ac749</strong><br/>Kleuren: zwart, Nardo grijs &amp; donkergrijs</p><p>\u2022\u00a0<strong>OUXI V8 / H9 2026 \u2013 Hydraulische remmen (BEST-SELLER!)</strong><br/>In doos\u00a0<strong>\u20ac649</strong> | Rijklaar <strong>\u20ac699</strong><br/>Kleur: zwart</p><p>\u2022 <strong>S20 Pro 2026 \u2013 Hydraulische remmen</strong><br/>In doos\u00a0<strong>\u20ac749</strong> | Rijklaar <strong>\u20ac799</strong><br/>Kleuren: zwart, Nardo grijs &amp; donkergrijs</p><p>\u2022 <strong>OUXI V8 Ultra Max 2026 \u2013 Dubbele accu + hydraulische remmen</strong><br/>In doos\u00a0<strong>\u20ac849</strong> | Rijklaar <strong>\u20ac899</strong><br/>Kleuren: zwart, bruin &amp; grijs</p><p>\u2022 <strong>OUXI GT2000 2026 \u2013 Hydraulische remmen (BEST-SELLER!)</strong><br/>In doos\u00a0<strong>\u20ac999</strong> | Rijklaar <strong>\u20ac1.099</strong><br/>Kleuren: grijs, black-on-black, oranje &amp; groen<br/><br/><br/>Naast deze modellen beschikken wij over een zeer breed assortiment aan fatbikes, e-bikes en skinnybikes. Mocht u iets anders zoeken, kunt u direct contact opnemen voor informatie over prijzen en specificaties.<br/><br/><br/><u><strong>KORTING BIJ MEER AFNAME!</strong></u>\u00a0<br/><br/><br/><br/><br/><br/><u><strong>GRATIS ACCESSOIRES:</strong></u></p><p>\u2022 Slot<br/><br/>\u2022 Alarmsysteem (Alleen bij OUXI-Modellen)<br/><br/>\u2022 Achterzitje\u00a0<br/><br/>\u2022 Voorrekje\u00a0<br/><br/>\u2022 Custom Zadel<br/><br/>\u2022 Telefoonhouder\u00a0<br/><br/>\u2022 Tasje\u00a0<br/><br/>\u2022 Voetsteuntjes<br/><br/>\u2022 Toolkit, lader en pomp<br/><br/>\u2022 legale 6km/u gashendel\u00a0<br/><br/></p><p>\u00a0</p><p><u><strong>SERVICE NA AANKOOP</strong></u></p><p>\u2022 3 jaar garantie met aankoopbewijs<br/><br/>\u2022 Onderhoud aan huis of in de winkel<br/><br/>\u2022 Onderdelen beschikbaar<br/><br/>\u2022 Eigen service na aankoop</p><p><br/><br/><br/><u><strong>SPECIFICATIES:\u00a0</strong></u><br/><br/>\u2022 Maximum snelheid: 25kmh (legaal)\u00a0<br/><br/>\u2022 Hydraulische remmen &amp; schijfremmen\u00a0<br/><br/>\u2022 Accu: 48V/15Ah\u00a0<br/><br/>\u2022 Maximum gewicht: 150KG<br/><br/>\u2022 Versnellingen: Shimano 7 Speed (7 versnellingen)\u00a0<br/><br/>\u2022 Banden: 20X4.0 ( 20 Inch )\u00a0<br/><br/>\u2022 Actieradius: 60 - 80 km\u00a0<br/><br/>\u2022 Remlichten met dynamische knipperlichten (zoals bij Audi)\u00a0<br/><br/>\u2022 Walk Assist optie\u2022 IP54 gecertificeerd: Waterdicht en Stofvrij<br/><br/>\u2022 CE - FC - ROHS goedgekeurd\u00a0<br/><br/>\u2022 USB-C poort (Ideaal voor het opladen van je telefoon)<br/><br/>\u2022 De V20 PRO is te verbinden met een app\u00a0\u00a0<br/><br/><br/><br/><br/><u><strong>VOORDELEN:</strong></u><br/><br/>\u2022 geen helmplicht\u00a0<br/><br/>\u2022 geen rijbewijs nodig\u00a0<br/><br/>\u2022 geen minimale leeftijd\u00a0<br/><br/>\u2022 geen tankkosten en wegenbelasting\u00a0<br/><br/>\u2022 Makkelijk te verzekeren tegen diefstal\u00a0\u00a0</p><p>\u00a0</p><p>\u00a0</p><p><u><strong>CONTACT EN BESTELLEN</strong></u></p><p>Wilt u een afspraak maken, de exacte locatie ontvangen of informatie over onze andere modellen?</p><p>\u2022 Bellen of WhatsApp: 06 28 13 15 48</p><p>\u2022 Marktplaats Chat: Stuur een bericht via de knop in deze advertentie</p><p>Let op: Door de grote vraag gaat de voorraad hard. Neem direct contact op voor de actuele voorraad per kleur of om uw fiets te reserveren. OP = OP.</p>",
+   "categoryId": 451,
+   "vanityUrl": "vragen of interesse? klik hier!",
+   "microTip": "24h gratis bezorgd",
+   "price": {
+    "priceAmount": 59900,
+    "priceType": "FIXED",
+    "priceTypeLabel": "\u20ac\u00a0599,00"
+   },
+   "adAddress": {
+    "city": "Amsterdam",
+    "zipCode": "1066BP",
+    "latitude": 52.346683502197266,
+    "longitude": 4.8323187828063965
+   },
+   "shippingDetails": {
+    "provider": "OTHER",
+    "averageWeight": 0,
+    "productCode": "",
+    "catalogName": ""
+   },
+   "highlights": [],
+   "url": "https://admarkt.marktplaats.nl/bside/url/wivjnje-ANeC8PSWiG_Ks1zkNKkfuqsa3nzQArjKVAxNz-wtL2vQGjvhgdclo71V2xOzAWlpsmwStd0qpfgdq56Zye9KdEjx3oxy_AtvTVhx-ia6IwzDyeb4njRzJ46qbB01h-lbgm4q7bxqaU_D9ZTjkCgWSVNIjBrHgUejIK4toUI29nIVg7a0QTOXD7Rq7uOjYoRvqTOosmuI6_mWHZ2s3ZZ1kHDQNIdSzGLYcLByV54aF_RYSuViTDebehL6rsaPsMFah0-b9xCUZrcD2aRGNgE1OAfD23OJrZZE7L_nE4WvyaIY7TLlng3HS7Y7xCPNQ3FeeI08WG2MmG18mwy2aoPwJMC9xG_6Ab6Hh7Iis4pc-evcye2Ag3EVmtN7QU-0kusBRFAlyLeNovQMSCVcdtRYOux7M7hgMGfDedIWunCAtMxiT2fiUP_nqZwo_Fk1PO_BeGoGPkZBDPv8TrvhtdYHcdishexN11QEddMjxTGjPkJbGPVseo-w63yQZI1_3iv8TZ5R--33Xc0h2M9BfioL-pyGiSFTpn0SKlz2du7aNFroH8B-AP6PpDLjy4BVQrVxM86WCre_Clqh9eVuEtcKTj_XysXIIOTFZY7nyLBO_jSSxIrGFpDyeIm78HXrRhBNcslwvC-Xe-fOMFo4f0JxAUX5tdvl4VPUJ4JPKXiw98wPAE-bqWp5t2dFRl3MDtvlW227-3cK1K60ah1GiFUkcKmgXMB-Uwqx2O2aSzVdAIRvTxD1d_kSPmiXeSLRpBEi6P53lihysLY5mXyItEG9xZa7lsaZjN4k2nWDNPGva9nmmTJ2M0TWw6tR2w24dg5u5sLQHgoE03xTrw8quXIhlzOLaI247S-xxok41u0AMMBGvKg2i3h5Hm3qtltANCDd4G59RSxlYqDUHSWD5fy1HqrwwTlEuYqZQlXRcACivD7v2L2amouUQiC18TMMPQktoopfjmTthpNKHaxawCWl99urxfT2Kbt0RvW0J1IfGyCIP8__GPq9klhuqnA5ZhElPEu2gc553rjXOWW8ExoWhfsuQup6mdH7vTk",
+   "pictures": [
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/b3/b39c2394-6eb1-4523-a6af-2812209c2365?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/b3/b39c2394-6eb1-4523-a6af-2812209c2365?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/b3/b39c2394-6eb1-4523-a6af-2812209c2365?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/b3/b39c2394-6eb1-4523-a6af-2812209c2365?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/03/035ad466-fe3d-4330-91ab-7ddf8349e5a1?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/03/035ad466-fe3d-4330-91ab-7ddf8349e5a1?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/03/035ad466-fe3d-4330-91ab-7ddf8349e5a1?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/03/035ad466-fe3d-4330-91ab-7ddf8349e5a1?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/a2/a2f1fad9-eadc-45e4-8d45-ab6d95fa6430?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/a2/a2f1fad9-eadc-45e4-8d45-ab6d95fa6430?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/a2/a2f1fad9-eadc-45e4-8d45-ab6d95fa6430?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/a2/a2f1fad9-eadc-45e4-8d45-ab6d95fa6430?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/4c/4c2caf33-0ea9-4afe-8aa3-fc1ce57e0579?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/4c/4c2caf33-0ea9-4afe-8aa3-fc1ce57e0579?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/4c/4c2caf33-0ea9-4afe-8aa3-fc1ce57e0579?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/4c/4c2caf33-0ea9-4afe-8aa3-fc1ce57e0579?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 1024,
+      "height": 667
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/1e/1e3eab80-246d-4034-b099-c6a00cb38dbd?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/1e/1e3eab80-246d-4034-b099-c6a00cb38dbd?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/1e/1e3eab80-246d-4034-b099-c6a00cb38dbd?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/1e/1e3eab80-246d-4034-b099-c6a00cb38dbd?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/ef/efb83b75-9d17-4dab-b464-37c8e77e4fb8?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/ef/efb83b75-9d17-4dab-b464-37c8e77e4fb8?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/ef/efb83b75-9d17-4dab-b464-37c8e77e4fb8?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/ef/efb83b75-9d17-4dab-b464-37c8e77e4fb8?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e7/e7449074-de8e-4001-bd06-94c5cfbb6e61?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e7/e7449074-de8e-4001-bd06-94c5cfbb6e61?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e7/e7449074-de8e-4001-bd06-94c5cfbb6e61?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e7/e7449074-de8e-4001-bd06-94c5cfbb6e61?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e2/e2344380-490e-4dc2-bb43-7db25f83723b?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e2/e2344380-490e-4dc2-bb43-7db25f83723b?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e2/e2344380-490e-4dc2-bb43-7db25f83723b?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e2/e2344380-490e-4dc2-bb43-7db25f83723b?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/3c/3ca7fdaa-7d44-46fd-98c1-9c36caa8fb38?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/3c/3ca7fdaa-7d44-46fd-98c1-9c36caa8fb38?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/3c/3ca7fdaa-7d44-46fd-98c1-9c36caa8fb38?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/3c/3ca7fdaa-7d44-46fd-98c1-9c36caa8fb38?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d8/d8184b98-1f05-48d7-a71b-601d8da90286?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d8/d8184b98-1f05-48d7-a71b-601d8da90286?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d8/d8184b98-1f05-48d7-a71b-601d8da90286?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d8/d8184b98-1f05-48d7-a71b-601d8da90286?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d6/d646198a-f877-4292-bb26-1967d77067dc?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d6/d646198a-f877-4292-bb26-1967d77067dc?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d6/d646198a-f877-4292-bb26-1967d77067dc?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d6/d646198a-f877-4292-bb26-1967d77067dc?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/bc/bcd88ff6-c9bc-4046-afa9-e324bfda616f?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/bc/bcd88ff6-c9bc-4046-afa9-e324bfda616f?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/bc/bcd88ff6-c9bc-4046-afa9-e324bfda616f?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/bc/bcd88ff6-c9bc-4046-afa9-e324bfda616f?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "extraSmall": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d5/d51dc5f7-dbb0-4685-8a32-709dac954316?rule=eps_14.JPG",
+     "medium": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d5/d51dc5f7-dbb0-4685-8a32-709dac954316?rule=eps_82.JPG",
+     "large": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d5/d51dc5f7-dbb0-4685-8a32-709dac954316?rule=eps_83.JPG",
+     "extraExtraLarge": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/d5/d51dc5f7-dbb0-4685-8a32-709dac954316?rule=eps_85.JPG",
+     "aspectRatio": {
+      "width": 4,
+      "height": 3
+     }
+    }
+   ],
+   "link": "https://link.marktplaats.nl/a1533245711",
+   "showBanner": true,
+   "traits": [
+    "MICROTIP",
+    "IMAGES_GALLERY",
+    "EXTRA_IMAGES_SNIPPET"
+   ],
+   "buyersProtectionAllowed": false,
+   "largeItemShippingLogicalAllowed": false
+  },
+  "sellerInformation": {
+   "id": 50841961,
+   "name": "Fatbike Direct",
+   "sellerTitle": "Fatbike Direct",
+   "phone": "0628131548",
+   "phoneNumberHidden": false,
+   "formattedPhoneNumber": "+31628131548",
+   "encryptedId": "7AF606DE3BCF3688257340E5E38100C7",
+   "type": "TRADER",
+   "allowAsq": true,
+   "allow_asq": true,
+   "savedForUser": true,
+   "kycState": {
+    "_links": {
+     "describedby": {
+      "href": "https://api.marktplaats.nl/p2p-payment/v1/docs/kyc-state.html"
+     }
+    },
+    "merchantState": "CREATED",
+    "bankAccountState": "APPROVED",
+    "twoFactorVerificationState": "VERIFIED",
+    "contactVerificationState": "VERIFIED",
+    "uboVerificationState": "NOT_NEEDED_VERIFICATION",
+    "tinVerificationState": "NOT_NEEDED_VERIFICATION",
+    "addressVerificationState": "NOT_NEEDED_VERIFICATION"
+   },
+   "reviewSummary": {
+    "averageScore": 3.9,
+    "numberOfReviews": 346
+   },
+   "activeSince": {
+    "timestamp": "2024-02-18T20:09:13.000+00:00",
+    "label": "2\u00bd jaar"
+   },
+   "hasProfile": true,
+   "profilePicture": {
+    "extraSmall": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/30c42ee9-1aec-47f6-92df-76110955d12a?rule=ecg_mp_eps$_14.jpg",
+    "medium": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/30c42ee9-1aec-47f6-92df-76110955d12a?rule=ecg_mp_eps$_82.jpg",
+    "large": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/30c42ee9-1aec-47f6-92df-76110955d12a?rule=ecg_mp_eps$_83.jpg",
+    "extraExtraLarge": "https://images.marktplaats.com/api/v1/hz-mp-pro-profile/images/30c42ee9-1aec-47f6-92df-76110955d12a?rule=ecg_mp_eps$_85.jpg"
+   },
+   "savingSellerEnabled": false,
+   "is_verified": true,
+   "isFinanceAvailable": false,
+   "website": "https://wa.me/message/BKQQIPOYABVXJ1",
+   "businessHours": {},
+   "totalAmountOfListings": 1,
+   "postCode": "1066BP",
+   "availableReviewSystems": [
+    "INTERNAL"
+   ]
+  },
+  "metaData": {
+   "viewAdCount": 42898,
+   "adFavoritedCount": 1020,
+   "adStatus": "ACTIVE",
+   "startDateTime": "2026-10-29T07:48:12.000+00:00",
+   "adType": "OFFERED"
+  },
+  "flags": {
+   "editable": false,
+   "savingEnabled": true,
+   "savedAdForUser": false,
+   "allowBids": false,
+   "showExactLocation": true,
+   "allowUpcall": false,
+   "deletable": false,
+   "adFavoritedCountEnabled": true,
+   "hasCallTracking": false,
+   "isCarDealer": false,
+   "allowTradeInRequest": false,
+   "allowTestDriveRequest": false,
+   "hasAutomotiveExtendedAsq": false,
+   "hasMotorsAsq": false,
+   "shippable": true,
+   "requestForVipFeeds": false,
+   "requestRelevantItems": true,
+   "isBoosted": false,
+   "buyItNowEnabled": false,
+   "carsPersonalLoan": false,
+   "verifiedRefurbished": false,
+   "reserved": false,
+   "isPlusOrPremiumDealer": false,
+   "showSellerOtherItems": true
+  },
+  "bids": [],
+  "shippingLabel": {
+   "labelText": null,
+   "shouldShowMoreInfo": false
+  },
+  "isFullyLoaded": true
+ }
+}

@@ -1,0 +1,983 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2133604612",
+    "title": "Ferailleur Li\u00e8ge R\u00e9cup \u00e0 domicile Gratuitement 0499 26 99 02",
+    "description": "Bonjour , bonsoir , dans tout la r\u00e9gions de li\u00e8ge 24h/24h tout la semaine 7 jours sur 7 t\u00e9l: 0499269902 ferrailleur ind\u00e8pendant avec num\u00e9ro d' entreprise et de tva. Site internet maison greco ",
+    "categorySpecificDescription": "Bonjour , bonsoir , dans tout la r\u00e9gions de li\u00e8ge 24h/24h tout la semaine 7 jours sur 7 t\u00e9l: 0499269902 ferrailleur ind\u00e8pendant avec num\u00e9ro d' entreprise et de tva. Site internet maison greco d\u00e9coupe de citerne mazout sur demande, jeune homme...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "FREE"
+    },
+    "location": {
+     "cityName": "Glain & Partie Ans",
+     "countryName": "Belgique",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 50.646699026084,
+     "longitude": 5.5639188098275
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 27615006,
+     "sellerName": "Valentino",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1227,
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "MICROTIP",
+     "NO_COMMERCIAL_CONTENT",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM",
+     "DAG_TOPPER_28DAYS"
+    ],
+    "verticals": [
+     "services_and_professionals",
+     "all_other_services"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/7ce9219c-374f-4255-983e-98d9cc6bf3b3?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 180,
+       "height": 119
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/f6/f67646e2-8df3-4d16-b2a6-eb1dc961b2cc?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/services-professionnels/services-autre/m2133604612-ferailleur-liege-recup-a-domicile-gratuitement-0499-26-99-02"
+   },
+   {
+    "itemId": "m2472198375",
+    "title": "TREK Rail 9.7 nx Project One",
+    "description": "Trek rail 9.7 Nx project one (couleur personnalis\u00e9e gloss purple phaze/gris) vae full suspendu, selle t\u00e9l\u00e9scopique tr\u00e8s bon \u00e9tat v\u00e9lo soign\u00e9, bien entretenu et utilis\u00e9 essentiellement en randonn\u00e9e nat",
+    "categorySpecificDescription": "Trek rail 9.7 Nx project one (couleur personnalis\u00e9e gloss purple phaze/gris) vae full suspendu, selle t\u00e9l\u00e9scopique tr\u00e8s bon \u00e9tat v\u00e9lo soign\u00e9, bien entretenu et utilis\u00e9 essentiellement en randonn\u00e9e nature. Quelques petits coups dans des endroits peu v...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 219500,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Nandrin",
+     "countryName": "Belgique",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 50.51714715267814,
+     "longitude": 5.400691464197373
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 48384650,
+     "sellerName": "Marc",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 453,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Comme neuf",
+      "values": [
+       "Comme neuf"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Comme neuf",
+      "values": [
+       "Comme neuf"
+      ]
+     },
+     {
+      "key": "brakeType",
+      "value": "Frein \u00e0 disque",
+      "values": [
+       "Frein \u00e0 disque"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Autres marques",
+      "values": [
+       "Autres marques"
+      ]
+     }
+    ],
+    "traits": [
+     "URL",
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_men_mens_bicycle",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/52a37652-1b48-43dc-a489-9e3acad0db1d?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8db54908-4fa7-420b-b13a-58df6f3e3b71?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 16,
+       "height": 9
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/velos-velomoteurs/velos-hommes-velos-pour-homme/m2472198375-trek-rail-9-7-nx-project-one"
+   },
+   {
+    "itemId": "m2472055490",
+    "title": "Mobilhome Chausson Nordic 627 GA. 5 ceinture  de s\u00e9curit\u00e9,",
+    "description": "Ford, automatique, 170 ch, parfait \u00e9tat, comme neuf. Comprend un porte-v\u00e9los pour 5 v\u00e9los, un tapis de sol et tous les articles de premi\u00e8re n\u00e9cessit\u00e9. Equip\u00e9 d'un chauffage au sol. Id\u00e9al pour ",
+    "categorySpecificDescription": "Ford, automatique, 170 ch, parfait \u00e9tat, comme neuf. Comprend un porte-v\u00e9los pour 5 v\u00e9los, un tapis de sol et tous les articles de premi\u00e8re n\u00e9cessit\u00e9. Equip\u00e9 d'un chauffage au sol. Id\u00e9al pour les vacances d'hiver km 23 300 entretien\u00a0:...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 6000000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Middelkerke",
+     "countryName": "Belgique",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.18125021116537,
+     "longitude": 2.8135952973982716
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 56261393,
+     "sellerName": "An Delaere",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2925,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "brand",
+      "value": "Chausson",
+      "values": [
+       "Chausson"
+      ]
+     },
+     {
+      "key": "transmission",
+      "value": "Automatique",
+      "values": [
+       "Automatique"
+      ]
+     },
+     {
+      "key": "advertiser",
+      "value": "Particulier",
+      "values": [
+       "Particulier"
+      ]
+     },
+     {
+      "key": "options",
+      "value": "Chauffage au sol",
+      "values": [
+       "Chauffage au sol"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "automotive",
+     "caravans_and_camping",
+     "campers"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c5421058-8b5c-4ec0-a655-4e5db69851db?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/81e73975-0922-452a-bbd0-1b1c2906787b?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 289,
+    "vipUrl": "/v/caravanes-camping/camping-cars/m2472055490-mobilhome-chausson-nordic-627-ga-5-ceinture-de-securite"
+   },
+   {
+    "itemId": "m2472751393",
+    "title": "R\u00e9plique du pull de la Coupe du monde de Marianne Vos\u00a0!",
+    "description": "Voici l'incroyable palmar\u00e8s de marianne vos\u00a0: 248 victoires sur la route d\u00e9j\u00e0 et ce n'est pas encore fini trois fois champion du monde sur route, victoires d'\u00e9tape sur le tour,",
+    "categorySpecificDescription": "Voici l'incroyable palmar\u00e8s de marianne vos\u00a0: 248 victoires sur la route d\u00e9j\u00e0 et ce n'est pas encore fini trois fois champion du monde sur route, victoires d'\u00e9tape sur le tour, le giro et la vuelta, plusieurs classiques du cyc...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 10000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Meerle",
+     "countryName": "Belgique",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.473287005276354,
+     "longitude": 4.7991895604092285
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 52122261,
+     "sellerName": "Marc Jochems",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 468,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Neuf",
+      "values": [
+       "Neuf"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "condition",
+      "value": "Neuf",
+      "values": [
+       "Neuf"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "V\u00eatements d'ext\u00e9rieur",
+      "values": [
+       "V\u00eatements d'ext\u00e9rieur"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     },
+     {
+      "key": "size",
+      "value": "M",
+      "values": [
+       "M"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "bicycles_and_mopeds",
+     "bicycles_accessoires_clothing"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/1273089f-fb99-4ed6-9321-62995393d91c?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 540,
+       "height": 587
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/b161896f-4f82-4364-90ed-4ff503042889?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 216,
+       "height": 263
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/velos-velomoteurs/accessoires-velo-vetements-de-cyclisme/m2472751393-replique-du-pull-de-la-coupe-du-monde-de-marianne-vos"
+   },
+   {
+    "itemId": "m2451078187",
+    "title": "Rotwild R.X1000 Pro \u2013 Pinion MGU \u2013 1.060 Wh \u2013 L \u2013 d\u00e9mo",
+    "description": "V\u00e9lo de d\u00e9monstration de notre magasin, \u00e0 l'\u00e9tat neuf avec tr\u00e8s peu de kilom\u00e8tres (kilom\u00e9trage exact sur demande). Vendu avec facture et 1 an de garantie. Rotwild r.x1000 pro \u2013 e-mtb carbone, ",
+    "categorySpecificDescription": "V\u00e9lo de d\u00e9monstration de notre magasin, \u00e0 l'\u00e9tat neuf avec tr\u00e8s peu de kilom\u00e8tres (kilom\u00e9trage exact sur demande). Vendu avec facture et 1 an de garantie. Rotwild r.x1000 pro \u2013 e-mtb carbone, taille l \u2022 pinion e1.12 Mgu : moteur et bo\u00eete \u00e0 12...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 575000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Asse",
+     "countryName": "Belgique",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 50.91091328519183,
+     "longitude": 4.200690272110203
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_82.jpg",
+     "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 58237950,
+     "sellerName": "E-Bike Store Asse",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 451,
+    "otherSellerListings": {
+     "totalSellerListingsResults": 14,
+     "listings": [
+      {
+       "itemId": "m2420549404",
+       "title": "Riese & M\u00fcller Delite5 Pinion HS 45 km/h \u2013 d\u00e9mo \u2013 \u00b1 100 km",
+       "priceInfo": {
+        "priceCents": 724000,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/55c4d49b-ecd9-41b9-af43-56017f3bf672?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 3,
+         "height": 4
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/velos-velomoteurs/velos-electriques/m2420549404-riese-muller-delite5-pinion-hs-45-km-h-demo-100-km"
+      },
+      {
+       "itemId": "m2451096284",
+       "title": "Riese & M\u00fcller Nevo4 touring 51 cm \u2013 d\u00e9mo \u2013 \u00b1 1.600 km",
+       "priceInfo": {
+        "priceCents": 394000,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/ba7c8b24-6737-4b18-a914-6c2f6530c305?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 640,
+         "height": 481
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/velos-velomoteurs/velos-electriques/m2451096284-riese-muller-nevo4-touring-51-cm-demo-1-600-km"
+      },
+      {
+       "itemId": "m2451095370",
+       "title": "Riese & M\u00fcller Nevo5 vario automatic 50 cm \u2013 d\u00e9mo \u2013 200 km",
+       "priceInfo": {
+        "priceCents": 570000,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/8063951c-58e9-4fe1-8ae9-82f95a7a852d?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 640,
+         "height": 481
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/velos-velomoteurs/velos-electriques/m2451095370-riese-muller-nevo5-vario-automatic-50-cm-demo-200-km"
+      },
+      {
+       "itemId": "m2448852294",
+       "title": "Ellio Max Suspension speed pedelec 45 km/h \u2013 d\u00e9mo",
+       "priceInfo": {
+        "priceCents": 799000,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/531cd5d6-6d86-42cc-abe9-e6da5a944cbf?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 640,
+         "height": 481
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/velos-velomoteurs/velos-electriques/m2448852294-ellio-max-suspension-speed-pedelec-45-km-h-demo"
+      }
+     ]
+    },
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Neuf",
+      "values": [
+       "Neuf"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Enl\u00e8vement ou Envoi",
+      "values": [
+       "Enl\u00e8vement ou Envoi"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "condition",
+      "value": "Neuf",
+      "values": [
+       "Neuf"
+      ]
+     },
+     {
+      "key": "brand",
+      "value": "Autres marques",
+      "values": [
+       "Autres marques"
+      ]
+     },
+     {
+      "key": "frameHeight",
+      "value": "51 \u00e0 55 cm",
+      "values": [
+       "51 \u00e0 55 cm"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "Info@ebikeasse.be",
+      "values": [
+       "Info@ebikeasse.be"
+      ]
+     }
+    ],
+    "traits": [
+     "MICROTIP",
+     "DAG_TOPPER_7DAYS",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "electric_bikes"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/838eed9d-5c7b-4f2e-83b7-2ed7ba279d83?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 640,
+       "height": 481
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.2dehands.com/api/v1/hz-twh-pro-listing/images/c0648c16-ca04-48cb-a9a5-acdcd0c533f8?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 481,
+       "height": 640
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/velos-velomoteurs/velos-electriques/m2451078187-rotwild-r-x1000-pro-pinion-mgu-1-060-wh-l-demo"
+   }
+  ],
+  "topBlock": [
+   {
+    "itemId": "a169423397",
+    "title": "onbekend - Tricycle ancien - V\u00e9lo pour enfants - Before 1900",
+    "description": "Tricycle ancien en fer pour enfant datant d\u2019environ 1880, en \u00e9tat assez bon, auquel il manque deux de ses trois bandes de pneu. Description un tricycle ancien en fer pour enfants, en assez bon \u00e9tat ve",
+    "categorySpecificDescription": "Tricycle ancien en fer pour enfant datant d\u2019environ 1880, en \u00e9tat assez bon, auquel il manque deux de ses trois bandes de pneu. Description un tricycle ancien en fer pour enfants, en assez bon \u00e9tat vers 1880 2 des 3 bandes de pneus manquent, mais le ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 2500,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": true,
+     "abroad": false,
+     "latitude": 0,
+     "longitude": 0
+    },
+    "date": "Aujourd'hui",
+    "imageUrls": [
+     "//admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_82.JPG",
+     "//admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_82.JPG"
+    ],
+    "sellerInformation": {
+     "sellerId": 38096837,
+     "sellerName": "Catawiki",
+     "showSoiUrl": true,
+     "showWebsiteUrl": true,
+     "sellerWebsiteUrl": "https://admarkt.2dehands.be/buyside/url/3JqZ0EfU3NM11xEsHzRLADaPCIpfCWjV51QBnx-H",
+     "isVerified": false
+    },
+    "categoryId": 9,
+    "trackingData": "ciWu2CApmYnhGNr7LAtBRtYUHBjnbfAa4-72BPhT4FOiefY_Gv7mQ_mI8M8xl_qgYPehra0mW828l4NgyXRB-CeTDdNcAYxkrP2iF9EvLUCNvvHVm2DKHb9wgX17-sSqJCKFpNMpRKMQFJZgqPpmlFmZxOl29mNKAcDMxgoSr-aPT5cUr9aEKwPQXOM6QrxDw1U0d4nMqwmST5A0JO1jKNL_LMuM1dG_4SFx_Qp8LxrowG6eSfqZJwhfFNHpiPsGXotBrpKWzbUgmuRCXBshZc6fymJTTqY4mx8QVpizc83pgq03AerweVulFMS7m7GzZQ-UE43ecSwe2spiCVTTv7uK06UheAJ2VOy-S16E-6IvRSGFUhcUWoeBCW63Wka9LZbu1GRLZzSOVoBLZp0UlbWxstHCOTlLqpWzX7N6Wdv4swGyquMxBvsKCkn9xcLcbtcCkYg9Sge44P_TYm8H2frySMKOjfIbDWKzuY_c1h7DckjOmdUCTMXayQTuOe03si_3yL7U7KVQrJgLwRHz0c4oIOX1cpyGa5bvLAgj2LaXXV6YNTA3yRgr2FyVcmZuBwrE4w73tAm-p3vNuRiwm3CWcclNB6ACuHGthR8KmPlliJju5fT7Z6ju7AeMRW5L",
+    "pageLocation": "L0_SEARCH_TOP",
+    "priorityProduct": "TOPADVERTENTIE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [],
+    "traits": [
+     "ADMARKT_CONSOLE",
+     "NO_MARKETING",
+     "PROFILE"
+    ],
+    "verticals": [
+     "antique_and_art",
+     "antique_others"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/5a/5a8b78e2-2937-4414-a7ee-f16626d91366?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.2dehands.com/api/v1/icas-twh-pro-admarkt/images/50/50362831-e945-47fa-937f-d556a154c48f?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 700,
+       "height": 673
+      }
+     }
+    ],
+    "reserved": false,
+    "l1CategoryId": 1,
+    "vipUrl": "/v/antiquites-art/antiquites-autres-antiquites/a169423397-onbekend-tricycle-ancien-velo-pour-enfants-before-1900"
+   }
+  ],
+  "facets": [
+   {
+    "key": "PriceCents",
+    "type": "AttributeRangeFacet"
+   },
+   {
+    "key": "RelevantCategories",
+    "type": "CategoryTreeFacet",
+    "categories": [
+     {
+      "id": 445,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": false,
+      "label": "V\u00e9los & V\u00e9lomoteurs",
+      "key": "velos-velomoteurs",
+      "parentId": null,
+      "parentKey": false
+     },
+     {
+      "id": 454,
+      "histogramCount": 1872,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": true,
+      "label": "V\u00e9los | Hommes | V\u00e9los de sport & V\u00e9lo de randonn\u00e9e",
+      "key": "velos-hommes-velos-de-sport-velo-de-randonnee",
+      "parentId": 445,
+      "parentKey": "velos-velomoteurs"
+     },
+     {
+      "id": 462,
+      "histogramCount": 2493,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": false,
+      "label": "V\u00e9los Pi\u00e8ces",
+      "key": "velos-pieces",
+      "parentId": 445,
+      "parentKey": "velos-velomoteurs"
+     }
+    ]
+   },
+   {
+    "id": 0,
+    "key": "Language",
+    "type": "AttributeGroupFacet",
+    "label": "Language",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "fr-BE",
+      "histogramCount": 32481,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "nl-BE",
+      "histogramCount": 22153,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "all-languages",
+      "histogramCount": 54634,
+      "selected": true,
+      "isValuableForSeo": false,
+      "default": true
+     }
+    ],
+    "singleSelect": true,
+    "categoryId": 0
+   },
+   {
+    "id": 1627,
+    "key": "condition",
+    "type": "AttributeGroupFacet",
+    "label": "\u00c9tat",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Nieuw",
+      "attributeValueId": 30,
+      "attributeValueLabel": "Neuf",
+      "histogramCount": 4876,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Refurbished",
+      "attributeValueId": 14050,
+      "attributeValueLabel": "Reconditionn\u00e9",
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Zo goed als nieuw",
+      "attributeValueId": 31,
+      "attributeValueLabel": "Comme neuf",
+      "histogramCount": 11129,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Gebruikt",
+      "attributeValueId": 32,
+      "attributeValueLabel": "Utilis\u00e9",
+      "histogramCount": 9687,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Niet werkend",
+      "attributeValueId": 13940,
+      "attributeValueLabel": "Ne fonctionne pas",
+      "histogramCount": 1,
+      "selected": false,
+      "isValuableForSeo": false
+     }
+    ],
+    "singleSelect": false,
+    "categoryId": 0,
+    "sortIndex": 1
+   },
+   {
+    "id": 8,
+    "key": "delivery",
+    "type": "AttributeGroupFacet",
+    "label": "Livraison",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Ophalen",
+      "attributeValueId": 33,
+      "attributeValueLabel": "Enl\u00e8vement",
+      "histogramCount": 31248,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Verzenden",
+      "attributeValueId": 34,
+      "attributeValueLabel": "Envoi",
+      "histogramCount": 8981,
+      "selected": false,
+      "isValuableForSeo": false
+     }
+    ],
+    "singleSelect": false,
+    "categoryId": 0,
+    "sortIndex": 666
+   },
+   {
+    "id": 987654321,
+    "key": "offeredSince",
+    "type": "AttributeGroupFacet",
+    "label": "Aangeboden sinds",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Vandaag",
+      "attributeValueLabel": "Vandaag",
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Gisteren",
+      "attributeValueLabel": "Gisteren",
+      "histogramCount": 500,
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Een week",
+      "attributeValueLabel": "Een week",
+      "histogramCount": 2912,
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Altijd",
+      "attributeValueLabel": "Altijd",
+      "histogramCount": 32915,
+      "selected": true,
+      "isValuableForSeo": false,
+      "default": true
+     }
+    ],
+    "singleSelect": true,
+    "categoryId": 0
+   }
+  ],
+  "totalResultCount": 32915,
+  "maxAllowedPageNumber": 167,
+  "correlationId": "328dd5cf-4008-4516-934a-67eb992af3a4"
+ }
+}

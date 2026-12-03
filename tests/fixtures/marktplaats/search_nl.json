@@ -1,0 +1,1188 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2472737334",
+    "title": "Puky LS Pro 18",
+    "description": "Te koop: puky ls pro 18 in nette staat. De puky ls pro is een kwalitatief hoogwaardige en veilige kinderfiets voor kinderen tussen de 4 en 6 jaar. Nieuwprijs ca 450 euro.",
+    "categorySpecificDescription": "Te koop: puky ls pro 18 in nette staat. De puky ls pro is een kwalitatief hoogwaardige en veilige kinderfiets voor kinderen tussen de 4 en 6 jaar. Nieuwprijs ca 450 euro.",
+    "thinContent": true,
+    "priceInfo": {
+     "priceCents": 20000,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Doetinchem",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.954877849312,
+     "longitude": 6.2778051475558
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 27087285,
+     "sellerName": "Thomas",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1917,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Gebruikt",
+      "values": [
+       "Gebruikt"
+      ]
+     },
+     {
+      "key": "wheelSize",
+      "value": "16 tot 20 inch",
+      "values": [
+       "16 tot 20 inch"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_kids_bike",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8e144601-b7c6-499c-b44f-8e13a578c52c?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 803,
+       "height": 602
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3c02375b-a16a-483e-b0b6-64551c31b743?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 803,
+       "height": 602
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": true,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-kinderfietsjes/m2472737334-puky-ls-pro-18"
+   },
+   {
+    "itemId": "m2438761448",
+    "title": "Gazelle Grenoble C7+ HMB incl. 500 Wh nieuw slechts 2099,-!!",
+    "description": "Gazelle grenoble c7+ hmb je fietst met eenzelfde fiets net zo makkelijk naar de supermarkt rijdt als door de polder tijdens je wekelijkse toertocht. Deze fiets moet uiteraard elektrisch zijn, want fie",
+    "categorySpecificDescription": "Gazelle grenoble c7+ hmb je fietst met eenzelfde fiets net zo makkelijk naar de supermarkt rijdt als door de polder tijdens je wekelijkse toertocht. Deze fiets moet uiteraard elektrisch zijn, want fietsen moet voor jou vooral ontspannen zijn. De moto...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 209900,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Kruiningen",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.446122699503,
+     "longitude": 4.0381065667996
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 2643452,
+     "sellerName": "Knop Tweewielers",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 451,
+    "otherSellerListings": {
+     "totalSellerListingsResults": 15,
+     "listings": [
+      {
+       "itemId": "m2280796313",
+       "title": "Winora Yakun X10E Bosch CX Smart, 625 Wh accu nieuw 2099,-",
+       "priceInfo": {
+        "priceCents": 209900,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3f5381b7-2eb3-40c7-a07a-830bfbde4212?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 1,
+         "height": 1
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2280796313-winora-yakun-x10e-bosch-cx-smart-625-wh-accu-nieuw-2099"
+      },
+      {
+       "itemId": "m2281148001",
+       "title": "Pegasus Solero Evo 7R Plus, 500 Wh, Nu voor \u20ac1.599,-! OP=OP!",
+       "priceInfo": {
+        "priceCents": 159900,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/04/04b27c4e-6665-45b7-af8e-9d53e78fb047?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 1,
+         "height": 1
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2281148001-pegasus-solero-evo-7r-plus-500-wh-nu-voor-1-599-op-op"
+      },
+      {
+       "itemId": "m2454531466",
+       "title": "Pegasus Premio Evo 10 Lite, 750 Wh \u20ac2249,-",
+       "priceInfo": {
+        "priceCents": 224900,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c97fcbcf-faf4-4905-ad14-ea7d6291d89d?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 1,
+         "height": 1
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2454531466-pegasus-premio-evo-10-lite-750-wh-2249"
+      },
+      {
+       "itemId": "m2442943426",
+       "title": "Koopje Sensa Travel Power V9 incl. 500Wh accu \u20ac1599,-",
+       "priceInfo": {
+        "priceCents": 159900,
+        "priceType": "FIXED"
+       },
+       "imageUrl": "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_82.jpg",
+       "categoryId": 451,
+       "picture": {
+        "id": 0,
+        "mediaId": "",
+        "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_#.jpg",
+        "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_14.jpg",
+        "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_82.jpg",
+        "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_83.jpg",
+        "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/5076945c-469c-4030-af99-0bdeeb10ce03?rule=ecg_mp_eps$_85.jpg",
+        "aspectRatio": {
+         "width": 1,
+         "height": 1
+        }
+       },
+       "thinContent": false,
+       "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2442943426-koopje-sensa-travel-power-v9-incl-500wh-accu-1599"
+      }
+     ]
+    },
+    "priorityProduct": "DAGTOPPER",
+    "opvalStickerText": "Beste deal",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "maximumDistance",
+      "value": "50 km per accu of meer",
+      "values": [
+       "50 km per accu of meer"
+      ]
+     },
+     {
+      "key": "frameHeight",
+      "value": "55 tot 59 cm",
+      "values": [
+       "55 tot 59 cm"
+      ]
+     }
+    ],
+    "traits": [
+     "MICROTIP",
+     "DAG_TOPPER_7DAYS",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "electric_bikes"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/4a160863-d591-4e65-95a6-230b90c7261d?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1,
+       "height": 1
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/2f0b7934-3224-4c4f-be4a-5f7bb61f87f5?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1024,
+       "height": 549
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2438761448-gazelle-grenoble-c7-hmb-incl-500-wh-nieuw-slechts-2099"
+   },
+   {
+    "itemId": "m2429997631",
+    "title": "Pianolessen",
+    "description": "Pianolessen in amsterdam oost? Beter en leuker ga je het niet vinden. Kinderen (die nooit willen oefenen) \u00e9n (herintredende) volwassenen zijn welkom. Ik fiets graag, dus ik kom bij jullie thuis. Voor ",
+    "categorySpecificDescription": "Pianolessen in amsterdam oost? Beter en leuker ga je het niet vinden. Kinderen (die nooit willen oefenen) \u00e9n (herintredende) volwassenen zijn welkom. Ik fiets graag, dus ik kom bij jullie thuis. Voor een uur vraag ik \u20ac40. Gratis proefles. Philip...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "SEE_DESCRIPTION"
+    },
+    "location": {
+     "cityName": "Amsterdam",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.369182766733,
+     "longitude": 4.9406469416047
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 14880492,
+     "sellerName": "kraan",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1425,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "service",
+      "value": "Komt aan huis",
+      "values": [
+       "Komt aan huis",
+       "Priv\u00e9les"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "Toetsinstrumenten",
+      "values": [
+       "Toetsinstrumenten"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_28DAYS",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "services_and_professionals",
+     "musical_and_singing_lessons"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/642dfe30-8db2-4b9b-ac8f-773a709ba74e?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/muziekles-en-zangles/m2429997631-pianolessen"
+   },
+   {
+    "itemId": "m2472852419",
+    "title": "KNAAP AMS Black Edition \u2013 extra accu \u2013 aankoopbon \u20ac2.140",
+    "description": "Knaap ams black edition \u2013 extra accu \u2013 aankoopbon \u20ac2.140 Te koop aangeboden: zeer nette en goed onderhouden knaap ams black edition. De fiets ziet er zowel technisch als optisch zeer verzorgd uit",
+    "categorySpecificDescription": "Knaap ams black edition \u2013 extra accu \u2013 aankoopbon \u20ac2.140 Te koop aangeboden: zeer nette en goed onderhouden knaap ams black edition. De fiets ziet er zowel technisch als optisch zeer verzorgd uit en is klaar voor gebruik. Specificaties: \u2022 \ud83d...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "FAST_BID"
+    },
+    "location": {
+     "cityName": "Zaandijk",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.470221443872,
+     "longitude": 4.8004057881857
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 12857008,
+     "sellerName": "Martijn",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 462,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen",
+      "values": [
+       "Ophalen"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "suitableForBikeType",
+      "value": "Fatbike",
+      "values": [
+       "Fatbike"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_7DAYS",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "bicycle_parts",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1e71c76d-6ce4-408c-add9-dbb248795a7f?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 598,
+       "height": 797
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/c3f5be0c-9604-4b94-9e94-ebf46d2a5b58?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 803,
+       "height": 602
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsonderdelen/m2472852419-knaap-ams-black-edition-extra-accu-aankoopbon-2-140"
+   },
+   {
+    "itemId": "m2410878711",
+    "title": "Iets Voor Lassen. Ook op Locatie! APK-probleem -> Ik help je",
+    "description": "Heeft u iets voor lassen? Apk-probleem -> roest onder de vloer of op de dorpels, gaten in de uitlaat ik help u graag. \ud83d\udee0\ufe0f Ik ben een gecertificeerd en ervaren lasser. \u2692\ufe0f Ik bied laswerkzaamheden aa",
+    "categorySpecificDescription": "Heeft u iets voor lassen? Apk-probleem -> roest onder de vloer of op de dorpels, gaten in de uitlaat ik help u graag. \ud83d\udee0\ufe0f Ik ben een gecertificeerd en ervaren lasser. \u2692\ufe0f Ik bied laswerkzaamheden aan in alle soorten metaal, zoals : -rvs -aluminium ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 2500,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Oss",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.759917433782,
+     "longitude": 5.5097521359419
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 22261587,
+     "sellerName": "Iets Voor Lassen",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 2607,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "service",
+      "value": "Garantie",
+      "values": [
+       "Garantie",
+       "Komt aan huis"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "Lassen",
+      "values": [
+       "Lassen"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_28DAYS",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "welders_and_metalworkings",
+     "services_and_professionals"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/3a9d7200-4c57-435a-af8e-0b2d5302e825?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 473,
+       "height": 1024
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/8a2d5be1-dcf6-4c8e-9238-f56fc99e314a?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 473,
+       "height": 1024
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/lassers-en-metaalbewerking/m2410878711-iets-voor-lassen-ook-op-locatie-apk-probleem-ik-help-je"
+   },
+   {
+    "itemId": "m2438412156",
+    "title": "Reparatie en onderhoud e-bike Fatbike fietsen in Tilburg",
+    "description": "Reparatie & onderhoud fietsen, fatbikes & e-bikes heeft uw fiets, fatbike of e-bike onderhoud of een reparatie nodig? Kom gerust langs, een afspraak maken is niet nodig! Onze diensten: \u2714 onder",
+    "categorySpecificDescription": "Reparatie & onderhoud fietsen, fatbikes & e-bikes heeft uw fiets, fatbike of e-bike onderhoud of een reparatie nodig? Kom gerust langs, een afspraak maken is niet nodig! Onze diensten: \u2714 onderhoudsbeurten \u2714 reparaties van alle merken \u2714 lekke ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "SEE_DESCRIPTION"
+    },
+    "location": {
+     "cityName": "Tilburg",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 51.571930165704,
+     "longitude": 5.060971629468
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 60117488,
+     "sellerName": "2Wheelspro Tilburg",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 1421,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "service",
+      "value": "Mobiele service",
+      "values": [
+       "Mobiele service",
+       "Snelservice"
+      ]
+     },
+     {
+      "key": "type",
+      "value": "Brommerreparatie",
+      "values": [
+       "Brommerreparatie",
+       "Fietsreparatie"
+      ]
+     }
+    ],
+    "traits": [
+     "DAG_TOPPER_28DAYS",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM"
+    ],
+    "verticals": [
+     "bikes_moped_makers",
+     "services_and_professionals"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/eaf52a3f-5ef2-4eae-9eaa-42758ba82fb5?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 3,
+       "height": 4
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d2a5febb-16d8-4e0b-90d9-f2eb679f0a81?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/fietsenmakers-en-bromfietsenmakers/m2438412156-reparatie-en-onderhoud-e-bike-fatbike-fietsen-in-tilburg"
+   },
+   {
+    "itemId": "m1276836691",
+    "title": "Alde Feanen (verhuur)",
+    "description": "Alde feanen verhuur van de maril 570, maril 625 sloepen, toer/visboten, polyvalken en elektrische-fietsen. Ook verhuur van elektrische sloepen, kom kennis maken met geluidloos varen door het nationaal",
+    "categorySpecificDescription": "Alde feanen verhuur van de maril 570, maril 625 sloepen, toer/visboten, polyvalken en elektrische-fietsen. Ook verhuur van elektrische sloepen, kom kennis maken met geluidloos varen door het nationaal park de alde feanen. Een dagtocht door het nationaa...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 0,
+     "priceType": "SEE_DESCRIPTION"
+    },
+    "location": {
+     "cityName": "Earnew\u00e2ld",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 53.135919795423,
+     "longitude": 5.9496312122373
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 565824,
+     "sellerName": "Ulbe en Mirjam Postma",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 996,
+    "priorityProduct": "DAGTOPPER",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "extendedAttributes": [
+     {
+      "key": "type",
+      "value": "Roeiboot of Kano",
+      "values": [
+       "Roeiboot of Kano",
+       "Sloep of Motorboot",
+       "Zeilboot of Zeiljacht"
+      ]
+     }
+    ],
+    "traits": [
+     "PROFILE",
+     "URL",
+     "NO_COMMERCIAL_CONTENT",
+     "PACKAGE_PREMIUM",
+     "DAG_TOPPER_28DAYS"
+    ],
+    "verticals": [
+     "rentals_boats",
+     "services_and_professionals"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/9a/9a1178c3-ea80-4ce6-af8f-fb6c42b0d108?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1024,
+       "height": 683
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/ba/ba6fa013-e38d-4e42-9ec4-0553cf3f613c?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1024,
+       "height": 683
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 1098,
+    "vipUrl": "/v/diensten-en-vakmensen/verhuur-boten/m1276836691-alde-feanen-verhuur"
+   }
+  ],
+  "topBlock": [
+   {
+    "itemId": "a1533245711",
+    "title": "Fatbike OUXI V20Pro 2026 | Nieuw | 3 Jaar Garantie + Factuur",
+    "description": "Tijdelijke fatbikes actie \u2013 op=op! \u2013 Betalen aan deur | 3 jaar garantie | gratis levering binnen 24 uur scoor nu jouw fatbike voor de scherpste prijs met 3 jaar garantie en aankoopbewijs . Bestel vand",
+    "categorySpecificDescription": "Tijdelijke fatbikes actie \u2013 op=op! \u2013 Betalen aan deur | 3 jaar garantie | gratis levering binnen 24 uur scoor nu jouw fatbike voor de scherpste prijs met 3 jaar garantie en aankoopbewijs . Bestel vandaag en profiteer van bezorging binnen 24 uur! Wij ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 59900,
+     "priceType": "FIXED"
+    },
+    "location": {
+     "cityName": "Amsterdam",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.346683502197266,
+     "longitude": 4.8323187828063965
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_82.JPG",
+     "//admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_82.JPG"
+    ],
+    "sellerInformation": {
+     "sellerId": 50841961,
+     "sellerName": "Fatbike Direct",
+     "showSoiUrl": true,
+     "showWebsiteUrl": true,
+     "sellerWebsiteUrl": "https://admarkt.marktplaats.nl/bside/url/K2oFKfnnn1b1yJHHyDQ72tR05lV_2uS--TdNvNN",
+     "isVerified": true
+    },
+    "categoryId": 451,
+    "trackingData": "5MiXmbaqGRnYqgoewectJRfiRUI-Qg6ea-BzSNeGsj4kiaSDFOg3YnSr4tka62RkeFEUNG1tsLNvWHNg2bB-5RQS9MnwgsrIn_2hOs8sKBuwP0rxy9UtEr0uFzeaIgle1rQ95qMFuKv2cShLlmvCzrzqbyPfzi9d6RNRutP8s1yZdmeehzryH8qbIgFkcfNHwvL5GVaIzY8BRF6j9fcbSi3YGZIh1Mqsyk8XoblLpcttZsTDkJXgV8NfCpP7At7Idmsic6_s4G31q9iBm-e5YbAFx6rHG0ZYh5J0E0oZe9OGoVX3KD78KjpFa2GITP9ES8YBIEDE1VMjUctPchA-x-Xtuig0pXcgq8d2FVw2jjONWo20qRHmy1zT8azL4OfI0vArl1FExJ-fU6TyKKkaQ_Czxa7njvLHVDZoYFRXUid7foYF0T224Fm1WSEXw2zBmYGh34Fl4uCs5PqAFKrxQ6dyUq1uuloXsXcqA_YTlrKMaoJFtCaJbZ4SN9FiZKy1N-5sImXHrzCDW9m8vpusL4v7wJNI7VIv0PEhuTE0gATvgm1Tnc0p3KuaDc0exW-E7VyXdttqEj5SQft8zbrWE-V9z-F6QzbBOHJIVv6RJAUMU1GRRQkic2hImOx61z7g",
+    "pageLocation": "L0_SEARCH_TOP",
+    "priorityProduct": "TOPADVERTENTIE",
+    "opvalStickerText": "24H GRATIS BEZORGD",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "brand",
+      "value": "Overige merken",
+      "values": [
+       "Overige merken"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Nieuw",
+      "values": [
+       "Nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "frameHeight",
+      "value": "59 cm of meer",
+      "values": [
+       "59 cm of meer"
+      ]
+     }
+    ],
+    "traits": [
+     "SELLER_PROFILE_URL",
+     "ADMARKT_CONSOLE",
+     "PROFILE",
+     "CUSTOMER_SUPPORT_BUSINESS_LINE",
+     "IMAGES_GALLERY",
+     "EXTRA_IMAGES_SNIPPET",
+     "MICROTIP",
+     "SHOPPING_CART",
+     "UNIQUE_SELLING_POINTS",
+     "VERIFIED_SELLER"
+    ],
+    "verticals": [
+     "bicycles_and_mopeds",
+     "electric_bikes",
+     "smb-highvalue"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/13/130d48a9-ca0f-4fec-a22d-9a901ad5380c?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "00000000-0000-0000-0000-000000000000",
+      "url": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_#.JPG",
+      "sizes": {
+       "XL": "84",
+       "M": "82",
+       "XXXL": "86",
+       "L": "83",
+       "XXL": "85",
+       "XXS": "14",
+       "XS": "14",
+       "S": "82"
+      },
+      "extraSmallUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_14.JPG",
+      "mediumUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_82.JPG",
+      "largeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_83.JPG",
+      "extraExtraLargeUrl": "https://admarkt-cdn.marktplaats.com/api/v1/icas-mp-pro-admarkt/images/e5/e544f258-65b2-4516-af7c-2ac4710b1471?rule=eps_85.JPG",
+      "aspectRatio": {
+       "width": 4,
+       "height": 3
+      }
+     }
+    ],
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/a1533245711-fatbike-ouxi-v20pro-2026-nieuw-3-jaar-garantie-factuur"
+   }
+  ],
+  "facets": [
+   {
+    "key": "PriceCents",
+    "type": "AttributeRangeFacet"
+   },
+   {
+    "key": "RelevantCategories",
+    "type": "CategoryTreeFacet",
+    "categories": [
+     {
+      "id": 445,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": false,
+      "label": "Fietsen en Brommers",
+      "key": "fietsen-en-brommers",
+      "parentId": null,
+      "parentKey": false
+     },
+     {
+      "id": 447,
+      "histogramCount": 20979,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": true,
+      "label": "Fietsen | Dames | Damesfietsen",
+      "key": "fietsen-dames-damesfietsen",
+      "parentId": 445,
+      "parentKey": "fietsen-en-brommers"
+     },
+     {
+      "id": 451,
+      "histogramCount": 21676,
+      "selected": false,
+      "isValuableForSeo": true,
+      "dominant": false,
+      "label": "Elektrische fietsen",
+      "key": "elektrische-fietsen",
+      "parentId": 445,
+      "parentKey": "fietsen-en-brommers"
+     }
+    ]
+   },
+   {
+    "id": 1627,
+    "key": "condition",
+    "type": "AttributeGroupFacet",
+    "label": "Conditie",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Nieuw",
+      "attributeValueId": 30,
+      "attributeValueLabel": "Nieuw",
+      "histogramCount": 24552,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Refurbished",
+      "attributeValueId": 14050,
+      "attributeValueLabel": "Refurbished",
+      "histogramCount": 3,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Zo goed als nieuw",
+      "attributeValueId": 31,
+      "attributeValueLabel": "Zo goed als nieuw",
+      "histogramCount": 59556,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Gebruikt",
+      "attributeValueId": 32,
+      "attributeValueLabel": "Gebruikt",
+      "histogramCount": 97176,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Niet werkend",
+      "attributeValueId": 13940,
+      "attributeValueLabel": "Niet werkend",
+      "histogramCount": 3,
+      "selected": false,
+      "isValuableForSeo": false
+     }
+    ],
+    "singleSelect": false,
+    "categoryId": 0,
+    "sortIndex": 1
+   },
+   {
+    "id": 8,
+    "key": "delivery",
+    "type": "AttributeGroupFacet",
+    "label": "Levering",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Ophalen",
+      "attributeValueId": 33,
+      "attributeValueLabel": "Ophalen",
+      "histogramCount": 184788,
+      "selected": false,
+      "isValuableForSeo": false
+     },
+     {
+      "attributeValueKey": "Verzenden",
+      "attributeValueId": 34,
+      "attributeValueLabel": "Verzenden",
+      "histogramCount": 65221,
+      "selected": false,
+      "isValuableForSeo": false
+     }
+    ],
+    "singleSelect": false,
+    "categoryId": 0,
+    "sortIndex": 666
+   },
+   {
+    "id": 987654321,
+    "key": "offeredSince",
+    "type": "AttributeGroupFacet",
+    "label": "Aangeboden sinds",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Vandaag",
+      "attributeValueLabel": "Vandaag",
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Gisteren",
+      "attributeValueLabel": "Gisteren",
+      "histogramCount": 4812,
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Een week",
+      "attributeValueLabel": "Een week",
+      "histogramCount": 26548,
+      "selected": false,
+      "isValuableForSeo": false,
+      "default": false
+     },
+     {
+      "attributeValueKey": "Altijd",
+      "attributeValueLabel": "Altijd",
+      "histogramCount": 194609,
+      "selected": true,
+      "isValuableForSeo": false,
+      "default": true
+     }
+    ],
+    "singleSelect": true,
+    "categoryId": 0
+   },
+   {
+    "id": 2947,
+    "key": "buyitnow",
+    "type": "AttributeGroupFacet",
+    "label": "Direct Kopen",
+    "attributeGroup": [
+     {
+      "attributeValueKey": "Direct Kopen",
+      "attributeValueId": 14055,
+      "attributeValueLabel": "Direct Kopen",
+      "histogramCount": 17058,
+      "selected": false,
+      "isValuableForSeo": false
+     }
+    ],
+    "singleSelect": false,
+    "categoryId": 0,
+    "sortIndex": 1
+   }
+  ],
+  "totalResultCount": 194609,
+  "maxAllowedPageNumber": 167,
+  "correlationId": "8edf7351-29fd-4a65-b327-9ec2e8b81d78"
+ }
+}

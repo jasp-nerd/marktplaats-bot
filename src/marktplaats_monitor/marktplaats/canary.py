@@ -1,100 +1,126 @@
-"""The weekly live check: does Vinted still answer the way this app reads it?
+"""The weekly live check: does Marktplaats still answer the way this app reads it?
 
-`marktplaats-monitor check` proves a search returns something. That would not have caught
-September 2026, where the old filter names kept answering 200 with the filter silently
-ignored, and brand, size and seller rating quietly vanished from every listing. This
-checks the things that broke then: that a filter narrows the results, that the fields the
-app shows are there, and that the member and item page lookups still parse.
+Marktplaats changes its site without notice, and the usual way a monitor dies is quietly:
+it keeps running, keeps getting 200s, and stops finding anything. So this checks the
+things the app relies on, on all three sites: that the `offeredSince` window still
+narrows a search (without it, paid ads fill every page), that rows still carry the
+fields an alert shows, and that the listing endpoint still gives an exact placement time
+inside that window.
 
-Run with `python -m marktplaats_monitor.marktplaats.canary [tld]`. Exits non-zero, listing each
-problem, when anything drifted.
+Run with `python -m marktplaats_monitor.marktplaats.canary [site ...]`. Exits non-zero,
+listing each problem, when anything drifted.
 """
 
 from __future__ import annotations
 
 import asyncio
 import sys
-import tempfile
-from pathlib import Path
-from typing import Final
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Final, get_args
 
-from marktplaats_monitor.db import Database, apply_pending
-from marktplaats_monitor.marktplaats.client import VintedClient
-from marktplaats_monitor.marktplaats.errors import VintedError
-from marktplaats_monitor.marktplaats.models import Item
-from marktplaats_monitor.marktplaats.session import SessionManager
+from marktplaats_monitor.marktplaats.client import MarktplaatsClient, SearchPage
+from marktplaats_monitor.marktplaats.errors import MarketError
+from marktplaats_monitor.marktplaats.models import SiteKey
 from marktplaats_monitor.marktplaats.transport import HttpxTransport
+from marktplaats_monitor.marktplaats.urls import SearchSpec
 
-# Nike: the biggest brand on every site, so a filtered search is never empty.
-_BRAND_ID: Final = "53"
-_BRAND_NAME: Final = "Nike"
-_CURRENCY: Final[dict[str, str]] = {"com": "USD", "co.uk": "GBP", "pl": "PLN"}
+# The busiest category on each site, so an hour's window is never empty: Huis en
+# Inrichting in the Netherlands, Auto-onderdelen in Belgium (measured December 2026).
+_BUSY_L1: Final[dict[SiteKey, int]] = {"nl": 504, "be-nl": 2600, "be-fr": 2600}
+_WINDOW: Final = timedelta(hours=1)
+# Clocks differ a little, and the index trails placement by seconds.
+_SLACK: Final = timedelta(minutes=5)
 # Polite spacing between the handful of requests a run makes.
-_GAP_S: Final = 3.0
+_GAP_S: Final = 2.0
 
 
-async def check_site(client: VintedClient, tld: str, *, gap_s: float = _GAP_S) -> list[str]:
+async def check_site(
+    client: MarktplaatsClient, site: SiteKey, *, gap_s: float = _GAP_S
+) -> list[str]:
     """Every way the site's answers have drifted from what the app expects. Empty is good."""
-    diagnosis = await client.diagnose(tld)
-    if not diagnosis.catalog_ok:
-        return [f"diagnosis: {diagnosis.message}"]
-
+    spec = SearchSpec(site=site, l1_category_id=_BUSY_L1[site])
+    since = datetime.now(UTC) - _WINDOW
+    windowed = await client.search(spec, since_ms=int(since.timestamp() * 1000))
+    if not windowed.listings:
+        return ["a busy category had no new listings in the last hour; offeredSince may be broken"]
     await asyncio.sleep(gap_s)
-    items = await client.search(tld, {"brand_ids": _BRAND_ID, "order": "newest_first"})
-    if not items:
-        return ["a brand search returned no listings"]
+    everything = await client.search(spec, since_ms=None)
+    problems = page_problems(windowed)
+    if windowed.total >= everything.total:
+        problems.append(
+            f"offeredSince no longer narrows a search ({windowed.total} with, "
+            f"{everything.total} without)"
+        )
 
-    problems = listing_problems(items, tld)
-
-    first = items[0]
-    if first.seller_id is None:
-        return [*problems, "listings no longer name their seller"]
+    first = windowed.listings[0]
     await asyncio.sleep(gap_s)
-    if await client.seller(tld, first.seller_id) is None:
-        problems.append(f"member {first.seller_id} of a live listing could not be looked up")
-    await asyncio.sleep(gap_s)
-    snapshot = await client.item_snapshot(tld, first.item_id)
-    if snapshot.price is None or not snapshot.photo_urls:
-        problems.append(f"the page of item {first.item_id} no longer parses")
+    detail = await client.listing(site, first.item_id)
+    if detail.posted_at is None:
+        problems.append(f"listing {first.item_id} has no placement time any more")
+    elif detail.posted_at < since - _SLACK:
+        problems.append(
+            f"listing {first.item_id} was placed {detail.posted_at:%Y-%m-%d %H:%M}, "
+            "outside the offeredSince window it was found in"
+        )
+    if detail.title is None or detail.seller_since is None:
+        problems.append(f"the listing page of {first.item_id} no longer names title or seller")
     return problems
 
 
-def listing_problems(items: list[Item], tld: str) -> list[str]:
-    """What is missing or wrong in a page of results filtered to one brand."""
+def page_problems(page: SearchPage) -> list[str]:
+    """What is missing or wrong in a page of rows."""
+    rows = page.listings
     problems: list[str] = []
-    if other := {item.brand for item in items if item.brand != _BRAND_NAME}:
-        problems.append(f"the brand filter did not apply; also got {sorted(map(str, other))[:5]}")
-    if any(not item.url.startswith("https://") for item in items):
+    if page.skipped:
+        problems.append(f"{page.skipped} of {page.skipped + len(rows)} rows could not be read")
+    if any(not row.url.startswith("https://") for row in rows):
         problems.append("listing links are not absolute")
-    if any(item.price is None or item.total_price is None for item in items):
-        problems.append("some listings have no price or total price")
-    expected = _CURRENCY.get(tld, "EUR")
-    if currencies := {item.currency for item in items} - {expected}:
-        problems.append(f"expected {expected} prices, also got {sorted(map(str, currencies))}")
-    if all(item.condition is None for item in items):
-        problems.append("no listing has a condition any more")
+    if unknown := {row.item_id for row in rows if row.price_type == "UNKNOWN"}:
+        problems.append(f"price types this app does not know, e.g. on {sorted(unknown)[0]}")
+    if not any(row.photo_urls for row in rows):
+        problems.append("no listing has photos any more")
+    if not any(row.city for row in rows):
+        problems.append("no listing has a city any more")
+    if not any(row.seller_id for row in rows):
+        problems.append("no listing names its seller any more")
+    if not any(row.condition or row.delivery for row in rows):
+        problems.append("no listing has a condition or delivery any more")
     return problems
 
 
-async def _run(tld: str) -> int:
-    with tempfile.TemporaryDirectory() as scratch:
-        async with Database(Path(scratch) / "canary.db") as db:
-            await apply_pending(db)
-            transport = HttpxTransport()
+async def _run(sites: list[SiteKey]) -> int:
+    transport = HttpxTransport()
+    client = MarktplaatsClient(transport, requests_per_s=1.0)
+    failed = False
+    try:
+        for site in sites:
+            started = time.monotonic()
             try:
-                client = VintedClient(transport, SessionManager(db, transport))
-                problems = await check_site(client, tld)
-            except VintedError as exc:
+                problems = await check_site(client, site)
+            except MarketError as exc:
                 problems = [f"{type(exc).__name__}: {exc}"]
-            finally:
-                await transport.aclose()
+            for problem in problems:
+                print(f"{site}: {problem}", file=sys.stderr)
+            if not problems:
+                print(
+                    f"{site}: search, time window, rows and listing page all read fine "
+                    f"({time.monotonic() - started:.1f}s)"
+                )
+            failed = failed or bool(problems)
+            await asyncio.sleep(_GAP_S)
+    finally:
+        await transport.aclose()
+    return 1 if failed else 0
 
-    for problem in problems:
-        print(f"vinted.{tld}: {problem}", file=sys.stderr)
-    if not problems:
-        print(f"vinted.{tld}: search, filters, listings, members and item pages all read fine")
-    return 1 if problems else 0
+
+def _sites(argv: list[str]) -> list[SiteKey]:
+    known: tuple[SiteKey, ...] = get_args(SiteKey)
+    chosen = [site for site in known if site in argv] if argv else list(known)
+    if unknown := set(argv) - set(known):
+        raise SystemExit(f"unknown site {sorted(unknown)}; choose from {list(known)}")
+    return chosen
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(_run(sys.argv[1] if len(sys.argv) > 1 else "com")))
+    sys.exit(asyncio.run(_run(_sites(sys.argv[1:]))))

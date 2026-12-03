@@ -1,0 +1,496 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": {
+  "listings": [
+   {
+    "itemId": "m2472874605",
+    "title": "Gazelle Grenoble C7+ elektrische fiets - Zo goed als nieuw",
+    "description": "Te koop aangeboden: een zo goed als nieuwe gazelle grenoble c7+ elektrische fiets uit 2025. De fiets is slechts 1 jaar oud en heeft een zeer lage kilometerstand van slechts 584 km. Uitgerust met een k",
+    "categorySpecificDescription": "Te koop aangeboden: een zo goed als nieuwe gazelle grenoble c7+ elektrische fiets uit 2025. De fiets is slechts 1 jaar oud en heeft een zeer lage kilometerstand van slechts 584 km. Uitgerust met een krachtige en stille bosch active line plus middenmo...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 240000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Bussum",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.266619249901,
+     "longitude": 5.1687936654926
+    },
+    "date": "Vandaag",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 55607488,
+     "sellerName": "Makfiets",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 447,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerAddress",
+      "value": "Wilhelminaweg 8, 6951 BP Dieren, Nederland",
+      "values": [
+       "Wilhelminaweg 8, 6951 BP Dieren, Nederland"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "Info@gazelle.nl",
+      "values": [
+       "Info@gazelle.nl"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_ladies_bike",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/014f2c86-7c34-4ed8-bd2f-3f739de04836?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1229
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/1a359b0e-ecf8-4acc-b53a-fa79c0457290?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1217
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-dames-damesfietsen/m2472874605-gazelle-grenoble-c7-elektrische-fiets-zo-goed-als-nieuw"
+   },
+   {
+    "itemId": "m2465755662",
+    "title": "Gazelle Makki Load 2026 E-bakfiets - Z.G.A.N. + Extra Accu",
+    "description": "Te koop aangeboden: prachtige gazelle makki load elektrische bakfiets, model 2026, in zo goed als nieuwe staat! Deze luxe bakfiets is slechts 10 maanden oud, heeft maar 1600 km gereden en verkeert in ",
+    "categorySpecificDescription": "Te koop aangeboden: prachtige gazelle makki load elektrische bakfiets, model 2026, in zo goed als nieuwe staat! Deze luxe bakfiets is slechts 10 maanden oud, heeft maar 1600 km gereden en verkeert in uitstekende staat. Ideaal voor het veilig en comfo...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 437500,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Bussum",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.266619249901,
+     "longitude": 5.1687936654926
+    },
+    "date": "14 nov 26",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 55607488,
+     "sellerName": "Makfiets",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 446,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "manufacturerEmail",
+      "value": "Gazelle",
+      "values": [
+       "Gazelle"
+      ]
+     },
+     {
+      "key": "manufacturerTradename",
+      "value": "Gazelle",
+      "values": [
+       "Gazelle"
+      ]
+     },
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "condition",
+      "value": "Zo goed als nieuw",
+      "values": [
+       "Zo goed als nieuw"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "bicycles_carrier_cycle"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/109c3321-a9a9-458b-bdfb-d10baccc3512?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 939
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/901927f5-3168-4737-b1ed-43d9226535ae?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 597,
+       "height": 800
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-bakfietsen/m2465755662-gazelle-makki-load-2026-e-bakfiets-z-g-a-n-extra-accu"
+   },
+   {
+    "itemId": "m2461659315",
+    "title": "Batavus Fines Ego E-bike - 7 versnellingen, 500W accu",
+    "description": "Te koop aangeboden: een goed onderhouden batavus fines ego elektrische fiets. Deze e-bike is voorzien van 7 versnellingen en 9 ondersteuningsstanden, wat zorgt voor een comfortabele rijervaring in div",
+    "categorySpecificDescription": "Te koop aangeboden: een goed onderhouden batavus fines ego elektrische fiets. Deze e-bike is voorzien van 7 versnellingen en 9 ondersteuningsstanden, wat zorgt voor een comfortabele rijervaring in diverse omstandigheden. De krachtige 500w accu garand...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 147500,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Bussum",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.266619249901,
+     "longitude": 5.1687936654926
+    },
+    "date": "4 nov 26",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 55607488,
+     "sellerName": "Makfiets",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 451,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "manufacturerTradename",
+      "value": "Batavus",
+      "values": [
+       "Batavus"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "Batavus",
+      "values": [
+       "Batavus"
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "Batavus",
+      "values": [
+       "Batavus"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_and_mopeds",
+     "electric_bikes"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/d5620cab-84ae-40a5-850f-1cc03cdb30c6?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1191
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e9e9a35d-bc78-44c5-8d7a-891143fc3095?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 159,
+       "height": 160
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/elektrische-fietsen/m2461659315-batavus-fines-ego-e-bike-7-versnellingen-500w-accu"
+   },
+   {
+    "itemId": "m2444193694",
+    "title": "TREK District+ 3 Lowstep Elektrische fiets 2025.",
+    "description": "Te koop: zo goed als nieuwe trek district+ 3 lowstep elektrische fiets, perfect voor comfortabel en zorgeloos fietsplezier. Deze e-bike is uitgerust met een krachtige 500 wh accu, ideaal voor lange af",
+    "categorySpecificDescription": "Te koop: zo goed als nieuwe trek district+ 3 lowstep elektrische fiets, perfect voor comfortabel en zorgeloos fietsplezier. Deze e-bike is uitgerust met een krachtige 500 wh accu, ideaal voor lange afstanden, en heeft een comfortabele frame maat van ...",
+    "thinContent": false,
+    "priceInfo": {
+     "priceCents": 195000,
+     "priceType": "MIN_BID"
+    },
+    "location": {
+     "cityName": "Bussum",
+     "countryName": "Nederland",
+     "distanceMeters": -1000,
+     "isBuyerLocation": false,
+     "onCountryLevel": false,
+     "abroad": false,
+     "latitude": 52.266619249901,
+     "longitude": 5.1687936654926
+    },
+    "date": "19 sep 26",
+    "imageUrls": [
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_82.jpg",
+     "//images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_82.jpg"
+    ],
+    "sellerInformation": {
+     "sellerId": 55607488,
+     "sellerName": "Makfiets",
+     "showSoiUrl": true,
+     "showWebsiteUrl": false,
+     "isVerified": false
+    },
+    "categoryId": 447,
+    "priorityProduct": "NONE",
+    "videoOnVip": false,
+    "urgencyFeatureActive": false,
+    "napAvailable": false,
+    "attributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     }
+    ],
+    "extendedAttributes": [
+     {
+      "key": "delivery",
+      "value": "Ophalen of Verzenden",
+      "values": [
+       "Ophalen of Verzenden"
+      ]
+     },
+     {
+      "key": "manufacturerTradename",
+      "value": "Trek",
+      "values": [
+       "Trek"
+      ]
+     },
+     {
+      "key": "manufacturerEmail",
+      "value": "Trek",
+      "values": [
+       "Trek"
+      ]
+     },
+     {
+      "key": "manufacturerAddress",
+      "value": "Trek",
+      "values": [
+       "Trek"
+      ]
+     }
+    ],
+    "traits": [
+     "PACKAGE_FREE"
+    ],
+    "verticals": [
+     "smb-highvalue",
+     "bicycles_ladies_bike",
+     "bicycles_and_mopeds"
+    ],
+    "pictures": [
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/09c94c18-a108-4434-b87e-47cb52b93d5d?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 1181
+      }
+     },
+     {
+      "id": 0,
+      "mediaId": "",
+      "url": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_#.jpg",
+      "extraSmallUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_14.jpg",
+      "mediumUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_82.jpg",
+      "largeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_83.jpg",
+      "extraExtraLargeUrl": "https://images.marktplaats.com/api/v1/hz-mp-pro-listing/images/e6b5b0e5-fcf1-4bc4-b185-bb6cc6f6ebb6?rule=ecg_mp_eps$_85.jpg",
+      "aspectRatio": {
+       "width": 1337,
+       "height": 1600
+      }
+     }
+    ],
+    "searchType": "TokenMatch",
+    "reserved": false,
+    "l1CategoryId": 445,
+    "vipUrl": "/v/fietsen-en-brommers/fietsen-dames-damesfietsen/m2444193694-trek-district-3-lowstep-elektrische-fiets-2025"
+   }
+  ],
+  "topBlock": [],
+  "totalResultCount": 4,
+  "maxAllowedPageNumber": 1,
+  "correlationId": "05a553d6-1b88-4c9e-9723-a46e346eb99c"
+ }
+}
