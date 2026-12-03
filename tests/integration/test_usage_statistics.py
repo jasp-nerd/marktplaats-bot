@@ -203,7 +203,16 @@ async def test_searches_are_described_by_counts_never_their_contents(
     assert started["sites"] == ["be-nl"]
     assert started["spec"] == {"query": 1, "category": 1}
     assert started["filters"] == {"max_price": 1, "exclude_terms": 1}
-    sent = json.dumps(ingest.batches)
+    # The random install id, event ids and timestamps are left out: "445" turned up inside
+    # a random hex id once in a few hundred runs.
+    random_keys = {"uuid", "distinct_id", "timestamp"}
+    sent = json.dumps(
+        [
+            {key: value for key, value in event.items() if key not in random_keys}
+            for batch in ingest.batches
+            for event in batch["batch"]
+        ]
+    )
     for secret in ("rare", "gazelle", "Secret hunt", "kapot", "445", "20000"):
         assert secret not in sent
 
