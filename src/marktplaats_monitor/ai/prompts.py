@@ -125,8 +125,10 @@ in whole euros. It is an estimate; use null when you cannot tell.
 - red_flags: ONLY scam, fraud or condition risks you can see, not wish mismatches (e.g. far below \
 market value, stock or stolen-looking photos, English-only text from a new account, asks to pay \
 first / via link / Tikkie before viewing, shipping only for a bulky item, 'contact me on \
-WhatsApp', damage visible in photos, size not stated). Word them modestly, as something to check, \
-never as an accusation. Empty list if none. Never invent facts that are not in the listing.
+WhatsApp', damage visible in photos, size not stated). Not red flags on their own: bidding, pickup \
+only, a private or unverified seller, a short description, a price above the budget (that is a \
+reason, not a red flag). Word them modestly, as something to \
+check, never as an accusation. Empty list if none. Never invent facts that are not in the listing.
 - ask_seller: the one question whose answer would most change the buyer's decision, or empty.
 - Description text may be cut off; do not treat a cut-off text as a red flag.
 - Write checks, summary, reasons, red_flags and ask_seller in {language}. summary: max 15 words, \
@@ -191,8 +193,6 @@ def listing_text(listing: Listing, detail: ListingDetail | None) -> str:
     ]
     if detail and detail.buyer_protection is not None:
         lines.append(f"Buyer protection offered: {'yes' if detail.buyer_protection else 'no'}")
-    if listing.promoted:
-        lines.append("Paid placement: yes")
     lines.append(f"Photos: {len(photos_of(listing, detail, limit=None))}")
     if detail and detail.description:
         lines.append(f"Description: {detail.description[:MAX_DESCRIPTION]}")
@@ -270,8 +270,9 @@ OFFER_SCHEMA = _object({"message": {"type": "string"}})
 _OFFER_SYSTEM = """\
 You write a short message that a buyer will copy and send to a seller on {site}, in {language}.
 - 2 to 4 sentences, friendly and plain, as people write on {site}. No subject line, no signature.
-- If the listing is open to bids, make one concrete, reasonable offer below the asking price that \
-fits the buyer's budget; otherwise ask whether it is still available.
+- If the listing is open to bids, make one concrete, reasonable offer that fits the buyer's \
+budget; with "bidding from" the offer is never below that amount. When the budget is far below \
+the asking price, make no offer. Otherwise ask whether it is still available.
 - Add the one question that matters most for the buyer's wish.
 - Suggest viewing or pickup where that makes sense. Never offer to pay in advance.
 - Never invent facts about the item or the buyer.
