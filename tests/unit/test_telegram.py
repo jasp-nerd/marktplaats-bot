@@ -11,7 +11,7 @@ import pytest
 import structlog
 
 from tests.unit.sending import Recorder, bare, fast_bucket, notification, telegram_length
-from marktplaats_monitor.db.repo import PendingNotification
+from marktplaats_monitor.db.models import PendingNotification
 from marktplaats_monitor.deliver.base import SenderConfigError
 from marktplaats_monitor.deliver.labels import MINUS
 from marktplaats_monitor.deliver.preview import SAMPLE_PHOTOS, sample_notification

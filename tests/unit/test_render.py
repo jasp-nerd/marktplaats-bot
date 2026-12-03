@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from marktplaats_monitor.db.repo import PendingNotification
+from marktplaats_monitor.db.models import PendingNotification
 from marktplaats_monitor.deliver.labels import (
     MINUS,
     format_money,

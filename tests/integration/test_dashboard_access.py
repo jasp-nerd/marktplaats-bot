@@ -22,7 +22,7 @@ from tests.conftest import LOCAL_CLIENT
 from marktplaats_monitor import cli, managed
 from marktplaats_monitor.config import DASHBOARD_MANAGED, Settings
 from marktplaats_monitor.db import Database
-from marktplaats_monitor.db.repo import Repo
+from marktplaats_monitor.db import Repo
 from marktplaats_monitor.web import security
 from marktplaats_monitor.web.server import SESSION_COOKIE, create_app, serve
 

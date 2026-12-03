@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx
 
-from marktplaats_monitor.db.repo import PendingNotification
+from marktplaats_monitor.db.models import PendingNotification
 from marktplaats_monitor.deliver.ratelimit import TokenBucket
 from marktplaats_monitor.marktplaats.models import Item
 
